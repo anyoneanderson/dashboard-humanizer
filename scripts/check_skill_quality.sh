@@ -103,6 +103,10 @@ check_reference_paths() {
   done < <(grep -Eo '\]\(references/[A-Za-z0-9_./-]+\.md(#[A-Za-z0-9_.-]+)?\)' "$file" 2>/dev/null | sed 's/^](//; s/)$//' | sort -u)
 }
 
+has_japanese() {
+  "${NODE_BIN:-node}" -e 'const s = require("fs").readFileSync(0, "utf8"); process.exit(/[\u3040-\u30FF\u4E00-\u9FFF]/.test(s) ? 0 : 1);'
+}
+
 check_skill() {
   local file="$1" dir_name name license description description_length headings heading_status title non_ascii_heading
   [ -f "$file" ] || { fail "$file" "file does not exist"; return; }
@@ -128,8 +132,9 @@ check_skill() {
       printf '%s\n' "$title" | grep -Eq "^# ${name} — [[:alnum:]]" || fail "$file" "title must use '# ${name} — Short Description'"
       printf '%s\n' "$headings" | grep -q '^## Language Rules$' || fail "$file" "missing Language Rules"
       printf '%s\n' "$headings" | grep -q '^## [A-Za-z0-9]' || fail "$file" "body must use English headings"
-      non_ascii_heading="$(printf '%s\n' "$headings" | grep '[ぁ-んァ-ヶ一-龠]' || true)"
-      [ -z "$non_ascii_heading" ] || fail "$file" "headings must be English"
+      if printf '%s\n' "$headings" | has_japanese; then
+        fail "$file" "headings must be English"
+      fi
       ;;
     10) fail "$file" "unclosed fenced code block" ;;
     11) fail "$file" "unclosed YAML frontmatter" ;;
@@ -139,7 +144,7 @@ check_skill() {
   if grep -q 'AskUserQuestion' "$file"; then
     grep -qE 'AskUserQuestion|request_user_input' "$file" || fail "$file" "interactive choices must use AskUserQuestion"
     grep -q '/' "$file" || fail "$file" "interactive wording must include English/Japanese alternatives"
-    grep -q '[ぁ-んァ-ヶ一-龠]' "$file" || fail "$file" "interactive wording must include Japanese"
+    has_japanese < "$file" || fail "$file" "interactive wording must include Japanese"
   fi
   if grep -Eq 'mcp__[A-Za-z0-9_]+|Context7' "$file"; then
     fail "$file" "hardcoded MCP/tool provider name"
