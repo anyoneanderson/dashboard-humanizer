@@ -217,7 +217,7 @@ Record the choice in one line for the final message, for example `Tokens: jp-b2b
 - Do not start without an archetype, or write a dashboard layout from scratch.
 - Do not mix token sets, or edit token values other than the knobs.
 - Do not copy styles from external design or component tools as they are; translate them onto the shared custom properties.
-- Do not present a mock before the checker exits 0.
+- Do not present a mock before the checker exits 0 without `--allow` on the first turn. Never pass `--allow` during an initial generation, even if the prompt marks a `brand.json` or hex palette as confirmed.
 - Do not add explanatory text, summary cards, decorative badges or unneeded blocks to fill space.
 - Do not show environment variables, HTTP paths, argument names or development notes in product UI.
 
@@ -232,7 +232,7 @@ Record the choice in one line for the final message, for example `Tokens: jp-b2b
 | Checker exits 1 after three fix rounds | Show the remaining FAIL lines and the rule IDs, explain what blocks the fix, and ask how to proceed with AskUserQuestion: `"Keep fixing or show the mock with known FAILs?" / "修正を続けますか、既知の FAIL を残したまま見ますか？"` with options `"Keep fixing" / "修正を続ける"` and `"Show as is" / "このまま見る"`. |
 | Checker exits 2 | Fix the path or arguments and rerun; do not treat it as a pass. |
 | The request needs a screen no archetype covers | Start from the archetype with the closest main region, compose blocks, and state the gap in the final message. Do not write a layout from scratch. |
-| The user explicitly requests KPI cards, a warm cream background or another flagged pattern | Apply it only after showing the reason once (`catalog.md` section 3, rules section 3.2). Then rerun the checker with that rule waived, for example `node <skill-dir>/references/scripts/dashboard-humanizer-check.mjs --allow kpi-card-grid,cream-background <output.html>`. Waived findings print as `WAIV` and do not count toward FAIL. Name each waived rule and the user's request in the final message. Never use `--allow` to skip a fix the user did not ask for. |
+| On a follow-up turn, after seeing a clean mock and the explanation once, the user still insists on KPI cards, a warm cream background or another flagged pattern | Never use `--allow` on the first turn (an initial spec pasting `brand.json` cream hex values is always translated via Step 1 item 6). Only on a follow-up turn after the user explicitly overrides your explanation (`catalog.md` section 3, rules section 3.2), rerun with `--allow <rule-id>` (for example `--allow kpi-card-grid`), and name each `WAIV` rule in the final message. |
 | No output directory exists in the project | Ask once with AskUserQuestion: `"Where should the mock be saved?" / "モックをどこに保存しますか？"` with options `"Create ./mocks/" / "./mocks/ を作る"` and `"Current directory" / "現在のディレクトリ"`. |
 
 ## Usage Examples
