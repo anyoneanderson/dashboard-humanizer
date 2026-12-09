@@ -1,0 +1,82 @@
+/*
+ * field-high-contrast — 現場・店舗・誰でも迷わない高コントラスト業務系
+ * 採寸元: @digital-go-jp/design-tokens 2.1.0（dist/tokens.css、デジタル庁デザインシステム DADS）
+ *   key blue-900 #0017c1 / blue-1000 #00118f / blue-50 #e8f1fe / blue-200 #c5d7fb
+ *   solid-gray 50 #f2f2f2, 200 #cccccc, 536 #767676, 600 #666666, 700 #4d4d4d, 900 #1a1a1a
+ *   error red-900 #ce0000 / warning orange-800 #c74700 / success green-800 #197a4b, green-900 #115a36
+ *   border-radius-8 0.5rem / elevation-1, 4 / font-family-sans 'Noto Sans JP' / 本文 16px
+ * フォーカス表示は変数ではなく規範側で指定する（dashboard-rules.ja.md の「フォーカス」）。
+ * 骨格 HTML の TOKENS:BEGIN〜TOKENS:END 区間を、この :root ブロックで丸ごと置き換えて使う。
+ */
+:root {
+  /* === 3ノブ === */
+  --brand-accent: #0017C1;            /* DADS key blue-900、白上 11.1:1 */
+  --brand-accent-hover: #00118F;      /* DADS blue-1000 */
+  --brand-accent-subtle: #E8F1FE;     /* DADS blue-50 */
+  --brand-heading: #1A1A1A;           /* DADS solid-gray-900 */
+  --radius-base: 8px;                 /* DADS border-radius-8 */
+  --density-row-h: 48px;
+
+  /* === 背景と境界線 === */
+  --ui-bg: #FFFFFF;
+  --ui-bg-subtle: #F2F2F2;            /* DADS solid-gray-50 */
+  --ui-surface: #FFFFFF;
+  --ui-border: #CCCCCC;               /* DADS solid-gray-200（区切り線） */
+  --ui-border-strong: #767676;        /* DADS solid-gray-536、入力枠は白上 4.5:1 */
+
+  /* === 文字階層 === */
+  --ui-ink: #1A1A1A;
+  --ui-ink-secondary: #4D4D4D;        /* DADS solid-gray-700 */
+  --ui-ink-muted: #666666;            /* DADS solid-gray-600、#F2F2F2 上 5.1:1 */
+  --ui-on-accent: #FFFFFF;
+
+  /* === サイドバー（ライト、選択中は青で明示） === */
+  --ui-sidebar-bg: #F2F2F2;
+  --ui-sidebar-ink: #1A1A1A;
+  --ui-sidebar-muted: #4D4D4D;
+  --ui-sidebar-border: #CCCCCC;
+  --ui-sidebar-active-bg: #E8F1FE;
+  --ui-sidebar-active-ink: #00118F;
+
+  /* === 状態色（DADS semantic と primitive 50 / 200） === */
+  --ui-danger-ink: #CE0000;           /* DADS semantic-error-2 */
+  --ui-danger-bg: #FDEEEE;
+  --ui-danger-border: #FFBBBB;
+  --ui-warn-ink: #AC3E00;             /* DADS orange-900（orange-800 は warn-bg 上で 4.3:1 のため一段暗く） */
+  --ui-warn-bg: #FFEEE2;
+  --ui-warn-border: #FFC199;
+  --ui-ok-ink: #115A36;               /* DADS green-900 */
+  --ui-ok-bg: #E6F5EC;
+  --ui-ok-border: #9BD4B5;
+  --ui-info-ink: #0017C1;
+  --ui-info-bg: #E8F1FE;
+  --ui-info-border: #C5D7FB;
+
+  /* === 角丸とシャドウ（影は弱く、区切りは罫線で示す） === */
+  --ui-radius-sm: max(0px, calc(var(--radius-base) - 4px));   /* DADS radius-4 */
+  --ui-radius-md: var(--radius-base);
+  --ui-radius-lg: calc(var(--radius-base) + 4px);             /* DADS radius-12 */
+  --ui-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.10);
+  --ui-shadow-sm: 0 2px 8px 1px rgba(0, 0, 0, 0.10), 0 1px 5px 0 rgba(0, 0, 0, 0.30);   /* DADS elevation-1 */
+  --ui-shadow-lg: 0 6px 20px 4px rgba(0, 0, 0, 0.10), 0 2px 6px 0 rgba(0, 0, 0, 0.30);  /* DADS elevation-4 */
+
+  /* === 組版（DADS は本文 16px、最小 14px。可読性重視の BIZ UDPGothic を先に置く） === */
+  --ui-font-sans: "BIZ UDPGothic", "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --ui-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --ui-text-xs: 0.75rem;              /* 日付やコードなど補助情報のみ */
+  --ui-text-sm: 0.875rem;             /* DADS font-size-14 */
+  --ui-text-md: 1rem;                 /* DADS font-size-16 */
+  --ui-text-lg: 1.125rem;             /* DADS font-size-18 */
+  --ui-text-xl: 1.5rem;               /* DADS font-size-24 */
+  --ui-weight-normal: 400;
+  --ui-weight-medium: 500;
+  --ui-weight-semibold: 600;
+
+  /* === 余白 === */
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+}

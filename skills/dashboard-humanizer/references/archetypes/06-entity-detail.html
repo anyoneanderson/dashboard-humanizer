@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>株式会社青葉ロジスティクス | 取引先 | 営業管理</title>
+  <!--
+    Archetype 06: entity-detail
+    取引先や契約など 1 件のレコードを開いた画面。パンくず＋1行ヘッダ（名称・状態・操作）＋件数付きタブ。
+    概要タブは <dl> の項目一覧を 1px の水平線で区切り、その下に関連する明細表を置く。項目を小カードに分けない。
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* TOKENS:BEGIN — tokens/<系統>.css の :root で丸ごと置き換える区間 */
+    :root {
+      /* === 案件ごとに差し替え可能な3ノブ（既存ブランド指定がある場合もここだけ上書き） === */
+      --brand-accent: #0F62FE;
+      --brand-accent-hover: #0043CE;
+      --brand-accent-subtle: #EDF4FF;
+      --brand-heading: #0F172A;
+      --radius-base: 6px;         /* 高密度ツール: 4px / 標準B2B: 6px / 現場・タッチ: 8px */
+      --density-row-h: 40px;      /* 高密度ツール: 34px / 標準B2B: 42px / 現場・タッチ: 48px */
+    
+      /* === 背景と境界線（無彩色ベース2階層まで。暖色クリーム #F5F3EE 系への逃げ禁止） === */
+      --ui-bg: #F7F8FA;           /* アプリ全体のキャンバス（純白または低彩度クールオフホワイト） */
+      --ui-bg-subtle: #F1F4F8;    /* サイドバー・テーブルヘッダ・補助バー背景 */
+      --ui-surface: #FFFFFF;      /* 主コンテンツ面 */
+      --ui-border: #E2E8F0;       /* 1px 基本罫線 */
+      --ui-border-strong: #CBD5E1;/* ホバー・入力枠強調 */
+    
+      /* === 文字階層（背景に対するコントラスト比 4.5:1 以上必須） === */
+      --ui-ink: #0F172A;          /* 本文・主要データ */
+      --ui-ink-secondary: #475569;/* 補助ラベル・メタ情報（薄すぎるグレー禁止） */
+      --ui-ink-muted: #64748B;    /* タイムスタンプ・プレースホルダ */
+      --ui-on-accent: #FFFFFF;
+    
+      /* === サイドバー専用トークン（ライトサイドバー系統・ダークサイドバー系統の両方に対応） === */
+      --ui-sidebar-bg: #F1F4F8;
+      --ui-sidebar-ink: #1E293B;
+      --ui-sidebar-muted: #64748B;
+      --ui-sidebar-border: #E2E8F0;
+      --ui-sidebar-active-bg: #FFFFFF;
+      --ui-sidebar-active-ink: #0F172A;
+    
+      /* === 意味のある状態色（異常・要対応・完了などの状態表示専用。装飾バッジ乱用禁止） === */
+      --ui-danger-ink: #B91C1C;
+      --ui-danger-bg: #FEF2F2;
+      --ui-danger-border: #FECACA;
+      --ui-warn-ink: #B45309;
+      --ui-warn-bg: #FFFBEB;
+      --ui-warn-border: #FDE68A;
+      --ui-ok-ink: #15803D;
+      --ui-ok-bg: #F0FDF4;
+      --ui-ok-border: #BBF7D0;
+      --ui-info-ink: #1D4ED8;
+      --ui-info-bg: #EFF6FF;
+      --ui-info-border: #BFDBFE;
+    
+      /* === 角丸と微細シャドウ（しょぼさを消す多層シャドウ。色付きグロー影は禁止） === */
+      --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+      --ui-radius-md: var(--radius-base);
+      --ui-radius-lg: calc(var(--radius-base) + 4px);
+      --ui-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      --ui-shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --ui-shadow-lg: 0 20px 40px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+    
+      /* === 日本語 UI 組版スケール（12px 未満禁止、漢字潰れを防ぐため見出し太さ 600 上限） === */
+      --ui-font-sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --ui-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --ui-text-xs: 0.75rem;      /* 12px（下限） */
+      --ui-text-sm: 0.8125rem;    /* 13px（テーブル・ナビ・ボタン標準） */
+      --ui-text-md: 0.875rem;     /* 14px（本文・フォーム） */
+      --ui-text-lg: 1rem;         /* 16px（セクション見出し・ドロワー見出し） */
+      --ui-text-xl: 1.25rem;      /* 20px（画面タイトル） */
+      --ui-weight-normal: 400;
+      --ui-weight-medium: 500;
+      --ui-weight-semibold: 600;
+    
+      /* === 余白のリズム（団子にならない強弱スケール） === */
+      --ui-space-1: 4px;
+      --ui-space-2: 8px;
+      --ui-space-3: 12px;
+      --ui-space-4: 16px;
+      --ui-space-6: 24px;
+      --ui-space-8: 32px;
+    }
+    /* TOKENS:END */
+
+    /* === Base（トークン変数だけを参照する。色・寸法の直書きをしない） === */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: var(--ui-bg);
+      color: var(--ui-ink);
+      font-family: var(--ui-font-sans);
+      font-size: var(--ui-text-md);
+      font-weight: var(--ui-weight-normal);
+      line-height: 1.6;
+      line-break: strict;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    a { color: var(--brand-accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+    [tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
+    .lucide { width: 16px; height: 16px; stroke-width: 1.75; flex-shrink: 0; }
+    .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); }
+    .muted { color: var(--ui-ink-muted); }
+    .secondary { color: var(--ui-ink-secondary); }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* === Buttons / inputs === */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink);
+      font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium);
+      box-shadow: var(--ui-shadow-xs); cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover { background: var(--ui-bg-subtle); text-decoration: none; }
+    .btn--primary { background: var(--brand-accent); border-color: var(--brand-accent); color: var(--ui-on-accent); }
+    .btn--primary:hover { background: var(--brand-accent-hover); border-color: var(--brand-accent-hover); }
+    .btn--ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--ui-ink-secondary); }
+    .btn--ghost:hover { background: var(--ui-bg-subtle); color: var(--ui-ink); }
+    .btn--sm { height: 28px; padding: 0 var(--ui-space-2); font-size: var(--ui-text-xs); }
+    .btn--icon { width: 32px; padding: 0; }
+    .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+    .input, .select {
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink); font-size: var(--ui-text-sm);
+    }
+    .input::placeholder { color: var(--ui-ink-muted); }
+    .input:focus, .select:focus { outline: none; border-color: var(--brand-accent); box-shadow: 0 0 0 3px var(--brand-accent-subtle); }
+    .search { position: relative; display: inline-flex; align-items: center; }
+    .search .lucide { position: absolute; left: 10px; color: var(--ui-ink-muted); pointer-events: none; }
+    .search .input { padding-left: 32px; width: 260px; }
+
+    /* === 状態表示（背景付きピルは要対応の状態だけ。通常状態は点＋文字） === */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px;
+      border: 1px solid transparent; border-radius: 999px;
+      font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); line-height: 1; white-space: nowrap;
+    }
+    .badge .lucide { width: 12px; height: 12px; }
+    .badge--danger { color: var(--ui-danger-ink); background: var(--ui-danger-bg); border-color: var(--ui-danger-border); }
+    .badge--warn { color: var(--ui-warn-ink); background: var(--ui-warn-bg); border-color: var(--ui-warn-border); }
+    .badge--info { color: var(--ui-info-ink); background: var(--ui-info-bg); border-color: var(--ui-info-border); }
+    .status { display: inline-flex; align-items: center; gap: 6px; color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); white-space: nowrap; }
+    .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-border-strong); }
+    .status--ok::before { background: var(--ui-ok-ink); }
+    .status--warn::before { background: var(--ui-warn-ink); }
+    .status--info::before { background: var(--ui-info-ink); }
+
+    /* === App shell / sidebar === */
+    .app-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+      padding: var(--ui-space-3) var(--ui-space-2);
+      background: var(--ui-sidebar-bg); color: var(--ui-sidebar-ink);
+      border-right: 1px solid var(--ui-sidebar-border);
+    }
+    .sidebar__brand { display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-1) var(--ui-space-2); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
+    .brand-mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--ui-radius-sm); background: var(--brand-accent); color: var(--ui-on-accent); }
+    .brand-mark .lucide { width: 14px; height: 14px; }
+    .workspace-switch {
+      display: flex; align-items: center; gap: var(--ui-space-2); width: 100%; margin: var(--ui-space-2) 0 var(--ui-space-1);
+      padding: 6px var(--ui-space-2); border: 0; border-radius: var(--ui-radius-md); background: transparent;
+      color: var(--ui-sidebar-ink); font-size: var(--ui-text-sm); text-align: left; cursor: pointer;
+    }
+    .workspace-switch:hover { background: color-mix(in srgb, var(--ui-sidebar-ink) 7%, transparent); }
+    .workspace-switch span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .workspace-switch .lucide { color: var(--ui-sidebar-muted); }
+    .nav-label { padding: var(--ui-space-4) var(--ui-space-2) var(--ui-space-1); color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    .nav { display: grid; gap: 2px; list-style: none; padding: 0; }
+    .nav a {
+      display: flex; align-items: center; gap: var(--ui-space-2); height: 32px; padding: 0 var(--ui-space-2);
+      border-radius: var(--ui-radius-md); color: var(--ui-sidebar-ink); font-size: var(--ui-text-sm);
+    }
+    .nav a:hover { background: color-mix(in srgb, var(--ui-sidebar-ink) 7%, transparent); text-decoration: none; }
+    .nav a .lucide { color: var(--ui-sidebar-muted); }
+    .nav a[aria-current="page"] { background: var(--ui-sidebar-active-bg); color: var(--ui-sidebar-active-ink); font-weight: var(--ui-weight-medium); box-shadow: var(--ui-shadow-xs); }
+    .nav a[aria-current="page"] .lucide { color: var(--ui-sidebar-active-ink); }
+    .nav__count { margin-left: auto; color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; }
+    .sidebar__footer { margin-top: auto; display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-2) var(--ui-space-1); border-top: 1px solid var(--ui-sidebar-border); }
+    .avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-accent-subtle); color: var(--brand-accent); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-semibold); flex-shrink: 0; }
+    .sidebar__user { min-width: 0; line-height: 1.4; font-size: var(--ui-text-sm); }
+    .sidebar__user small { display: block; color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); }
+
+    /* === Page header（タイトル＋主ボタン1個の1行。見出し直下の説明文は置かない） === */
+    .main { min-width: 0; display: flex; flex-direction: column; }
+    .page-header { display: flex; align-items: center; gap: var(--ui-space-3); min-height: 64px; padding: var(--ui-space-4) var(--ui-space-8) var(--ui-space-2); }
+    .page-title { font-size: var(--ui-text-xl); font-weight: var(--ui-weight-semibold); line-height: 1.4; color: var(--brand-heading); }
+    .page-header__actions { display: flex; align-items: center; gap: var(--ui-space-2); margin-left: auto; }
+    .breadcrumb { display: flex; align-items: center; gap: 6px; color: var(--ui-ink-muted); font-size: var(--ui-text-sm); }
+    .breadcrumb .lucide { width: 14px; height: 14px; }
+
+    /* === モック操作パネル（製品画面の DOM とは分離し、右下に1箇所だけ置く） === */
+    #demo-controls {
+      position: fixed; right: 16px; bottom: 16px; z-index: 1000; width: 240px;
+      background: var(--ui-surface); color: var(--ui-ink-secondary);
+      border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-lg);
+      font-size: var(--ui-text-xs);
+    }
+    #demo-controls summary { display: flex; align-items: center; gap: 6px; padding: 8px 12px; cursor: pointer; list-style: none; font-weight: var(--ui-weight-medium); }
+    #demo-controls summary::-webkit-details-marker { display: none; }
+    #demo-controls .demo-controls__body { display: grid; gap: 6px; padding: 8px 12px 12px; border-top: 1px solid var(--ui-border); }
+    #demo-controls button { height: 28px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-bg-subtle); font-size: var(--ui-text-xs); cursor: pointer; text-align: left; padding: 0 8px; }
+    #demo-controls button[aria-pressed="true"] { border-color: var(--brand-accent); color: var(--brand-accent); background: var(--brand-accent-subtle); }
+
+    /* === 共通: 本文の余白、ツールバー、タブ、表 === */
+    .content { padding: 0 var(--ui-space-8) var(--ui-space-8); }
+    .toolbar { display: flex; align-items: center; gap: var(--ui-space-2); flex-wrap: wrap; padding: var(--ui-space-2) 0 var(--ui-space-3); }
+    .tabs { display: flex; gap: 2px; }
+    .tab {
+      display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 var(--ui-space-3);
+      border: 0; border-radius: var(--ui-radius-md); background: transparent;
+      color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); cursor: pointer;
+    }
+    .tab:hover { background: var(--ui-bg-subtle); color: var(--ui-ink); }
+    .tab[aria-selected="true"] { background: var(--ui-surface); color: var(--ui-ink); font-weight: var(--ui-weight-medium); box-shadow: var(--ui-shadow-xs), 0 0 0 1px var(--ui-border); }
+    .tab__count { color: var(--ui-ink-muted); font-variant-numeric: tabular-nums; }
+    .tab--alert .tab__count { color: var(--ui-danger-ink); font-weight: var(--ui-weight-medium); }
+    .table-wrap { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-xs); overflow: hidden; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); }
+    th, td { height: var(--density-row-h); padding: 0 var(--ui-space-3); border-bottom: 1px solid var(--ui-border); text-align: left; white-space: nowrap; }
+    th { background: var(--ui-bg-subtle); color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    th.num, td.num { text-align: right; }
+    tbody tr:hover { background: color-mix(in srgb, var(--ui-bg-subtle) 60%, transparent); }
+    tbody tr:last-child td { border-bottom: 0; }
+    tfoot td { border-top: 1px solid var(--ui-border-strong); border-bottom: 0; background: var(--ui-bg-subtle); font-weight: var(--ui-weight-semibold); color: var(--ui-ink); }
+    tbody tr.is-alert { background: color-mix(in srgb, var(--ui-danger-bg) 55%, transparent); }
+    .cell-primary { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+    .tfoot-label { text-align: right; color: var(--ui-ink-secondary); font-weight: var(--ui-weight-medium); }
+    .amount-ended { color: var(--ui-ink-muted); }
+    .empty-row td { height: 160px; text-align: center; color: var(--ui-ink-muted); white-space: normal; }
+
+    /* === 06 固有: レコード詳細 === */
+    .page-header--detail { flex-direction: column; align-items: stretch; gap: var(--ui-space-2); padding-top: var(--ui-space-4); }
+    .breadcrumb a { color: var(--ui-ink-secondary); }
+    .title-row { display: flex; align-items: center; gap: var(--ui-space-3); flex-wrap: wrap; }
+    .record-id { color: var(--ui-ink-muted); font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums; }
+    .detail-tabs { display: flex; gap: var(--ui-space-4); padding: 0 var(--ui-space-8); border-bottom: 1px solid var(--ui-border); }
+    .detail-tab {
+      display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 2px;
+      border: 0; border-bottom: 2px solid transparent; background: transparent; margin-bottom: -1px;
+      color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); cursor: pointer;
+    }
+    .detail-tab:hover { color: var(--ui-ink); }
+    .detail-tab[aria-selected="true"] { border-bottom-color: var(--brand-accent); color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+    .tab-view { padding-top: var(--ui-space-6); }
+    .sheet { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-xs); }
+    .sheet__section { padding: var(--ui-space-4) var(--ui-space-6) var(--ui-space-6); }
+    .sheet__section + .sheet__section { border-top: 1px solid var(--ui-border); }
+    .section-title { display: flex; align-items: center; gap: var(--ui-space-2); margin-bottom: var(--ui-space-2); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); color: var(--brand-heading); }
+    .section-title .btn { margin-left: auto; }
+    /* 項目一覧: 2 列の定義リスト。行は上端の 1px 線だけで区切る */
+    .kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--ui-space-8); }
+    .kv__row { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: var(--ui-space-3); padding: var(--ui-space-2) 0; border-top: 1px solid var(--ui-border); font-size: var(--ui-text-sm); line-height: 1.6; }
+    .kv dt { color: var(--ui-ink-secondary); }
+    .kv dd { color: var(--ui-ink); min-width: 0; overflow-wrap: anywhere; }
+    .block-gap { margin-top: var(--ui-space-8); }
+    .block-head { display: flex; align-items: center; gap: var(--ui-space-2); margin-bottom: var(--ui-space-3); }
+    .block-head h2 { font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); color: var(--brand-heading); }
+    .block-head .btn:first-of-type { margin-left: auto; }
+    .due-over { display: inline-flex; align-items: center; gap: 4px; color: var(--ui-danger-ink); font-weight: var(--ui-weight-medium); }
+    .due-over .lucide { width: 14px; height: 14px; }
+    /* 監査ログ: 行を水平線で区切った時系列 */
+    .log { list-style: none; padding: 0; }
+    .log li { display: grid; grid-template-columns: 148px 120px minmax(0, 1fr); gap: var(--ui-space-4); padding: var(--ui-space-3) var(--ui-space-6); border-top: 1px solid var(--ui-border); font-size: var(--ui-text-sm); }
+    .log li:first-child { border-top: 0; }
+    .log time { color: var(--ui-ink-muted); font-variant-numeric: tabular-nums; }
+    .log .diff { display: block; margin-top: 2px; color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); }
+    /* 要対応の解消後（モック操作用の状態） */
+    [data-when="ok"] { display: none; }
+    .is-resolved [data-when="ok"] { display: inline-flex; }
+    .is-resolved [data-when="alert"] { display: none; }
+    .is-resolved tr.is-alert { background: transparent; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="メインナビゲーション">
+      <div class="sidebar__brand">
+        <span class="brand-mark"><i data-lucide="briefcase-business"></i></span>
+        営業管理
+      </div>
+      <button class="workspace-switch" type="button" aria-label="事業所を切り替える">
+        <span>ミナト商事株式会社</span>
+        <i data-lucide="chevrons-up-down"></i>
+      </button>
+      <nav>
+        <ul class="nav">
+          <li><a href="#"><i data-lucide="house"></i>ホーム</a></li>
+        </ul>
+        <div class="nav-label">取引</div>
+        <ul class="nav">
+          <li><a href="#" aria-current="page"><i data-lucide="building-2"></i>取引先</a></li>
+          <li><a href="#"><i data-lucide="file-signature"></i>契約</a></li>
+          <li><a href="#"><i data-lucide="file-text"></i>請求<span class="nav__count">4</span></a></li>
+          <li><a href="#"><i data-lucide="handshake"></i>商談</a></li>
+        </ul>
+        <div class="nav-label">管理</div>
+        <ul class="nav">
+          <li><a href="#"><i data-lucide="upload"></i>データ取り込み</a></li>
+          <li><a href="#"><i data-lucide="settings"></i>設定</a></li>
+        </ul>
+      </nav>
+      <div class="sidebar__footer">
+        <span class="avatar">中</span>
+        <div class="sidebar__user">中村 彩<small>営業二部・主任</small></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="page-header page-header--detail">
+        <nav class="breadcrumb" aria-label="パンくずリスト">
+          <a href="#">取引先</a><i data-lucide="chevron-right"></i><span class="tnum">CL-00482</span>
+        </nav>
+        <div class="title-row">
+          <h1 class="page-title">株式会社青葉ロジスティクス</h1>
+          <span class="status status--ok">取引中</span>
+          <span class="badge badge--danger" data-when="alert"><i data-lucide="circle-alert"></i>入金遅延 1件</span>
+          <div class="page-header__actions">
+            <button class="btn" type="button"><i data-lucide="pencil"></i>編集</button>
+            <button class="btn btn--primary" type="button"><i data-lucide="plus"></i>請求書を作成</button>
+            <button class="btn btn--ghost btn--icon" type="button" aria-label="その他の操作" title="その他の操作"><i data-lucide="ellipsis"></i></button>
+          </div>
+        </div>
+      </header>
+
+      <div class="detail-tabs" role="tablist" aria-label="取引先の情報">
+        <button class="detail-tab" role="tab" id="tab-overview" aria-controls="view-overview" aria-selected="true">概要</button>
+        <button class="detail-tab" role="tab" id="tab-invoices" aria-controls="view-invoices" aria-selected="false" tabindex="-1">請求履歴<span class="tab__count">8</span></button>
+        <button class="detail-tab" role="tab" id="tab-audit" aria-controls="view-audit" aria-selected="false" tabindex="-1">監査ログ<span class="tab__count">6</span></button>
+      </div>
+
+      <div class="content">
+        <!-- 概要 -->
+        <div class="tab-view" role="tabpanel" id="view-overview" aria-labelledby="tab-overview">
+          <div class="sheet">
+            <section class="sheet__section" aria-labelledby="h-basic">
+              <h2 class="section-title" id="h-basic">基本情報</h2>
+              <dl class="kv">
+                <div class="kv__row"><dt>取引先コード</dt><dd class="tnum">CL-00482</dd></div>
+                <div class="kv__row"><dt>法人番号</dt><dd class="tnum">4010401098765</dd></div>
+                <div class="kv__row"><dt>正式名称</dt><dd>株式会社青葉ロジスティクス</dd></div>
+                <div class="kv__row"><dt>業種</dt><dd>倉庫・運輸関連業</dd></div>
+                <div class="kv__row"><dt>本社所在地</dt><dd>〒140-0002 東京都品川区東品川 4-12-8 青葉ビル 6階</dd></div>
+                <div class="kv__row"><dt>代表電話</dt><dd class="tnum">03-5462-7180</dd></div>
+                <div class="kv__row"><dt>先方担当者</dt><dd>物流企画部 課長 井上 恭平</dd></div>
+                <div class="kv__row"><dt>当社担当</dt><dd>中村 彩（営業二部）</dd></div>
+              </dl>
+            </section>
+            <section class="sheet__section" aria-labelledby="h-terms">
+              <h2 class="section-title" id="h-terms">取引条件<button class="btn btn--sm" type="button" id="open-history"><i data-lucide="history"></i>変更履歴</button></h2>
+              <dl class="kv">
+                <div class="kv__row"><dt>締め日・支払日</dt><dd>月末締め 翌月末払い</dd></div>
+                <div class="kv__row"><dt>与信枠</dt><dd class="tnum">¥15,000,000（利用中 ¥9,842,600）</dd></div>
+                <div class="kv__row"><dt>請求書の送付</dt><dd>電子送付（経理部 共有アドレス）</dd></div>
+                <div class="kv__row"><dt>取引開始日</dt><dd class="tnum">2021/04/01</dd></div>
+                <div class="kv__row"><dt>基本契約</dt><dd>物流システム利用基本契約（自動更新・1年）</dd></div>
+                <div class="kv__row"><dt>次回更新日</dt><dd class="tnum">2027/03/31</dd></div>
+              </dl>
+            </section>
+          </div>
+
+          <section class="block-gap" aria-labelledby="h-services">
+            <div class="block-head">
+              <h2 id="h-services">契約中のサービス</h2>
+              <button class="btn" type="button"><i data-lucide="plus"></i>サービスを追加</button>
+            </div>
+            <div class="table-wrap">
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>契約番号</th>
+                      <th>サービス</th>
+                      <th>開始日</th>
+                      <th>更新日</th>
+                      <th>状態</th>
+                      <th class="num">数量</th>
+                      <th class="num">月額（税抜）</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="is-alert">
+                      <td class="tnum">CT-2024-0318</td>
+                      <td>ハンディ端末レンタル（入荷検品用）</td>
+                      <td class="tnum">2024/12/01</td>
+                      <td class="tnum"><span class="due-over" data-when="alert"><i data-lucide="circle-alert"></i>2026/11/30</span><span data-when="ok">2027/11/30</span></td>
+                      <td><span class="badge badge--danger" data-when="alert">更新手続き未完了</span><span class="status status--ok" data-when="ok">契約中</span></td>
+                      <td class="num">24台</td>
+                      <td class="num">¥192,000</td>
+                    </tr>
+                    <tr>
+                      <td class="tnum">CT-2021-0042</td>
+                      <td>倉庫管理クラウド プロフェッショナル</td>
+                      <td class="tnum">2021/04/01</td>
+                      <td class="tnum">2027/03/31</td>
+                      <td><span class="status status--ok">契約中</span></td>
+                      <td class="num">1式</td>
+                      <td class="num">¥980,000</td>
+                    </tr>
+                    <tr>
+                      <td class="tnum">CT-2021-0043</td>
+                      <td>利用者ライセンス</td>
+                      <td class="tnum">2021/04/01</td>
+                      <td class="tnum">2027/03/31</td>
+                      <td><span class="status status--ok">契約中</span></td>
+                      <td class="num">140名</td>
+                      <td class="num">¥420,000</td>
+                    </tr>
+                    <tr>
+                      <td class="tnum">CT-2022-0107</td>
+                      <td>配車計画オプション</td>
+                      <td class="tnum">2022/07/01</td>
+                      <td class="tnum">2027/06/30</td>
+                      <td><span class="status status--ok">契約中</span></td>
+                      <td class="num">1式</td>
+                      <td class="num">¥180,000</td>
+                    </tr>
+                    <tr>
+                      <td class="tnum">CT-2023-0211</td>
+                      <td>帳票連携オプション</td>
+                      <td class="tnum">2023/10/01</td>
+                      <td class="tnum">2027/09/30</td>
+                      <td><span class="status status--ok">契約中</span></td>
+                      <td class="num">1式</td>
+                      <td class="num">¥64,000</td>
+                    </tr>
+                    <tr>
+                      <td class="tnum">CT-2023-0244</td>
+                      <td>保守サポート 平日夜間延長</td>
+                      <td class="tnum">2023/12/01</td>
+                      <td class="tnum">2026/12/31</td>
+                      <td><span class="status status--warn">更新確認中</span></td>
+                      <td class="num">1式</td>
+                      <td class="num">¥120,000</td>
+                    </tr>
+                    <tr>
+                      <td class="tnum">CT-2025-0019</td>
+                      <td>西日本物流センター 追加拠点（大阪府茨木市）</td>
+                      <td class="tnum">2025/02/01</td>
+                      <td class="tnum">2027/01/31</td>
+                      <td><span class="status status--ok">契約中</span></td>
+                      <td class="num">1拠点</td>
+                      <td class="num">¥88,000</td>
+                    </tr>
+                    <tr class="is-ended">
+                      <td class="tnum">CT-2025-0156</td>
+                      <td>操作研修（新任者向け）</td>
+                      <td class="tnum">2025/09/01</td>
+                      <td class="tnum">2026/08/31</td>
+                      <td><span class="status">終了</span></td>
+                      <td class="num">4回</td>
+                      <td class="num amount-ended">¥24,000</td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td colspan="6" class="tfoot-label">契約中 7 件の月額合計（税抜）</td>
+                      <td class="num">¥2,044,000</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 請求履歴 -->
+        <div class="tab-view" role="tabpanel" id="view-invoices" aria-labelledby="tab-invoices" hidden>
+          <div class="block-head">
+            <h2>請求履歴</h2>
+            <button class="btn" type="button"><i data-lucide="download"></i>CSV を出力</button>
+          </div>
+          <div class="table-wrap">
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>請求番号</th>
+                    <th>件名</th>
+                    <th class="num">金額（税込）</th>
+                    <th>発行日</th>
+                    <th>支払期日</th>
+                    <th>状態</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="is-alert">
+                    <td class="tnum">INV-2026-1087</td>
+                    <td>10月分 システム利用料</td>
+                    <td class="num">¥2,274,800</td>
+                    <td class="tnum">2026/10/31</td>
+                    <td class="tnum"><span class="due-over" data-when="alert"><i data-lucide="circle-alert"></i>2026/11/30</span><span data-when="ok">2026/11/30</span></td>
+                    <td><span class="badge badge--danger" data-when="alert">期日超過 8日</span><span class="status status--ok" data-when="ok">入金済み</span></td>
+                  </tr>
+                  <tr>
+                    <td class="tnum">INV-2026-1152</td>
+                    <td>11月分 システム利用料</td>
+                    <td class="num">¥2,274,800</td>
+                    <td class="tnum">2026/11/30</td>
+                    <td class="tnum">2026/12/31</td>
+                    <td><span class="status status--info">送付済み</span></td>
+                  </tr>
+                  <tr>
+                    <td class="tnum">INV-2026-1153</td>
+                    <td>ハンディ端末 追加 4 台 初期費用</td>
+                    <td class="num">¥127,600</td>
+                    <td class="tnum">2026/11/30</td>
+                    <td class="tnum">2026/12/31</td>
+                    <td><span class="status status--info">送付済み</span></td>
+                  </tr>
+                  <tr>
+                    <td class="tnum">INV-2026-1021</td>
+                    <td>9月分 システム利用料</td>
+                    <td class="num">¥2,274,800</td>
+                    <td class="tnum">2026/09/30</td>
+                    <td class="tnum">2026/10/31</td>
+                    <td><span class="status status--ok">入金済み</span></td>
+                  </tr>
+                  <tr>
+                    <td class="tnum">INV-2026-0988</td>
+                    <td>西日本物流センター 設定作業費</td>
+                    <td class="num">¥385,000</td>
+                    <td class="tnum">2026/09/12</td>
+                    <td class="tnum">2026/10/31</td>
+                    <td><span class="status status--ok">入金済み</span></td>
+                  </tr>
+                  <tr>
+                    <td class="tnum">INV-2026-0954</td>
+                    <td>8月分 システム利用料</td>
+                    <td class="num">¥2,274,800</td>
+                    <td class="tnum">2026/08/31</td>
+                    <td class="tnum">2026/09/30</td>
+                    <td><span class="status status--ok">入金済み</span></td>
+                  </tr>
+                  <tr>
+                    <td class="tnum">INV-2026-0890</td>
+                    <td>7月分 システム利用料</td>
+                    <td class="num">¥2,274,800</td>
+                    <td class="tnum">2026/07/31</td>
+                    <td class="tnum">2026/08/31</td>
+                    <td><span class="status status--ok">入金済み</span></td>
+                  </tr>
+                  <tr>
+                    <td class="tnum">INV-2026-0861</td>
+                    <td>操作研修（第2回）</td>
+                    <td class="num">¥26,400</td>
+                    <td class="tnum">2026/07/15</td>
+                    <td class="tnum">2026/08/31</td>
+                    <td><span class="status status--ok">入金済み</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 監査ログ -->
+        <div class="tab-view" role="tabpanel" id="view-audit" aria-labelledby="tab-audit" hidden>
+          <div class="block-head">
+            <h2>監査ログ</h2>
+          </div>
+          <div class="table-wrap">
+            <ol class="log">
+              <li><time>2026/12/03 16:20</time><span>中村 彩</span><span>与信枠を変更<span class="diff tnum">¥12,000,000 → ¥15,000,000</span></span></li>
+              <li><time>2026/12/01 09:05</time><span>自動処理</span><span>入金遅延を記録<span class="diff tnum">INV-2026-1087 の支払期日を経過</span></span></li>
+              <li><time>2026/11/30 18:42</time><span>経理部 森 由香</span><span>請求書を発行<span class="diff tnum">INV-2026-1152、INV-2026-1153</span></span></li>
+              <li><time>2026/10/14 11:37</time><span>中村 彩</span><span>先方担当者を変更<span class="diff">物流企画部 佐々木 純 → 物流企画部 課長 井上 恭平</span></span></li>
+              <li><time>2026/09/02 10:15</time><span>中村 彩</span><span>契約を追加<span class="diff tnum">CT-2025-0019 西日本物流センター 追加拠点</span></span></li>
+              <li><time>2026/04/01 08:00</time><span>自動処理</span><span>基本契約を自動更新<span class="diff tnum">更新後の期間 2026/04/01〜2027/03/31</span></span></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <details id="demo-controls" data-demo-controls>
+    <summary><i data-lucide="sliders-horizontal"></i>モック操作</summary>
+    <div class="demo-controls__body">
+      <button type="button" data-demo="alert" aria-pressed="true">要対応あり</button>
+      <button type="button" data-demo="resolved" aria-pressed="false">要対応なし</button>
+    </div>
+  </details>
+
+  <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.min.js" integrity="sha384-fwFZu/W4jQGjDm7nioPLVWVdT/j9eDRcHN7Otg9U/hRD60LEhWduz/qvBAT1A/Q2" crossorigin="anonymous"></script>
+  <script>
+    // Lucide の <i data-lucide> を SVG に置き換える。画面を書き換えたあとも呼び直す。
+    function renderIcons() { if (window.lucide) window.lucide.createIcons({ attrs: { 'stroke-width': 1.75 } }); }
+  </script>
+  <script>
+    renderIcons();
+
+    // タブ切り替え（左右キーでも移動できる）
+    (function () {
+      const tabs = Array.from(document.querySelectorAll('.detail-tab'));
+      function select(tab, focus) {
+        tabs.forEach((t) => {
+          const on = t === tab;
+          t.setAttribute('aria-selected', String(on));
+          t.tabIndex = on ? 0 : -1;
+          document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+        });
+        if (focus) tab.focus();
+      }
+      tabs.forEach((tab, i) => {
+        tab.addEventListener('click', () => select(tab, false));
+        tab.addEventListener('keydown', (e) => {
+          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+          const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+          select(next, true);
+        });
+      });
+      // 取引条件の「変更履歴」から監査ログのタブへ移る
+      document.getElementById('open-history').addEventListener('click', () => {
+        select(document.getElementById('tab-audit'), true);
+      });
+    })();
+
+    // モック操作: 要対応（入金遅延・更新手続き未完了）がある状態と、解消した状態を切り替える。
+    (function () {
+      const buttons = document.querySelectorAll('#demo-controls [data-demo]');
+      buttons.forEach((btn) => btn.addEventListener('click', () => {
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        document.querySelector('.main').classList.toggle('is-resolved', btn.dataset.demo === 'resolved');
+      }));
+    })();
+  </script>
+</body>
+</html>

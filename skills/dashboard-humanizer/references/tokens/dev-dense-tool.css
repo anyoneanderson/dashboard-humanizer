@@ -1,0 +1,83 @@
+/*
+ * dev-dense-tool — 開発者・AI 基盤・高密度オペレーション系
+ * 採寸元: @primer/primitives 11.10.0（dist/internalCss/light.css, dark.css, css/functional/size, typography）
+ *   light: fgColor-default #1f2328 / fgColor-muted #59636e / bgColor-muted #f6f8fa / borderColor-default #d1d9e0
+ *          borderColor-emphasis #818b98 / accent #0969da, #0550ae, #ddf4ff
+ *   dark（サイドバーに使用）: bg #0d1117, #151b23 / border #3d444d / fg #f0f6fc / muted #9198a1
+ *   shadow-resting-small, shadow-floating-small, shadow-floating-large は値をそのまま転記
+ *   control-small 28px / medium 32px、borderRadius-small 3px / medium 6px
+ * 行高 34px は Primer の control-medium 32px に罫線 1px×2 を足した値。角丸は Linear 系の締まりに合わせ 4px。
+ * 骨格 HTML の TOKENS:BEGIN〜TOKENS:END 区間を、この :root ブロックで丸ごと置き換えて使う。
+ */
+:root {
+  /* === 3ノブ === */
+  --brand-accent: #0969DA;            /* Primer blue-5 */
+  --brand-accent-hover: #0550AE;      /* Primer blue-6 */
+  --brand-accent-subtle: #DDF4FF;     /* Primer blue-0 */
+  --brand-heading: #1F2328;
+  --radius-base: 4px;
+  --density-row-h: 34px;
+
+  /* === 背景と境界線（白キャンバス＋罫線で区切る） === */
+  --ui-bg: #FFFFFF;                   /* Primer bgColor-default */
+  --ui-bg-subtle: #F6F8FA;            /* Primer bgColor-muted */
+  --ui-surface: #FFFFFF;
+  --ui-border: #D1D9E0;               /* Primer borderColor-default */
+  --ui-border-strong: #818B98;        /* Primer borderColor-emphasis */
+
+  /* === 文字階層 === */
+  --ui-ink: #1F2328;                  /* Primer fgColor-default */
+  --ui-ink-secondary: #3D444D;
+  --ui-ink-muted: #59636E;            /* Primer fgColor-muted、白上 6.1:1 */
+  --ui-on-accent: #FFFFFF;
+
+  /* === サイドバー（ダーク。Primer dark の値） === */
+  --ui-sidebar-bg: #151B23;
+  --ui-sidebar-ink: #D1D7E0;
+  --ui-sidebar-muted: #9198A1;
+  --ui-sidebar-border: #3D444D;
+  --ui-sidebar-active-bg: #262C36;
+  --ui-sidebar-active-ink: #F0F6FC;
+
+  /* === 状態色（Primer の fg / muted bg / muted border） === */
+  --ui-danger-ink: #D1242F;
+  --ui-danger-bg: #FFEBE9;
+  --ui-danger-border: #FF818266;
+  --ui-warn-ink: #9A6700;
+  --ui-warn-bg: #FFF8C5;
+  --ui-warn-border: #D4A72C66;
+  --ui-ok-ink: #1A7F37;
+  --ui-ok-bg: #DAFBE1;
+  --ui-ok-border: #4AC26B66;
+  --ui-info-ink: #0969DA;
+  --ui-info-bg: #DDF4FF;
+  --ui-info-border: #54AEFF66;
+
+  /* === 角丸とシャドウ（Primer の値を転記） === */
+  --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+  --ui-radius-md: var(--radius-base);
+  --ui-radius-lg: calc(var(--radius-base) + 2px);    /* Primer borderRadius-medium 6px */
+  --ui-shadow-xs: 0 1px 1px 0 #1F23280A, 0 1px 2px 0 #1F232808;
+  --ui-shadow-sm: 0 0 0 1px #D1D9E040, 0 6px 12px -3px #25292E0A, 0 6px 18px 0 #25292E1F;
+  --ui-shadow-lg: 0 0 0 1px #D1D9E000, 0 40px 80px 0 #25292E3D;
+
+  /* === 組版（Mona Sans の代わりに Inter を HTML の head で読み込む） === */
+  --ui-font-sans: "Inter", "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+  --ui-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --ui-text-xs: 0.75rem;              /* Primer text-body-size-small 12px */
+  --ui-text-sm: 0.8125rem;
+  --ui-text-md: 0.875rem;             /* Primer text-body-size-medium 14px */
+  --ui-text-lg: 1rem;
+  --ui-text-xl: 1.25rem;
+  --ui-weight-normal: 400;
+  --ui-weight-medium: 500;
+  --ui-weight-semibold: 600;
+
+  /* === 余白 === */
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+}

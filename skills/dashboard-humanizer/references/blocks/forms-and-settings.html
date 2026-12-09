@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>部品集: 入力と設定</title>
+  <!--
+    Blocks B14–B20: forms-and-settings
+    ファイル投入枠、API キー一覧、ステップヘッダ、メンバー招待、危険な操作、モック操作パネル、AI 照会パネルの部品。
+    各部品は BLOCK:Bxx:<slug>:BEGIN〜END のコメントで囲んだ区間をそのまま写して使う。
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* TOKENS:BEGIN — tokens/<系統>.css の :root で丸ごと置き換える区間 */
+    :root {
+      /* === 案件ごとに差し替え可能な3ノブ === */
+      --brand-accent: #0077C7;            /* SmartHR MAIN */
+      --brand-accent-hover: #0068AE;      /* SmartHR hoverColor = darken(0.05, MAIN) */
+      --brand-accent-subtle: #E8F3FB;
+      --brand-heading: #1E2329;           /* TEXT_BLACK #23221e をクール側へ */
+      --radius-base: 6px;                 /* SmartHR radius.m */
+      --density-row-h: 42px;
+    
+      /* === 背景と境界線 === */
+      --ui-bg: #F7F8FA;                   /* BACKGROUND #f8f7f6 → クール */
+      --ui-bg-subtle: #EEF1F5;            /* HEAD #edebe8 → クール（テーブルヘッダ） */
+      --ui-surface: #FFFFFF;
+      --ui-border: #D5DAE1;               /* BORDER #d6d3d0 → クール */
+      --ui-border-strong: #8A93A0;        /* 入力枠。白上 3:1 以上（SmartHR は BORDER と共通） */
+    
+      /* === 文字階層 === */
+      --ui-ink: #1E2329;
+      --ui-ink-secondary: #4A525C;
+      --ui-ink-muted: #5E6670;            /* TEXT_GREY #706d65 → クール、#F7F8FA 上で 5.5:1 */
+      --ui-on-accent: #FFFFFF;
+    
+      /* === サイドバー（ライト） === */
+      --ui-sidebar-bg: #FFFFFF;
+      --ui-sidebar-ink: #2B323B;
+      --ui-sidebar-muted: #5E6670;
+      --ui-sidebar-border: #D5DAE1;
+      --ui-sidebar-active-bg: #E8F3FB;
+      --ui-sidebar-active-ink: #005C99;
+    
+      /* === 状態色 === */
+      --ui-danger-ink: #C2134B;           /* SmartHR DANGER #e01e5a を本文用に暗く */
+      --ui-danger-bg: #FDEEF3;
+      --ui-danger-border: #F6C2D3;
+      --ui-warn-ink: #8A5A00;             /* WARNING_YELLOW #ffcc17 は塗り専用のため文字色は別に置く */
+      --ui-warn-bg: #FFF8DB;
+      --ui-warn-border: #FFE38A;
+      --ui-ok-ink: #0F7A4A;
+      --ui-ok-bg: #EAF7F0;
+      --ui-ok-border: #B4E2C9;
+      --ui-info-ink: #005C99;
+      --ui-info-bg: #E8F3FB;
+      --ui-info-border: #B5D9F2;
+    
+      /* === 角丸とシャドウ（SmartHR LAYER1/2 の形を、色をスレートに替えて薄めた） === */
+      --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+      --ui-radius-md: var(--radius-base);
+      --ui-radius-lg: calc(var(--radius-base) + 2px);    /* SmartHR radius.l 8px */
+      --ui-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.08);
+      --ui-shadow-sm: 0 2px 4px rgba(15, 23, 42, 0.08), 0 0 4px rgba(15, 23, 42, 0.06);
+      --ui-shadow-lg: 0 4px 10px rgba(15, 23, 42, 0.16), 0 8px 24px rgba(15, 23, 42, 0.10);
+    
+      /* === 組版 === */
+      --ui-font-sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --ui-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --ui-text-xs: 0.75rem;              /* SmartHR XS 12px */
+      --ui-text-sm: 0.8571rem;            /* SmartHR S 13.7px */
+      --ui-text-md: 0.875rem;
+      --ui-text-lg: 1rem;                 /* SmartHR M 16px */
+      --ui-text-xl: 1.2rem;               /* SmartHR L 19.2px */
+      --ui-weight-normal: 400;
+      --ui-weight-medium: 500;
+      --ui-weight-semibold: 600;
+    
+      /* === 余白（SmartHR は 8px 基準の 0.25/0.5/1/1.5/2/3 文字） === */
+      --ui-space-1: 4px;
+      --ui-space-2: 8px;
+      --ui-space-3: 12px;
+      --ui-space-4: 16px;
+      --ui-space-6: 24px;
+      --ui-space-8: 32px;
+    }
+    /* TOKENS:END */
+
+    /* === Base（トークン変数だけを参照する。色・寸法の直書きをしない） === */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: var(--ui-bg);
+      color: var(--ui-ink);
+      font-family: var(--ui-font-sans);
+      font-size: var(--ui-text-md);
+      font-weight: var(--ui-weight-normal);
+      line-height: 1.6;
+      line-break: strict;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, p, ul, ol, dl, dd, figure, pre { margin: 0; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    a { color: var(--brand-accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+    [tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
+    .lucide { width: 16px; height: 16px; stroke-width: 1.75; flex-shrink: 0; }
+    .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); }
+    .muted { color: var(--ui-ink-muted); }
+    .secondary { color: var(--ui-ink-secondary); }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* === Buttons / inputs === */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink);
+      font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); line-height: 1.4;
+      box-shadow: var(--ui-shadow-xs); cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover { background: var(--ui-bg-subtle); text-decoration: none; }
+    .btn--primary { background: var(--brand-accent); border-color: var(--brand-accent); color: var(--ui-on-accent); }
+    .btn--primary:hover { background: var(--brand-accent-hover); border-color: var(--brand-accent-hover); }
+    .btn--ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--ui-ink-secondary); }
+    .btn--ghost:hover { background: var(--ui-bg-subtle); color: var(--ui-ink); }
+    .btn--danger { color: var(--ui-danger-ink); border-color: var(--ui-danger-border); }
+    .btn--danger:hover { background: var(--ui-danger-bg); }
+    .btn--danger-solid { background: var(--ui-danger-ink); border-color: var(--ui-danger-ink); color: var(--ui-on-accent); }
+    .btn--danger-solid:hover { background: color-mix(in srgb, var(--ui-danger-ink) 88%, var(--ui-ink)); }
+    .btn--icon { width: 32px; padding: 0; }
+    .btn--sm { height: 28px; padding: 0 var(--ui-space-2); font-size: var(--ui-text-xs); }
+    .btn--sm.btn--icon { width: 28px; padding: 0; }
+    .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+    .input, .select {
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink); font-size: var(--ui-text-sm);
+    }
+    .input::placeholder { color: var(--ui-ink-muted); }
+    .input:focus, .select:focus { outline: none; border-color: var(--brand-accent); box-shadow: 0 0 0 3px var(--brand-accent-subtle); }
+    kbd {
+      display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px;
+      border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-bg-subtle);
+      color: var(--ui-ink-secondary); font-family: var(--ui-font-mono); font-size: var(--ui-text-xs); line-height: 1;
+    }
+
+    /* === 状態表示（背景付きピルは要対応の状態だけ。通常状態は点＋文字） === */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px;
+      border: 1px solid transparent; border-radius: 999px;
+      font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); line-height: 1; white-space: nowrap;
+    }
+    .badge .lucide { width: 12px; height: 12px; }
+    .badge--danger { color: var(--ui-danger-ink); background: var(--ui-danger-bg); border-color: var(--ui-danger-border); }
+    .badge--warn { color: var(--ui-warn-ink); background: var(--ui-warn-bg); border-color: var(--ui-warn-border); }
+    .badge--info { color: var(--ui-info-ink); background: var(--ui-info-bg); border-color: var(--ui-info-border); }
+    .status { display: inline-flex; align-items: center; gap: 6px; color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); white-space: nowrap; }
+    .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-border-strong); }
+    .status--ok::before { background: var(--ui-ok-ink); }
+    .status--warn::before { background: var(--ui-warn-ink); }
+    .status--info::before { background: var(--ui-info-ink); }
+
+    /* === Table === */
+    .table-wrap { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-xs); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); }
+    th, td { height: var(--density-row-h); padding: 0 var(--ui-space-3); border-bottom: 1px solid var(--ui-border); text-align: left; white-space: nowrap; }
+    th { background: var(--ui-bg-subtle); color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    th.num, td.num { text-align: right; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .col-check { width: 40px; padding-right: 0; }
+    .col-check input { width: 16px; height: 16px; accent-color: var(--brand-accent); }
+    .cell-primary { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+
+    /* === Dialog（<dialog> 要素。外側の枠はこの1枚だけ） === */
+    dialog.modal {
+      width: min(440px, calc(100vw - 32px)); padding: 0;
+      border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg);
+      background: var(--ui-surface); color: var(--ui-ink); box-shadow: var(--ui-shadow-lg);
+    }
+    dialog.modal::backdrop { background: color-mix(in srgb, var(--ui-ink) 40%, transparent); }
+
+    /* === 部品集ページの枠組み（部品どうしは上罫線だけで区切り、外枠のカードで包まない） === */
+    .catalog { max-width: 1080px; margin: 0 auto; padding: var(--ui-space-8) var(--ui-space-8) 120px; }
+    .catalog-header { display: flex; align-items: baseline; gap: var(--ui-space-3); padding-bottom: var(--ui-space-6); }
+    .catalog-title { font-size: var(--ui-text-xl); font-weight: var(--ui-weight-semibold); line-height: 1.4; color: var(--brand-heading); }
+    .block-section { border-top: 1px solid var(--ui-border); padding: var(--ui-space-6) 0 var(--ui-space-8); }
+    .block-title { display: flex; align-items: baseline; gap: var(--ui-space-2); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); line-height: 1.4; color: var(--brand-heading); }
+    .block-id { color: var(--ui-ink-muted); font-family: var(--ui-font-mono); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); }
+    .block-stage { position: relative; margin-top: var(--ui-space-4); }
+
+    /* === モック操作パネル（製品画面の DOM とは分離し、右下に1箇所だけ置く） === */
+    #demo-controls {
+      position: fixed; right: 16px; bottom: 16px; z-index: 1000; width: 240px;
+      background: var(--ui-surface); color: var(--ui-ink-secondary);
+      border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-lg);
+      font-size: var(--ui-text-xs);
+    }
+    #demo-controls summary { display: flex; align-items: center; gap: 6px; padding: 8px 12px; cursor: pointer; list-style: none; font-weight: var(--ui-weight-medium); }
+    #demo-controls summary::-webkit-details-marker { display: none; }
+    #demo-controls .demo-controls__body { display: grid; gap: 6px; padding: 8px 12px 12px; border-top: 1px solid var(--ui-border); }
+    #demo-controls button { height: 28px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-bg-subtle); font-size: var(--ui-text-xs); cursor: pointer; text-align: left; padding: 0 8px; }
+    #demo-controls button[aria-pressed="true"] { border-color: var(--brand-accent); color: var(--brand-accent); background: var(--brand-accent-subtle); }
+
+    /* === B14: ファイル投入枠 === */
+    .dropzone {
+      display: flex; flex-direction: column; align-items: center; gap: var(--ui-space-2);
+      padding: var(--ui-space-8) var(--ui-space-6); text-align: center; cursor: pointer;
+      background: var(--ui-surface); border: 1px dashed var(--ui-border-strong); border-radius: var(--ui-radius-lg);
+      font-size: var(--ui-text-sm);
+    }
+    .dropzone:hover, .dropzone.is-dragover { background: var(--brand-accent-subtle); border-color: var(--brand-accent); }
+    .dropzone:focus-within { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+    .dropzone > .lucide { width: 24px; height: 24px; color: var(--ui-ink-secondary); }
+    .dropzone__lead { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+    .dropzone__lead u { color: var(--brand-accent); text-decoration: none; }
+    .dropzone__rule { color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); }
+    .dropzone__file { display: flex; align-items: center; gap: var(--ui-space-2); margin-top: var(--ui-space-2); color: var(--ui-ink); font-size: var(--ui-text-sm); }
+
+    /* === B15: API キー・Webhook 管理表（日付と作成者を専用の列にそろえ、1 行に収める） === */
+    .key-scroll { overflow-x: auto; }
+    .key-table td { vertical-align: middle; }
+    .key-table .key-value { display: inline-block; max-width: 200px; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; color: var(--ui-ink-secondary); }
+    .key-table td.tnum { font-variant-numeric: tabular-nums; color: var(--ui-ink-secondary); }
+    .key-table .col-actions { width: 1%; text-align: right; }
+    .key-actions { display: inline-flex; align-items: center; gap: var(--ui-space-1); }
+    .key-table tr.is-revoked .cell-primary, .key-table tr.is-revoked .key-value { color: var(--ui-ink-muted); text-decoration: line-through; }
+
+    /* === B16: 段階フォームの水平ステップヘッダ（大きな箱を使わない1行） === */
+    .steps { display: flex; align-items: center; gap: var(--ui-space-2); list-style: none; padding: 0; font-size: var(--ui-text-sm); }
+    .steps__item { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-ink-muted); white-space: nowrap; }
+    .steps__item + .steps__item::before { content: ""; width: 32px; height: 1px; margin-right: var(--ui-space-1); background: var(--ui-border-strong); }
+    .steps__num { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ui-bg-subtle); color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; }
+    .steps__item.is-done { color: var(--ui-ink-secondary); }
+    .steps__item.is-done .steps__num { background: var(--brand-accent-subtle); color: var(--brand-accent); }
+    .steps__item[aria-current="step"] { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+    .steps__item[aria-current="step"] .steps__num { background: var(--brand-accent); color: var(--ui-on-accent); }
+
+    /* === B17: メンバー招待とロール割り当て === */
+    .invite-row { display: flex; gap: var(--ui-space-2); padding-bottom: var(--ui-space-4); }
+    .invite-row .input { flex: 1; min-width: 0; }
+    .member-list { list-style: none; padding: 0; border-top: 1px solid var(--ui-border); }
+    .member-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) 160px 150px 32px; align-items: center; gap: var(--ui-space-3); min-height: var(--density-row-h); padding: var(--ui-space-2) 0; border-bottom: 1px solid var(--ui-border); font-size: var(--ui-text-sm); }
+    .member-row__who { min-width: 0; line-height: 1.4; }
+    .member-row__name { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+    .member-row__mail { display: block; overflow: hidden; color: var(--ui-ink-muted); font-size: var(--ui-text-xs); text-overflow: ellipsis; white-space: nowrap; }
+    .member-row__last { color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; }
+    .avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-accent-subtle); color: var(--brand-accent); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-semibold); }
+
+    /* === B18: 危険な操作の分離セクション（多重カードにせず上罫線で区切る） === */
+    .danger-zone__title { padding-bottom: var(--ui-space-2); color: var(--ui-danger-ink); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
+    .danger-row { display: flex; align-items: center; gap: var(--ui-space-6); padding: var(--ui-space-4) 0; border-top: 1px solid var(--ui-border); }
+    .danger-row__text { flex: 1; min-width: 0; font-size: var(--ui-text-sm); }
+    .danger-row__name { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+    .danger-row__rule { max-width: 42em; color: var(--ui-ink-secondary); }
+
+    /* === B19: 部品集の中での説明用（パネル本体の CSS は共通部の #demo-controls） === */
+    .demo-pointer { display: inline-flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); }
+
+    /* === B20: 右側に寄せる AI 照会パネル（部品集では全周 1px、画面に組み込むときは左の 1px だけ） === */
+    .copilot-panel {
+      display: flex; flex-direction: column; width: 380px; height: 560px;
+      background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg);
+    }
+    .copilot-panel--docked { position: sticky; top: 0; height: 100vh; border: 0; border-left: 1px solid var(--ui-border); border-radius: 0; }
+    .copilot-panel__head { display: flex; align-items: center; gap: var(--ui-space-2); height: 48px; flex-shrink: 0; padding: 0 var(--ui-space-2) 0 var(--ui-space-4); border-bottom: 1px solid var(--ui-border); }
+    .copilot-panel__head h3 { font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); color: var(--brand-heading); white-space: nowrap; }
+    .context-chip {
+      display: inline-flex; align-items: center; height: 22px; min-width: 0; padding: 0 var(--ui-space-2);
+      border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm);
+      color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .copilot-panel__head .btn--icon { margin-left: auto; }
+    .copilot-stream { flex: 1; overflow-y: auto; display: grid; align-content: start; gap: var(--ui-space-4); padding: var(--ui-space-4); }
+    .copilot-user {
+      justify-self: end; max-width: 80%; padding: var(--ui-space-2) var(--ui-space-3);
+      background: var(--ui-bg-subtle); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); font-size: var(--ui-text-sm);
+    }
+    .copilot-answer { display: grid; gap: var(--ui-space-2); font-size: var(--ui-text-sm); line-height: 1.7; }
+    .copilot-sources { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); }
+    .copilot-sources .lucide { width: 14px; height: 14px; color: var(--ui-ink-muted); }
+    .source-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 var(--ui-space-2); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); }
+    .source-chip:hover { border-color: var(--ui-border-strong); color: var(--ui-ink); text-decoration: none; }
+    .copilot-table { border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); overflow: hidden; }
+    .copilot-table td { height: 34px; }
+    .copilot-followups { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
+    .copilot-composer { flex-shrink: 0; margin: 0 var(--ui-space-3) var(--ui-space-3); border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-lg); background: var(--ui-surface); }
+    .copilot-composer:focus-within { border-color: var(--brand-accent); box-shadow: 0 0 0 3px var(--brand-accent-subtle); }
+    .copilot-composer.is-dragover { border-color: var(--brand-accent); background: var(--brand-accent-subtle); }
+    .copilot-files { display: flex; flex-wrap: wrap; gap: 6px; padding: var(--ui-space-2) var(--ui-space-2) 0; }
+    .copilot-user .copilot-files { padding: 0 0 6px; }
+    .file-chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; max-width: 240px; padding: 0 var(--ui-space-2); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-bg-subtle); color: var(--ui-ink); font-size: var(--ui-text-xs); }
+    .copilot-user .file-chip { background: var(--ui-surface); }
+    .file-chip--removable { padding-right: 2px; }
+    .file-chip .lucide { width: 12px; height: 12px; color: var(--ui-ink-muted); }
+    .file-chip__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-chip__rm { width: 20px; height: 20px; padding: 0; }
+    .copilot-composer textarea { display: block; width: 100%; padding: var(--ui-space-2) var(--ui-space-3); border: 0; background: transparent; resize: none; font-size: var(--ui-text-sm); line-height: 1.6; }
+    .copilot-composer textarea:focus { outline: none; }
+    .copilot-composer textarea::placeholder { color: var(--ui-ink-muted); }
+    .copilot-composer__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-2); padding: 0 var(--ui-space-2) var(--ui-space-2); }
+  </style>
+</head>
+<body>
+  <main class="catalog">
+    <header class="catalog-header">
+      <h1 class="catalog-title">部品集: 入力と設定</h1>
+      <span class="block-id">B14–B20</span>
+    </header>
+
+    <section class="block-section" aria-labelledby="b14-title">
+      <h2 class="block-title" id="b14-title"><span class="block-id">B14</span>ファイル投入枠</h2>
+      <div class="block-stage">
+<!-- BLOCK:B14:file-dropzone:BEGIN -->
+        <label class="dropzone" data-dropzone>
+          <i data-lucide="file-up"></i>
+          <span class="dropzone__lead">CSV ファイルをここにドロップ、または <u>ファイルを選択</u></span>
+          <span class="dropzone__rule">受け付ける形式: CSV（UTF-8 / Shift_JIS）、1 ファイル 10MB・5,000 行まで</span>
+          <input class="sr-only" type="file" accept=".csv,text/csv" data-dropzone-input />
+          <span class="dropzone__file" data-dropzone-file hidden><i data-lucide="file-check"></i><span data-dropzone-name></span></span>
+        </label>
+<!-- BLOCK:B14:file-dropzone:END -->
+      </div>
+    </section>
+
+    <section class="block-section" aria-labelledby="b15-title">
+      <h2 class="block-title" id="b15-title"><span class="block-id">B15</span>API キー・Webhook 管理表</h2>
+      <div class="block-stage">
+<!-- BLOCK:B15:api-key-row-list:BEGIN -->
+        <div class="table-wrap key-scroll">
+          <table class="key-table" aria-label="API キーと Webhook">
+            <thead>
+              <tr>
+                <th>名前</th>
+                <th>キー / URL</th>
+                <th>作成日</th>
+                <th>作成者</th>
+                <th>最終利用</th>
+                <th>状態</th>
+                <th class="col-actions"><span class="sr-only">操作</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="cell-primary">会計ソフト連携（本番）</td>
+                <td><code class="key-value mono">sk_live_••••••••••••3f9a</code></td>
+                <td class="tnum">2026/04/01</td>
+                <td>佐藤 真由</td>
+                <td class="tnum">2026/12/08 09:12</td>
+                <td data-key-status><span class="status status--ok">有効</span></td>
+                <td class="col-actions">
+                  <span class="key-actions">
+                    <button class="btn btn--ghost btn--sm btn--icon" type="button" aria-label="キーの識別子をコピー" title="キーの識別子をコピー"><i data-lucide="copy"></i></button>
+                    <button class="btn btn--danger btn--sm" type="button" data-revoke>失効</button>
+                  </span>
+                </td>
+              </tr>
+              <tr>
+                <td class="cell-primary">勤怠システムからの取り込み</td>
+                <td><code class="key-value mono">sk_live_••••••••••••a71c</code></td>
+                <td class="tnum">2026/06/15</td>
+                <td>田中 亮</td>
+                <td class="tnum">2026/12/07 23:00</td>
+                <td data-key-status><span class="status status--ok">有効</span></td>
+                <td class="col-actions">
+                  <span class="key-actions">
+                    <button class="btn btn--ghost btn--sm btn--icon" type="button" aria-label="キーの識別子をコピー" title="キーの識別子をコピー"><i data-lucide="copy"></i></button>
+                    <button class="btn btn--danger btn--sm" type="button" data-revoke>失効</button>
+                  </span>
+                </td>
+              </tr>
+              <tr>
+                <td class="cell-primary">入金通知 Webhook</td>
+                <td><code class="key-value mono">https://hooks.example.co.jp/••••••/payments</code></td>
+                <td class="tnum">2026/09/10</td>
+                <td>佐藤 真由</td>
+                <td class="tnum">2026/12/08 08:47</td>
+                <td data-key-status><span class="status status--ok">有効</span></td>
+                <td class="col-actions">
+                  <span class="key-actions">
+                    <button class="btn btn--ghost btn--sm btn--icon" type="button" aria-label="送信先 URL をコピー" title="送信先 URL をコピー"><i data-lucide="copy"></i></button>
+                    <button class="btn btn--danger btn--sm" type="button" data-revoke>停止</button>
+                  </span>
+                </td>
+              </tr>
+              <tr>
+                <td class="cell-primary">旧経費精算ツール</td>
+                <td><code class="key-value mono">sk_live_••••••••••••0d52</code></td>
+                <td class="tnum">2025/11/20</td>
+                <td>小林 健太</td>
+                <td class="tnum">2026/09/07 18:30</td>
+                <td data-key-status><span class="badge badge--warn">92 日間未使用</span></td>
+                <td class="col-actions">
+                  <span class="key-actions">
+                    <button class="btn btn--ghost btn--sm btn--icon" type="button" aria-label="キーの識別子をコピー" title="キーの識別子をコピー"><i data-lucide="copy"></i></button>
+                    <button class="btn btn--danger btn--sm" type="button" data-revoke>失効</button>
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+<!-- BLOCK:B15:api-key-row-list:END -->
+      </div>
+    </section>
+
+    <section class="block-section" aria-labelledby="b16-title">
+      <h2 class="block-title" id="b16-title"><span class="block-id">B16</span>段階フォームのステップヘッダ</h2>
+      <div class="block-stage">
+<!-- BLOCK:B16:slim-step-header:BEGIN -->
+        <ol class="steps" aria-label="取り込みの手順" data-steps>
+          <li class="steps__item is-done"><span class="steps__num">1</span>ファイルを選ぶ</li>
+          <li class="steps__item" aria-current="step"><span class="steps__num">2</span>列を対応づける</li>
+          <li class="steps__item"><span class="steps__num">3</span>内容を確かめる</li>
+          <li class="steps__item"><span class="steps__num">4</span>取り込む</li>
+        </ol>
+<!-- BLOCK:B16:slim-step-header:END -->
+      </div>
+    </section>
+
+    <section class="block-section" aria-labelledby="b17-title">
+      <h2 class="block-title" id="b17-title"><span class="block-id">B17</span>メンバー招待とロール割り当て</h2>
+      <div class="block-stage">
+<!-- BLOCK:B17:member-role-list:BEGIN -->
+        <form class="invite-row" data-invite-form>
+          <input class="input" type="email" required placeholder="招待する人のメールアドレス" aria-label="招待する人のメールアドレス" data-invite-mail />
+          <select class="select" aria-label="招待する人のロール" data-invite-role>
+            <option>閲覧のみ</option>
+            <option selected>担当者</option>
+            <option>承認者</option>
+            <option>管理者</option>
+          </select>
+          <button class="btn btn--primary" type="submit"><i data-lucide="send"></i>招待を送る</button>
+        </form>
+        <ul class="member-list" aria-label="メンバー" data-member-list>
+          <li class="member-row">
+            <span class="avatar">佐</span>
+            <div class="member-row__who"><span class="member-row__name">佐藤 真由</span><span class="member-row__mail">m.sato@minato-ss.example.jp</span></div>
+            <select class="select" aria-label="佐藤 真由のロール"><option>閲覧のみ</option><option>担当者</option><option>承認者</option><option selected>管理者</option></select>
+            <span class="member-row__last">最終ログイン 2026/12/08 08:55</span>
+            <button class="btn btn--ghost btn--sm btn--icon" type="button" aria-label="佐藤 真由を外す" title="佐藤 真由を外す"><i data-lucide="user-minus"></i></button>
+          </li>
+          <li class="member-row">
+            <span class="avatar">小</span>
+            <div class="member-row__who"><span class="member-row__name">小林 健太</span><span class="member-row__mail">k.kobayashi@minato-ss.example.jp</span></div>
+            <select class="select" aria-label="小林 健太のロール"><option>閲覧のみ</option><option>担当者</option><option selected>承認者</option><option>管理者</option></select>
+            <span class="member-row__last">最終ログイン 2026/12/07 18:21</span>
+            <button class="btn btn--ghost btn--sm btn--icon" type="button" aria-label="小林 健太を外す" title="小林 健太を外す"><i data-lucide="user-minus"></i></button>
+          </li>
+          <li class="member-row">
+            <span class="avatar">田</span>
+            <div class="member-row__who"><span class="member-row__name">田中 亮</span><span class="member-row__mail">r.tanaka@minato-ss.example.jp</span></div>
+            <select class="select" aria-label="田中 亮のロール"><option>閲覧のみ</option><option selected>担当者</option><option>承認者</option><option>管理者</option></select>
+            <span class="member-row__last">最終ログイン 2026/12/05 17:40</span>
+            <button class="btn btn--ghost btn--sm btn--icon" type="button" aria-label="田中 亮を外す" title="田中 亮を外す"><i data-lucide="user-minus"></i></button>
+          </li>
+          <li class="member-row">
+            <span class="avatar">外</span>
+            <div class="member-row__who"><span class="member-row__name">外部税理士（山本会計事務所）</span><span class="member-row__mail">office@yamamoto-tax.example.jp</span></div>
+            <select class="select" aria-label="外部税理士のロール"><option selected>閲覧のみ</option><option>担当者</option><option>承認者</option><option>管理者</option></select>
+            <span><span class="badge badge--info">招待中・期限 2026/12/15</span></span>
+            <button class="btn btn--ghost btn--sm btn--icon" type="button" aria-label="招待を取り消す" title="招待を取り消す"><i data-lucide="x"></i></button>
+          </li>
+        </ul>
+<!-- BLOCK:B17:member-role-list:END -->
+      </div>
+    </section>
+
+    <section class="block-section" aria-labelledby="b18-title">
+      <h2 class="block-title" id="b18-title"><span class="block-id">B18</span>危険な操作の分離セクション</h2>
+      <div class="block-stage">
+<!-- BLOCK:B18:danger-zone-section:BEGIN -->
+        <section class="danger-zone" aria-labelledby="danger-zone-title">
+          <h3 class="danger-zone__title" id="danger-zone-title">取り消せない操作</h3>
+          <div class="danger-row">
+            <div class="danger-row__text">
+              <p class="danger-row__name">API キーをすべて失効</p>
+              <p class="danger-row__rule">連携中の会計ソフトと勤怠システムからの取り込みが直ちに止まります。</p>
+            </div>
+            <button class="btn btn--danger" type="button">すべて失効</button>
+          </div>
+          <div class="danger-row">
+            <div class="danger-row__text">
+              <p class="danger-row__name">取引データをすべて削除</p>
+              <p class="danger-row__rule">請求書と入金記録は削除から 30 日後に完全に消え、復元できません。</p>
+            </div>
+            <button class="btn btn--danger" type="button">データを削除</button>
+          </div>
+          <div class="danger-row">
+            <div class="danger-row__text">
+              <p class="danger-row__name">事業所を閉じる</p>
+              <p class="danger-row__rule">全メンバーがログインできなくなり、契約は当月末で終了します。</p>
+            </div>
+            <button class="btn btn--danger" type="button">事業所を閉じる</button>
+          </div>
+        </section>
+<!-- BLOCK:B18:danger-zone-section:END -->
+      </div>
+    </section>
+
+    <section class="block-section" aria-labelledby="b19-title">
+      <h2 class="block-title" id="b19-title"><span class="block-id">B19</span>右下固定の折りたたみ操作パネル</h2>
+      <div class="block-stage">
+        <p class="demo-pointer"><i data-lucide="arrow-down-right"></i>画面右下に固定した折りたたみパネルが、この部品の実例です。</p>
+      </div>
+    </section>
+
+    <section class="block-section" aria-labelledby="b20-title">
+      <h2 class="block-title" id="b20-title"><span class="block-id">B20</span>右側に寄せる AI 照会パネル</h2>
+      <div class="block-stage">
+<!-- BLOCK:B20:ai-chat-panel:BEGIN -->
+        <aside class="copilot-panel" aria-labelledby="copilot-title" data-copilot>
+          <div class="copilot-panel__head">
+            <h3 id="copilot-title">データ照会アシスタント</h3>
+            <span class="context-chip">表示中: 11月請求一覧</span>
+            <button class="btn btn--ghost btn--sm btn--icon" type="button" aria-label="パネルを閉じる" title="パネルを閉じる" data-copilot-close><i data-lucide="x"></i></button>
+          </div>
+          <div class="copilot-stream" aria-live="polite" data-copilot-stream>
+            <div class="copilot-user">期日超過の取引先と合計額は？</div>
+            <div class="copilot-answer">
+              <div class="copilot-sources"><i data-lucide="database"></i><span>参照: 請求台帳</span><a href="#" class="source-chip tnum">INV-2026-1087</a></div>
+              <p>期日を過ぎて未入金の取引先は 3 社、合計 ¥6,267,800 です。</p>
+              <div class="copilot-table">
+                <table>
+                  <thead>
+                    <tr><th>取引先</th><th class="num">未入金額</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>しらかば設計事務所</td><td class="num">¥3,300,000</td></tr>
+                    <tr><td>青葉ロジスティクス</td><td class="num">¥2,274,800</td></tr>
+                    <tr><td>北斗ロジスティクス</td><td class="num">¥693,000</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="copilot-followups">
+                <button class="btn btn--sm" type="button">一覧をこの3社に絞る</button>
+                <button class="btn btn--sm" type="button">督促メールを下書き</button>
+              </div>
+            </div>
+          </div>
+          <form class="copilot-composer" data-copilot-form>
+            <div class="copilot-files" data-copilot-files aria-label="添付ファイル" hidden></div>
+            <label class="sr-only" for="copilot-question">質問</label>
+            <textarea id="copilot-question" rows="2" placeholder="表示中の請求について質問を入力（ファイル添付可）"></textarea>
+            <div class="copilot-composer__foot">
+              <input type="file" multiple accept=".csv,.tsv,.xlsx,.pdf,.png,.jpg,.txt,.json" hidden data-copilot-file />
+              <button class="btn btn--sm" type="button" data-copilot-attach><i data-lucide="paperclip"></i>添付</button>
+              <button class="btn btn--primary btn--sm" type="submit">送信</button>
+            </div>
+          </form>
+        </aside>
+        <button class="btn" type="button" data-copilot-open hidden><i data-lucide="database"></i>データ照会を開く</button>
+<!-- BLOCK:B20:ai-chat-panel:END -->
+      </div>
+    </section>
+  </main>
+
+<!-- BLOCK:B19:demo-controls-panel:BEGIN -->
+  <details id="demo-controls" data-demo-controls>
+    <summary><i data-lucide="sliders-horizontal"></i>モック操作</summary>
+    <div class="demo-controls__body">
+      <button type="button" data-demo="dragover" aria-pressed="false">ファイルをドロップ中の見た目にする</button>
+      <button type="button" data-demo="step-next">ステップを1つ進める</button>
+      <button type="button" data-demo="step-reset">ステップを最初に戻す</button>
+    </div>
+  </details>
+<!-- BLOCK:B19:demo-controls-panel:END -->
+
+  <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.min.js" integrity="sha384-fwFZu/W4jQGjDm7nioPLVWVdT/j9eDRcHN7Otg9U/hRD60LEhWduz/qvBAT1A/Q2" crossorigin="anonymous"></script>
+  <script>
+    // Lucide の <i data-lucide> を SVG に置き換える。画面を書き換えたあとも呼び直す。
+    function renderIcons() { if (window.lucide) window.lucide.createIcons({ attrs: { 'stroke-width': 1.75 } }); }
+    renderIcons();
+  </script>
+  <script>
+    // B14: ドラッグ中は枠を強調し、ドロップか選択で受け取ったファイル名を枠の中に出す。
+    const dropzone = document.querySelector('[data-dropzone]');
+    const dropInput = dropzone.querySelector('[data-dropzone-input]');
+    function showFile(file) {
+      if (!file) return;
+      dropzone.querySelector('[data-dropzone-name]').textContent = `${file.name}（${Math.ceil(file.size / 1024).toLocaleString()} KB）`;
+      dropzone.querySelector('[data-dropzone-file]').hidden = false;
+    }
+    ['dragenter', 'dragover'].forEach((t) => dropzone.addEventListener(t, (e) => { e.preventDefault(); dropzone.classList.add('is-dragover'); }));
+    ['dragleave', 'drop'].forEach((t) => dropzone.addEventListener(t, () => dropzone.classList.remove('is-dragover')));
+    dropzone.addEventListener('drop', (e) => { e.preventDefault(); showFile(e.dataTransfer.files[0]); });
+    dropInput.addEventListener('change', () => showFile(dropInput.files[0]));
+
+    // B15: 失効・停止ボタンで行を打ち消し線の状態にし、状態の列を書き換えて、ボタンを押せなくする。
+    document.querySelectorAll('[data-revoke]').forEach((btn) => btn.addEventListener('click', () => {
+      const tr = btn.closest('tr');
+      const done = btn.textContent === '停止' ? '停止済み' : '失効済み';
+      tr.classList.add('is-revoked');
+      tr.querySelector('[data-key-status]').innerHTML = '<span class="status">' + done + '</span>';
+      btn.disabled = true;
+      btn.textContent = done;
+    }));
+
+    // B16: 現在のステップ番号を受け取り、前を完了、該当を aria-current="step" にする。
+    const steps = [...document.querySelectorAll('[data-steps] .steps__item')];
+    function setStep(index) {
+      steps.forEach((s, i) => {
+        s.classList.toggle('is-done', i < index);
+        if (i === index) s.setAttribute('aria-current', 'step'); else s.removeAttribute('aria-current');
+      });
+    }
+
+    // B17: 招待フォームの送信で、一覧の末尾に「招待中」の行を足す。
+    const inviteForm = document.querySelector('[data-invite-form]');
+    inviteForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const mail = inviteForm.querySelector('[data-invite-mail]').value;
+      const role = inviteForm.querySelector('[data-invite-role]').value;
+      const li = document.createElement('li');
+      li.className = 'member-row';
+      li.innerHTML = `<span class="avatar">招</span><div class="member-row__who"><span class="member-row__name"></span><span class="member-row__mail"></span></div><span class="secondary"></span><span><span class="badge badge--info">招待中</span></span><span></span>`;
+      li.querySelector('.member-row__name').textContent = mail.split('@')[0];
+      li.querySelector('.member-row__mail').textContent = mail;
+      li.querySelector('.secondary').textContent = role;
+      document.querySelector('[data-member-list]').append(li);
+      inviteForm.reset();
+    });
+
+    // B20: 閉じると再表示ボタンに替え、質問を送ると利用者の発言と参照元付きの回答を足す。
+    const copilot = document.querySelector('[data-copilot]');
+    const copilotOpen = document.querySelector('[data-copilot-open]');
+    copilot.querySelector('[data-copilot-close]').addEventListener('click', () => { copilot.hidden = true; copilotOpen.hidden = false; });
+    copilotOpen.addEventListener('click', () => { copilot.hidden = false; copilotOpen.hidden = true; });
+    const copilotForm = copilot.querySelector('[data-copilot-form]');
+    const copilotInput = copilotForm.querySelector('textarea');
+    const copilotStream = copilot.querySelector('[data-copilot-stream]');
+    const copilotFilesEl = copilotForm.querySelector('[data-copilot-files]');
+    const copilotFileInput = copilotForm.querySelector('[data-copilot-file]');
+    let copilotFiles = [];
+    const escHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    function renderCopilotFiles() {
+      copilotFilesEl.hidden = copilotFiles.length === 0;
+      copilotFilesEl.innerHTML = copilotFiles.map((name, i) =>
+        `<span class="file-chip file-chip--removable"><i data-lucide="paperclip"></i><span class="file-chip__name">${escHtml(name)}</span><button type="button" class="btn btn--ghost btn--icon file-chip__rm" data-rm-cfile="${i}" aria-label="${escHtml(name)} を外す"><i data-lucide="x"></i></button></span>`
+      ).join('');
+      renderIcons();
+    }
+    copilotForm.querySelector('[data-copilot-attach]').addEventListener('click', () => copilotFileInput.click());
+    copilotFileInput.addEventListener('change', () => {
+      Array.from(copilotFileInput.files || []).forEach((f) => copilotFiles.push(f.name));
+      copilotFileInput.value = '';
+      renderCopilotFiles();
+    });
+    copilotFilesEl.addEventListener('click', (e) => {
+      const rm = e.target.closest('[data-rm-cfile]');
+      if (!rm) return;
+      copilotFiles.splice(Number(rm.dataset.rmCfile), 1);
+      renderCopilotFiles();
+    });
+    ['dragenter', 'dragover'].forEach((t) => copilotForm.addEventListener(t, (e) => { e.preventDefault(); copilotForm.classList.add('is-dragover'); }));
+    ['dragleave', 'drop'].forEach((t) => copilotForm.addEventListener(t, () => copilotForm.classList.remove('is-dragover')));
+    copilotForm.addEventListener('drop', (e) => {
+      e.preventDefault();
+      Array.from(e.dataTransfer.files || []).forEach((f) => copilotFiles.push(f.name));
+      renderCopilotFiles();
+    });
+    function askCopilot() {
+      const q = copilotInput.value.trim();
+      if (!q && copilotFiles.length === 0) { copilotInput.focus(); return; }
+      const sent = copilotFiles.slice();
+      const turn = document.createElement('div');
+      turn.className = 'copilot-user';
+      const chips = sent.length ? `<div class="copilot-files">${sent.map((n) => `<span class="file-chip"><i data-lucide="paperclip"></i><span class="file-chip__name">${escHtml(n)}</span></span>`).join('')}</div>` : '';
+      turn.innerHTML = chips + escHtml(q || '添付ファイルを照合してください。');
+      copilotStream.append(turn);
+      copilotInput.value = '';
+      copilotFiles = [];
+      renderCopilotFiles();
+      renderIcons();
+      setTimeout(() => {
+        const extraChip = sent.length ? `<a href="#" class="source-chip tnum">${escHtml(sent[0])}</a>` : '';
+        copilotStream.insertAdjacentHTML('beforeend', `<div class="copilot-answer"><div class="copilot-sources"><i data-lucide="database"></i><span>参照: ${sent.length ? '添付 / ' : ''}請求台帳</span>${extraChip}<a href="#" class="source-chip tnum">INV-2026-1094</a></div><p>表示中の請求一覧から、条件に合う請求を 1 件見つけました。</p></div>`);
+        renderIcons();
+        copilotStream.scrollTop = copilotStream.scrollHeight;
+      }, 600);
+    }
+    copilotForm.addEventListener('submit', (e) => { e.preventDefault(); askCopilot(); });
+    copilotInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); askCopilot(); }
+    });
+  </script>
+  <script>
+    // モック操作: ドラッグ中の見た目とステップの進み具合を切り替える（製品の挙動ではない）。
+    document.querySelector('#demo-controls [data-demo="dragover"]').addEventListener('click', (e) => {
+      const on = dropzone.classList.toggle('is-dragover');
+      e.currentTarget.setAttribute('aria-pressed', String(on));
+    });
+    document.querySelector('#demo-controls [data-demo="step-next"]').addEventListener('click', () => {
+      const current = steps.findIndex((s) => s.hasAttribute('aria-current'));
+      setStep(Math.min(current + 1, steps.length - 1));
+    });
+    document.querySelector('#demo-controls [data-demo="step-reset"]').addEventListener('click', () => setStep(0));
+  </script>
+</body>
+</html>

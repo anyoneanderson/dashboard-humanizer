@@ -1,0 +1,81 @@
+/*
+ * terracotta-warm — 飲食・小売・宿泊・人事など、人の温度を出したい業務系
+ * 採寸元: 特定製品の採寸ではない。暖色の操作色を使う公開 UI（AI アシスタントや宿泊予約サイト）に共通する
+ *   「暖色は操作色だけ、面は白と冷たい灰」の組み立てを、Tailwind orange 系の値で組んだ。
+ *   orange-700 #c2410c / orange-800 #9a3412
+ * 翻訳: 暖色はボタンと選択中の表示だけに使い、背景には一切入れない。
+ *   orange-50 #fff7ed はクリーム色に見えるため、淡色には赤み寄りの #FCEDE6 を使う。
+ * 骨格 HTML の TOKENS:BEGIN〜TOKENS:END 区間を、この :root ブロックで丸ごと置き換えて使う。
+ */
+:root {
+  /* === 3ノブ === */
+  --brand-accent: #C2410C;            /* 白文字 5.2:1 */
+  --brand-accent-hover: #9A3412;
+  --brand-accent-subtle: #FCEDE6;
+  --brand-heading: #1D2026;
+  --radius-base: 8px;
+  --density-row-h: 42px;
+
+  /* === 背景と境界線（白と冷たい灰。クリームにしない） === */
+  --ui-bg: #FFFFFF;
+  --ui-bg-subtle: #F6F7F9;
+  --ui-surface: #FFFFFF;
+  --ui-border: #E3E5E9;
+  --ui-border-strong: #868C97;        /* 入力枠。白上 3.4:1 */
+
+  /* === 文字階層 === */
+  --ui-ink: #1D2026;
+  --ui-ink-secondary: #464B55;
+  --ui-ink-muted: #5F6570;
+  --ui-on-accent: #FFFFFF;
+
+  /* === サイドバー（冷たい灰） === */
+  --ui-sidebar-bg: #F6F7F9;
+  --ui-sidebar-ink: #2A2E35;
+  --ui-sidebar-muted: #5F6570;
+  --ui-sidebar-border: #E3E5E9;
+  --ui-sidebar-active-bg: #FCEDE6;
+  --ui-sidebar-active-ink: #9A3412;
+
+  /* === 状態色 === */
+  --ui-danger-ink: #B42318;
+  --ui-danger-bg: #FEF3F2;
+  --ui-danger-border: #FECDCA;
+  --ui-warn-ink: #8A5A00;
+  --ui-warn-bg: #FFF8DB;
+  --ui-warn-border: #FFE38A;
+  --ui-ok-ink: #0F7A4A;
+  --ui-ok-bg: #EAF7F0;
+  --ui-ok-border: #B4E2C9;
+  --ui-info-ink: #1D5FAF;
+  --ui-info-bg: #EBF3FD;
+  --ui-info-border: #BBD6F6;
+
+  /* === 角丸とシャドウ（影は冷たい灰） === */
+  --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+  --ui-radius-md: var(--radius-base);
+  --ui-radius-lg: calc(var(--radius-base) + 4px);
+  --ui-shadow-xs: 0 1px 2px rgba(17, 24, 39, 0.06);
+  --ui-shadow-sm: 0 1px 3px rgba(17, 24, 39, 0.08), 0 2px 8px rgba(17, 24, 39, 0.05);
+  --ui-shadow-lg: 0 12px 32px rgba(17, 24, 39, 0.14), 0 2px 8px rgba(17, 24, 39, 0.06);
+
+  /* === 組版 === */
+  --ui-font-sans: "Plus Jakarta Sans", "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+  --ui-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --ui-text-xs: 0.75rem;
+  --ui-text-sm: 0.8125rem;
+  --ui-text-md: 0.875rem;
+  --ui-text-lg: 1rem;
+  --ui-text-xl: 1.25rem;
+  --ui-weight-normal: 400;
+  --ui-weight-medium: 500;
+  --ui-weight-semibold: 600;
+
+  /* === 余白 === */
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+}

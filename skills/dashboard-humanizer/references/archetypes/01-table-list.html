@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>請求書 | 経理ハブ</title>
+  <!--
+    Archetype 01: table-list
+    サイドバー＋1行ヘッダ（タイトル＋主ボタン1個）＋件数付きタブと検索・絞り込み＋高密度テーブル。
+    件数の要約はタブ内の数字に吸収し、冒頭に KPI カードを並べない。
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* TOKENS:BEGIN — tokens/<系統>.css の :root で丸ごと置き換える区間 */
+    :root {
+      /* === 案件ごとに差し替え可能な3ノブ（既存ブランド指定がある場合もここだけ上書き） === */
+      --brand-accent: #0F62FE;
+      --brand-accent-hover: #0043CE;
+      --brand-accent-subtle: #EDF4FF;
+      --brand-heading: #0F172A;
+      --radius-base: 6px;         /* 高密度ツール: 4px / 標準B2B: 6px / 現場・タッチ: 8px */
+      --density-row-h: 40px;      /* 高密度ツール: 34px / 標準B2B: 42px / 現場・タッチ: 48px */
+    
+      /* === 背景と境界線（無彩色ベース2階層まで。暖色クリーム #F5F3EE 系への逃げ禁止） === */
+      --ui-bg: #F7F8FA;           /* アプリ全体のキャンバス（純白または低彩度クールオフホワイト） */
+      --ui-bg-subtle: #F1F4F8;    /* サイドバー・テーブルヘッダ・補助バー背景 */
+      --ui-surface: #FFFFFF;      /* 主コンテンツ面 */
+      --ui-border: #E2E8F0;       /* 1px 基本罫線 */
+      --ui-border-strong: #CBD5E1;/* ホバー・入力枠強調 */
+    
+      /* === 文字階層（背景に対するコントラスト比 4.5:1 以上必須） === */
+      --ui-ink: #0F172A;          /* 本文・主要データ */
+      --ui-ink-secondary: #475569;/* 補助ラベル・メタ情報（薄すぎるグレー禁止） */
+      --ui-ink-muted: #64748B;    /* タイムスタンプ・プレースホルダ */
+      --ui-on-accent: #FFFFFF;
+    
+      /* === サイドバー専用トークン（ライトサイドバー系統・ダークサイドバー系統の両方に対応） === */
+      --ui-sidebar-bg: #F1F4F8;
+      --ui-sidebar-ink: #1E293B;
+      --ui-sidebar-muted: #64748B;
+      --ui-sidebar-border: #E2E8F0;
+      --ui-sidebar-active-bg: #FFFFFF;
+      --ui-sidebar-active-ink: #0F172A;
+    
+      /* === 意味のある状態色（異常・要対応・完了などの状態表示専用。装飾バッジ乱用禁止） === */
+      --ui-danger-ink: #B91C1C;
+      --ui-danger-bg: #FEF2F2;
+      --ui-danger-border: #FECACA;
+      --ui-warn-ink: #B45309;
+      --ui-warn-bg: #FFFBEB;
+      --ui-warn-border: #FDE68A;
+      --ui-ok-ink: #15803D;
+      --ui-ok-bg: #F0FDF4;
+      --ui-ok-border: #BBF7D0;
+      --ui-info-ink: #1D4ED8;
+      --ui-info-bg: #EFF6FF;
+      --ui-info-border: #BFDBFE;
+    
+      /* === 角丸と微細シャドウ（しょぼさを消す多層シャドウ。色付きグロー影は禁止） === */
+      --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+      --ui-radius-md: var(--radius-base);
+      --ui-radius-lg: calc(var(--radius-base) + 4px);
+      --ui-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      --ui-shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --ui-shadow-lg: 0 20px 40px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+    
+      /* === 日本語 UI 組版スケール（12px 未満禁止、漢字潰れを防ぐため見出し太さ 600 上限） === */
+      --ui-font-sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --ui-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --ui-text-xs: 0.75rem;      /* 12px（下限） */
+      --ui-text-sm: 0.8125rem;    /* 13px（テーブル・ナビ・ボタン標準） */
+      --ui-text-md: 0.875rem;     /* 14px（本文・フォーム） */
+      --ui-text-lg: 1rem;         /* 16px（セクション見出し・ドロワー見出し） */
+      --ui-text-xl: 1.25rem;      /* 20px（画面タイトル） */
+      --ui-weight-normal: 400;
+      --ui-weight-medium: 500;
+      --ui-weight-semibold: 600;
+    
+      /* === 余白のリズム（団子にならない強弱スケール） === */
+      --ui-space-1: 4px;
+      --ui-space-2: 8px;
+      --ui-space-3: 12px;
+      --ui-space-4: 16px;
+      --ui-space-6: 24px;
+      --ui-space-8: 32px;
+    }
+    /* TOKENS:END */
+
+    /* === Base（トークン変数だけを参照する。色・寸法の直書きをしない） === */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: var(--ui-bg);
+      color: var(--ui-ink);
+      font-family: var(--ui-font-sans);
+      font-size: var(--ui-text-md);
+      font-weight: var(--ui-weight-normal);
+      line-height: 1.6;
+      line-break: strict;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    a { color: var(--brand-accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+    [tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
+    .lucide { width: 16px; height: 16px; stroke-width: 1.75; flex-shrink: 0; }
+    .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); }
+    .muted { color: var(--ui-ink-muted); }
+    .secondary { color: var(--ui-ink-secondary); }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* === Buttons / inputs === */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink);
+      font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium);
+      box-shadow: var(--ui-shadow-xs); cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover { background: var(--ui-bg-subtle); text-decoration: none; }
+    .btn--primary { background: var(--brand-accent); border-color: var(--brand-accent); color: var(--ui-on-accent); }
+    .btn--primary:hover { background: var(--brand-accent-hover); border-color: var(--brand-accent-hover); }
+    .btn--ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--ui-ink-secondary); }
+    .btn--ghost:hover { background: var(--ui-bg-subtle); color: var(--ui-ink); }
+    .btn--icon { width: 32px; padding: 0; }
+    .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+    .input, .select {
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink); font-size: var(--ui-text-sm);
+    }
+    .input::placeholder { color: var(--ui-ink-muted); }
+    .input:focus, .select:focus { outline: none; border-color: var(--brand-accent); box-shadow: 0 0 0 3px var(--brand-accent-subtle); }
+    .search { position: relative; display: inline-flex; align-items: center; }
+    .search .lucide { position: absolute; left: 10px; color: var(--ui-ink-muted); pointer-events: none; }
+    .search .input { padding-left: 32px; width: 260px; }
+
+    /* === 状態表示（背景付きピルは要対応の状態だけ。通常状態は点＋文字） === */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px;
+      border: 1px solid transparent; border-radius: 999px;
+      font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); line-height: 1; white-space: nowrap;
+    }
+    .badge .lucide { width: 12px; height: 12px; }
+    .badge--danger { color: var(--ui-danger-ink); background: var(--ui-danger-bg); border-color: var(--ui-danger-border); }
+    .badge--warn { color: var(--ui-warn-ink); background: var(--ui-warn-bg); border-color: var(--ui-warn-border); }
+    .badge--info { color: var(--ui-info-ink); background: var(--ui-info-bg); border-color: var(--ui-info-border); }
+    .status { display: inline-flex; align-items: center; gap: 6px; color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); white-space: nowrap; }
+    .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-border-strong); }
+    .status--ok::before { background: var(--ui-ok-ink); }
+    .status--warn::before { background: var(--ui-warn-ink); }
+    .status--info::before { background: var(--ui-info-ink); }
+
+    /* === App shell / sidebar === */
+    .app-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+      padding: var(--ui-space-3) var(--ui-space-2);
+      background: var(--ui-sidebar-bg); color: var(--ui-sidebar-ink);
+      border-right: 1px solid var(--ui-sidebar-border);
+    }
+    .sidebar__brand { display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-1) var(--ui-space-2); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
+    .brand-mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--ui-radius-sm); background: var(--brand-accent); color: var(--ui-on-accent); }
+    .brand-mark .lucide { width: 14px; height: 14px; }
+    .workspace-switch {
+      display: flex; align-items: center; gap: var(--ui-space-2); width: 100%; margin: var(--ui-space-2) 0 var(--ui-space-1);
+      padding: 6px var(--ui-space-2); border: 0; border-radius: var(--ui-radius-md); background: transparent;
+      color: var(--ui-sidebar-ink); font-size: var(--ui-text-sm); text-align: left; cursor: pointer;
+    }
+    .workspace-switch:hover { background: color-mix(in srgb, var(--ui-sidebar-ink) 7%, transparent); }
+    .workspace-switch span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .workspace-switch .lucide { color: var(--ui-sidebar-muted); }
+    .nav-label { padding: var(--ui-space-4) var(--ui-space-2) var(--ui-space-1); color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    .nav { display: grid; gap: 2px; list-style: none; padding: 0; }
+    .nav a {
+      display: flex; align-items: center; gap: var(--ui-space-2); height: 32px; padding: 0 var(--ui-space-2);
+      border-radius: var(--ui-radius-md); color: var(--ui-sidebar-ink); font-size: var(--ui-text-sm);
+    }
+    .nav a:hover { background: color-mix(in srgb, var(--ui-sidebar-ink) 7%, transparent); text-decoration: none; }
+    .nav a .lucide { color: var(--ui-sidebar-muted); }
+    .nav a[aria-current="page"] { background: var(--ui-sidebar-active-bg); color: var(--ui-sidebar-active-ink); font-weight: var(--ui-weight-medium); box-shadow: var(--ui-shadow-xs); }
+    .nav a[aria-current="page"] .lucide { color: var(--ui-sidebar-active-ink); }
+    .nav__count { margin-left: auto; color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; }
+    .sidebar__footer { margin-top: auto; display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-2) var(--ui-space-1); border-top: 1px solid var(--ui-sidebar-border); }
+    .avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-accent-subtle); color: var(--brand-accent); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-semibold); flex-shrink: 0; }
+    .sidebar__user { min-width: 0; line-height: 1.4; font-size: var(--ui-text-sm); }
+    .sidebar__user small { display: block; color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); }
+
+    /* === Page header（タイトル＋主ボタン1個の1行。見出し直下の説明文は置かない） === */
+    .main { min-width: 0; display: flex; flex-direction: column; }
+    .page-header { display: flex; align-items: center; gap: var(--ui-space-3); min-height: 64px; padding: var(--ui-space-4) var(--ui-space-8) var(--ui-space-2); }
+    .page-title { font-size: var(--ui-text-xl); font-weight: var(--ui-weight-semibold); line-height: 1.4; color: var(--brand-heading); }
+    .page-header__actions { display: flex; align-items: center; gap: var(--ui-space-2); margin-left: auto; }
+    .breadcrumb { display: flex; align-items: center; gap: 6px; color: var(--ui-ink-muted); font-size: var(--ui-text-sm); }
+    .breadcrumb .lucide { width: 14px; height: 14px; }
+
+    /* === モック操作パネル（製品画面の DOM とは分離し、右下に1箇所だけ置く） === */
+    #demo-controls {
+      position: fixed; right: 16px; bottom: 16px; z-index: 1000; width: 240px;
+      background: var(--ui-surface); color: var(--ui-ink-secondary);
+      border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-lg);
+      font-size: var(--ui-text-xs);
+    }
+    #demo-controls summary { display: flex; align-items: center; gap: 6px; padding: 8px 12px; cursor: pointer; list-style: none; font-weight: var(--ui-weight-medium); }
+    #demo-controls summary::-webkit-details-marker { display: none; }
+    #demo-controls .demo-controls__body { display: grid; gap: 6px; padding: 8px 12px 12px; border-top: 1px solid var(--ui-border); }
+    #demo-controls button { height: 28px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-bg-subtle); font-size: var(--ui-text-xs); cursor: pointer; text-align: left; padding: 0 8px; }
+    #demo-controls button[aria-pressed="true"] { border-color: var(--brand-accent); color: var(--brand-accent); background: var(--brand-accent-subtle); }
+
+    /* === 01 固有: ツールバーとテーブル === */
+    .content { padding: 0 var(--ui-space-8) var(--ui-space-8); }
+    .toolbar { display: flex; align-items: center; gap: var(--ui-space-2); flex-wrap: wrap; padding: var(--ui-space-2) 0 var(--ui-space-3); }
+    .tabs { display: flex; gap: 2px; margin-right: auto; }
+    .toolbar .search .input { width: 220px; }
+    .tab {
+      display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 var(--ui-space-3);
+      border: 0; border-radius: var(--ui-radius-md); background: transparent;
+      color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); cursor: pointer;
+    }
+    .tab:hover { background: var(--ui-bg-subtle); color: var(--ui-ink); }
+    .tab[aria-selected="true"] { background: var(--ui-surface); color: var(--ui-ink); font-weight: var(--ui-weight-medium); box-shadow: var(--ui-shadow-xs), 0 0 0 1px var(--ui-border); }
+    .tab__count { color: var(--ui-ink-muted); font-variant-numeric: tabular-nums; }
+    .tab--alert .tab__count { color: var(--ui-danger-ink); font-weight: var(--ui-weight-medium); }
+
+    .table-wrap { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-xs); overflow: hidden; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); }
+    th, td { height: var(--density-row-h); padding: 0 var(--ui-space-3); border-bottom: 1px solid var(--ui-border); text-align: left; white-space: nowrap; }
+    th { position: sticky; top: 0; background: var(--ui-bg-subtle); color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    th.num, td.num { text-align: right; }
+    th .sort { display: inline-flex; align-items: center; gap: 4px; border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+    th .sort .lucide { width: 12px; height: 12px; color: var(--ui-ink-muted); }
+    tbody tr:hover { background: color-mix(in srgb, var(--ui-bg-subtle) 60%, transparent); }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr.is-alert { background: color-mix(in srgb, var(--ui-danger-bg) 55%, transparent); }
+    .col-check { width: 40px; padding-right: 0; }
+    .col-check input { width: 16px; height: 16px; accent-color: var(--brand-accent); }
+    .cell-primary { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+    .cell-clip { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .due-over { display: inline-flex; align-items: center; gap: 4px; color: var(--ui-danger-ink); font-weight: var(--ui-weight-medium); }
+    .due-over .lucide { width: 14px; height: 14px; }
+    .row-action { width: 28px; height: 28px; }
+    .table-foot { display: flex; align-items: center; gap: var(--ui-space-3); padding: var(--ui-space-2) var(--ui-space-3); border-top: 1px solid var(--ui-border); color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); }
+    .pager { display: flex; align-items: center; gap: var(--ui-space-1); margin-left: auto; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="メインナビゲーション">
+      <div class="sidebar__brand">
+        <span class="brand-mark"><i data-lucide="layers"></i></span>
+        経理ハブ
+      </div>
+      <button class="workspace-switch" type="button" aria-label="事業所を切り替える">
+        <span>株式会社みなと製作所</span>
+        <i data-lucide="chevrons-up-down"></i>
+      </button>
+      <nav>
+        <ul class="nav">
+          <li><a href="#"><i data-lucide="house"></i>ホーム</a></li>
+        </ul>
+        <div class="nav-label">売上</div>
+        <ul class="nav">
+          <li><a href="#" aria-current="page"><i data-lucide="file-text"></i>請求書<span class="nav__count">2</span></a></li>
+          <li><a href="#"><i data-lucide="building-2"></i>取引先</a></li>
+          <li><a href="#"><i data-lucide="arrow-left-right"></i>入金消込</a></li>
+          <li><a href="#"><i data-lucide="inbox"></i>問い合わせ<span class="nav__count">5</span></a></li>
+        </ul>
+        <div class="nav-label">管理</div>
+        <ul class="nav">
+          <li><a href="#"><i data-lucide="upload"></i>データ取り込み</a></li>
+          <li><a href="#"><i data-lucide="settings"></i>設定</a></li>
+        </ul>
+      </nav>
+      <div class="sidebar__footer">
+        <span class="avatar">佐</span>
+        <div class="sidebar__user">佐藤 真由<small>経理部・管理者</small></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="page-header">
+        <h1 class="page-title">請求書</h1>
+        <div class="page-header__actions">
+          <button class="btn btn--primary" type="button"><i data-lucide="plus"></i>請求書を作成</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="toolbar">
+          <div class="tabs" role="tablist" aria-label="状態で絞り込み">
+            <button class="tab" role="tab" aria-selected="true">すべて<span class="tab__count">128</span></button>
+            <button class="tab tab--alert" role="tab" aria-selected="false">要確認<span class="tab__count">2</span></button>
+            <button class="tab" role="tab" aria-selected="false">承認待ち<span class="tab__count">3</span></button>
+            <button class="tab" role="tab" aria-selected="false">送付済み<span class="tab__count">9</span></button>
+            <button class="tab" role="tab" aria-selected="false">入金済み<span class="tab__count">114</span></button>
+          </div>
+          <label class="search">
+            <i data-lucide="search"></i>
+            <span class="sr-only">検索</span>
+            <input class="input" type="search" placeholder="請求番号・取引先で検索" />
+          </label>
+          <button class="btn" type="button"><i data-lucide="calendar"></i>発行日: 10月〜11月<i data-lucide="chevron-down"></i></button>
+          <button class="btn" type="button"><i data-lucide="user-round"></i>担当者: すべて<i data-lucide="chevron-down"></i></button>
+          <button class="btn btn--icon" type="button" aria-label="CSV を出力"><i data-lucide="download"></i></button>
+        </div>
+
+        <div class="table-wrap">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th class="col-check"><input type="checkbox" aria-label="表示中の行をすべて選択" /></th>
+                  <th>請求番号</th>
+                  <th>取引先</th>
+                  <th>件名</th>
+                  <th class="num"><button class="sort" type="button">金額（税込）<i data-lucide="arrow-down-up"></i></button></th>
+                  <th><button class="sort" type="button">発行日<i data-lucide="arrow-down-up"></i></button></th>
+                  <th><button class="sort" type="button">支払期日<i data-lucide="arrow-down"></i></button></th>
+                  <th>状態</th>
+                  <th>担当</th>
+                  <th><span class="sr-only">操作</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="is-alert">
+                  <td class="col-check"><input type="checkbox" aria-label="INV-2026-1141 を選択" /></td>
+                  <td class="mono">INV-2026-1141</td>
+                  <td class="cell-clip"><span class="cell-primary">合同会社しらかば設計事務所</span></td><td class="cell-clip">店舗改装 基本設計（第2回中間金）</td>
+                  <td class="num">¥3,300,000</td>
+                  <td class="tnum">2026/11/28</td>
+                  <td class="tnum"><span class="due-over"><i data-lucide="circle-alert"></i>2026/11/30</span></td>
+                  <td><span class="badge badge--danger">期日超過 7日</span></td>
+                  <td>田中 亮</td>
+                  <td><button class="btn btn--ghost btn--icon row-action" type="button" aria-label="操作メニュー"><i data-lucide="ellipsis"></i></button></td>
+                </tr>
+                <tr>
+                  <td class="col-check"><input type="checkbox" aria-label="INV-2026-1137 を選択" /></td>
+                  <td class="mono">INV-2026-1137</td>
+                  <td class="cell-clip"><span class="cell-primary">一般社団法人みなと観光協会</span></td><td class="cell-clip">観光パンフレット 増刷 5,000部</td>
+                  <td class="num">¥418,000</td>
+                  <td class="tnum">2026/11/21</td>
+                  <td class="tnum">2026/12/20</td>
+                  <td><span class="badge badge--warn">差戻し</span></td>
+                  <td>佐藤 真由</td>
+                  <td><button class="btn btn--ghost btn--icon row-action" type="button" aria-label="操作メニュー"><i data-lucide="ellipsis"></i></button></td>
+                </tr>
+                <tr>
+                  <td class="col-check"><input type="checkbox" aria-label="INV-2026-1142 を選択" /></td>
+                  <td class="mono">INV-2026-1142</td>
+                  <td class="cell-clip"><span class="cell-primary">株式会社北斗ロジスティクス</span></td><td class="cell-clip">11月分 倉庫保管料・入出庫作業費</td>
+                  <td class="num">¥1,284,700</td>
+                  <td class="tnum">2026/11/30</td>
+                  <td class="tnum">2026/12/31</td>
+                  <td><span class="status status--info">送付済み</span></td>
+                  <td>佐藤 真由</td>
+                  <td><button class="btn btn--ghost btn--icon row-action" type="button" aria-label="操作メニュー"><i data-lucide="ellipsis"></i></button></td>
+                </tr>
+                <tr>
+                  <td class="col-check"><input type="checkbox" aria-label="INV-2026-1140 を選択" /></td>
+                  <td class="mono">INV-2026-1140</td>
+                  <td class="cell-clip"><span class="cell-primary">東邦精機工業株式会社</span></td><td class="cell-clip">保守契約 2026年度下期分</td>
+                  <td class="num">¥594,000</td>
+                  <td class="tnum">2026/11/27</td>
+                  <td class="tnum">2026/12/27</td>
+                  <td><span class="status status--warn">承認待ち</span></td>
+                  <td>小林 健太</td>
+                  <td><button class="btn btn--ghost btn--icon row-action" type="button" aria-label="操作メニュー"><i data-lucide="ellipsis"></i></button></td>
+                </tr>
+                <tr>
+                  <td class="col-check"><input type="checkbox" aria-label="INV-2026-1138 を選択" /></td>
+                  <td class="mono">INV-2026-1138</td>
+                  <td class="cell-clip"><span class="cell-primary">株式会社ミライエ・ヘルスケア・ソリューションズ</span></td><td class="cell-clip">システム導入支援 追加開発（帳票出力機能）</td>
+                  <td class="num">¥2,145,000</td>
+                  <td class="tnum">2026/11/25</td>
+                  <td class="tnum">2026/12/25</td>
+                  <td><span class="status status--warn">承認待ち</span></td>
+                  <td>田中 亮</td>
+                  <td><button class="btn btn--ghost btn--icon row-action" type="button" aria-label="操作メニュー"><i data-lucide="ellipsis"></i></button></td>
+                </tr>
+                <tr>
+                  <td class="col-check"><input type="checkbox" aria-label="INV-2026-1133 を選択" /></td>
+                  <td class="mono">INV-2026-1133</td>
+                  <td class="cell-clip"><span class="cell-primary">株式会社カナメ建設</span></td><td class="cell-clip">外構工事 出来高請求（第3回）</td>
+                  <td class="num">¥7,920,000</td>
+                  <td class="tnum">2026/10/31</td>
+                  <td class="tnum">2026/12/31</td>
+                  <td><span class="status status--warn">承認待ち</span></td>
+                  <td>小林 健太</td>
+                  <td><button class="btn btn--ghost btn--icon row-action" type="button" aria-label="操作メニュー"><i data-lucide="ellipsis"></i></button></td>
+                </tr>
+                <tr>
+                  <td class="col-check"><input type="checkbox" aria-label="INV-2026-1139 を選択" /></td>
+                  <td class="mono">INV-2026-1139</td>
+                  <td class="cell-clip"><span class="cell-primary">有限会社まるやま青果</span></td><td class="cell-clip">11月分 配送委託料</td>
+                  <td class="num">¥86,240</td>
+                  <td class="tnum">2026/11/26</td>
+                  <td class="tnum">2026/12/26</td>
+                  <td><span class="status status--info">送付済み</span></td>
+                  <td>佐藤 真由</td>
+                  <td><button class="btn btn--ghost btn--icon row-action" type="button" aria-label="操作メニュー"><i data-lucide="ellipsis"></i></button></td>
+                </tr>
+                <tr>
+                  <td class="col-check"><input type="checkbox" aria-label="INV-2026-1136 を選択" /></td>
+                  <td class="mono">INV-2026-1136</td>
+                  <td class="cell-clip"><span class="cell-primary">株式会社ソラテック</span></td><td class="cell-clip">クラウド利用料 2026年11月分</td>
+                  <td class="num">¥52,800</td>
+                  <td class="tnum">2026/11/20</td>
+                  <td class="tnum">2026/12/20</td>
+                  <td><span class="status status--ok">入金済み</span></td>
+                  <td>佐藤 真由</td>
+                  <td><button class="btn btn--ghost btn--icon row-action" type="button" aria-label="操作メニュー"><i data-lucide="ellipsis"></i></button></td>
+                </tr>
+                <tr>
+                  <td class="col-check"><input type="checkbox" aria-label="INV-2026-1135 を選択" /></td>
+                  <td class="mono">INV-2026-1135</td>
+                  <td class="cell-clip"><span class="cell-primary">青葉フーズ株式会社</span></td><td class="cell-clip">業務用冷蔵庫 リース料（11月）</td>
+                  <td class="num">¥165,000</td>
+                  <td class="tnum">2026/11/18</td>
+                  <td class="tnum">2026/12/18</td>
+                  <td><span class="status status--ok">入金済み</span></td>
+                  <td>小林 健太</td>
+                  <td><button class="btn btn--ghost btn--icon row-action" type="button" aria-label="操作メニュー"><i data-lucide="ellipsis"></i></button></td>
+                </tr>
+                <tr>
+                  <td class="col-check"><input type="checkbox" aria-label="INV-2026-1134 を選択" /></td>
+                  <td class="mono">INV-2026-1134</td>
+                  <td class="cell-clip"><span class="cell-primary">株式会社北斗ロジスティクス</span></td><td class="cell-clip">10月分 倉庫保管料・入出庫作業費</td>
+                  <td class="num">¥1,197,350</td>
+                  <td class="tnum">2026/10/31</td>
+                  <td class="tnum">2026/11/30</td>
+                  <td><span class="status status--ok">入金済み</span></td>
+                  <td>佐藤 真由</td>
+                  <td><button class="btn btn--ghost btn--icon row-action" type="button" aria-label="操作メニュー"><i data-lucide="ellipsis"></i></button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-foot">
+            <span class="tnum">128件中 1〜10件</span>
+            <div class="pager">
+              <button class="btn btn--ghost btn--icon" type="button" aria-label="前のページ" disabled><i data-lucide="chevron-left"></i></button>
+              <span class="tnum">1 / 13</span>
+              <button class="btn btn--ghost btn--icon" type="button" aria-label="次のページ"><i data-lucide="chevron-right"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <details id="demo-controls" data-demo-controls>
+    <summary><i data-lucide="sliders-horizontal"></i>モック操作</summary>
+    <div class="demo-controls__body">
+      <button type="button" data-demo="rows" aria-pressed="true">データあり</button>
+      <button type="button" data-demo="empty" aria-pressed="false">検索結果 0 件</button>
+    </div>
+  </details>
+
+  <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.min.js" integrity="sha384-fwFZu/W4jQGjDm7nioPLVWVdT/j9eDRcHN7Otg9U/hRD60LEhWduz/qvBAT1A/Q2" crossorigin="anonymous"></script>
+  <script>
+    // Lucide の <i data-lucide> を SVG に置き換える。画面を書き換えたあとも呼び直す。
+    function renderIcons() { if (window.lucide) window.lucide.createIcons({ attrs: { 'stroke-width': 1.75 } }); }
+    renderIcons();
+  </script>
+  <script>
+    // モック操作: 検索結果が空のときの表示を切り替える（製品の挙動ではない）。
+    (function () {
+      const tbody = document.querySelector('tbody');
+      const original = tbody.innerHTML;
+      const buttons = document.querySelectorAll('#demo-controls [data-demo]');
+      buttons.forEach((btn) => btn.addEventListener('click', () => {
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        tbody.innerHTML = btn.dataset.demo === 'empty'
+          ? '<tr><td colspan="10" style="height:160px;text-align:center;color:var(--ui-ink-muted)">条件に一致する請求書はありません。検索語や発行日の範囲を変えてください。</td></tr>'
+          : original;
+        renderIcons();
+      }));
+    })();
+  </script>
+</body>
+</html>

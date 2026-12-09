@@ -1,0 +1,84 @@
+/*
+ * linear-dark — 開発者向け・夜間運用・常時表示の全面ダーク
+ * 採寸元: getdesign.md の Linear DESIGN.md（2026-12 取得）
+ *   surface 1 #0f1011 / surface 2 #141516 / surface 3 #18191a / hairline #23252a, strong #34343a
+ *   ink #f7f8f8 / ink muted #d0d6e0 / ink subtle #8a8f98 / accent #5e6ad2, hover #828fff
+ *   「ダーク面では影をほぼ使わない」。奥行きは面の明度差と罫線で出す
+ * 翻訳: 面はわずかに青みのある近黒へ寄せた。accent はリンク文字色にも使うため、白文字が載る暗い紫
+ *   （#5e6ad2 系）では暗い面の上で 3.5:1 しか取れない。Linear の hover 値 #828fff を accent にし、
+ *   ボタン上の文字を近黒 #0B0C0E にした（面上 6.4:1、ボタン上 6.8:1）。
+ *   状態色は暗い面に合わせ、暗い地＋明るい文字の組で 4.5:1 以上を取っている。発光する色付きの影は使わない。
+ * 骨格 HTML の TOKENS:BEGIN〜TOKENS:END 区間を、この :root ブロックで丸ごと置き換えて使う。
+ */
+:root {
+  /* === 3ノブ === */
+  --brand-accent: #828FFF;            /* Linear lavender hover */
+  --brand-accent-hover: #9AA4FF;
+  --brand-accent-subtle: #1F2342;
+  --brand-heading: #F7F8F8;           /* Linear ink */
+  --radius-base: 6px;                 /* Linear radius sm */
+  --density-row-h: 36px;
+
+  /* === 背景と境界線 === */
+  --ui-bg: #0F1012;
+  --ui-bg-subtle: #17181C;
+  --ui-surface: #141518;
+  --ui-border: #262930;
+  --ui-border-strong: #60667A;        /* 入力枠。#141518 上 3.1:1 */
+
+  /* === 文字階層 === */
+  --ui-ink: #F3F4F6;
+  --ui-ink-secondary: #B8BCC8;
+  --ui-ink-muted: #8E93A2;            /* #17181C 上でも 5.7:1 */
+  --ui-on-accent: #0B0C0E;            /* 明るい accent の上に載せる近黒 */
+
+  /* === サイドバー（本文面より一段暗い） === */
+  --ui-sidebar-bg: #0B0C0E;
+  --ui-sidebar-ink: #D6D8DF;
+  --ui-sidebar-muted: #8E93A2;
+  --ui-sidebar-border: #1F2127;
+  --ui-sidebar-active-bg: #1E2028;
+  --ui-sidebar-active-ink: #F7F8F8;
+
+  /* === 状態色（暗い地＋明るい文字） === */
+  --ui-danger-ink: #FCA5A5;
+  --ui-danger-bg: #2D1217;
+  --ui-danger-border: #7F1D1D;
+  --ui-warn-ink: #FCD34D;
+  --ui-warn-bg: #2A2009;
+  --ui-warn-border: #785510;
+  --ui-ok-ink: #6EE7B7;
+  --ui-ok-bg: #0E241A;
+  --ui-ok-border: #14532D;
+  --ui-info-ink: #A5B4FC;
+  --ui-info-bg: #171B36;
+  --ui-info-border: #343C80;
+
+  /* === 角丸とシャドウ（無彩色の暗い影だけ。浮かせる層に限って使う） === */
+  --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+  --ui-radius-md: var(--radius-base);
+  --ui-radius-lg: calc(var(--radius-base) + 2px);    /* Linear radius md 8px */
+  --ui-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.40);
+  --ui-shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.30);
+  --ui-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+
+  /* === 組版 === */
+  --ui-font-sans: "Inter", "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+  --ui-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --ui-text-xs: 0.75rem;
+  --ui-text-sm: 0.8125rem;
+  --ui-text-md: 0.875rem;
+  --ui-text-lg: 1rem;
+  --ui-text-xl: 1.25rem;
+  --ui-weight-normal: 400;
+  --ui-weight-medium: 500;
+  --ui-weight-semibold: 600;
+
+  /* === 余白 === */
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+}

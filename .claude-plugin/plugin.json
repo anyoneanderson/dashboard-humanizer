@@ -1,0 +1,8 @@
+{
+  "name": "dashboard-humanizer",
+  "description": "Build minimal, human-designed Japanese admin dashboards without AI slop",
+  "author": { "name": "T. Anderson", "url": "https://github.com/anyoneanderson" },
+  "homepage": "https://github.com/anyoneanderson/dashboard-humanizer",
+  "repository": "https://github.com/anyoneanderson/dashboard-humanizer",
+  "license": "MIT"
+}

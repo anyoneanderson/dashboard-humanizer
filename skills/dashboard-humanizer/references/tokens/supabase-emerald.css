@@ -1,0 +1,81 @@
+/*
+ * supabase-emerald — データベース・バックエンド基盤・データ管理系
+ * 採寸元: getdesign.md の Supabase DESIGN.md（2026-12 取得）
+ *   primary #3ecf8e, deep #24b47e / ink #171717 / canvas #ffffff, soft #fafafa / night #1c1c1c
+ *   hairline #dfdfdf / radius xs 4px, sm 6px, md 8px / font Circular（代替 Inter）
+ * 翻訳: 公開値の緑 #3ecf8e は白文字が 2:1 未満で読めないため、
+ *   同じ色相の emerald-700 #047857（白文字 5.5:1）に下げた。面は無彩色ではなくスレート寄りにした。
+ * 骨格 HTML の TOKENS:BEGIN〜TOKENS:END 区間を、この :root ブロックで丸ごと置き換えて使う。
+ */
+:root {
+  /* === 3ノブ === */
+  --brand-accent: #047857;
+  --brand-accent-hover: #065F46;
+  --brand-accent-subtle: #ECFDF5;
+  --brand-heading: #11181C;
+  --radius-base: 6px;                 /* Supabase radius sm */
+  --density-row-h: 36px;
+
+  /* === 背景と境界線 === */
+  --ui-bg: #F8FAFC;
+  --ui-bg-subtle: #F1F5F9;
+  --ui-surface: #FFFFFF;
+  --ui-border: #E2E8F0;
+  --ui-border-strong: #8592A3;        /* 入力枠。白上 3.2:1 */
+
+  /* === 文字階層 === */
+  --ui-ink: #11181C;
+  --ui-ink-secondary: #3A444D;
+  --ui-ink-muted: #5B6670;
+  --ui-on-accent: #FFFFFF;
+
+  /* === サイドバー（ダークスレート。Supabase の canvas night を青み寄りに） === */
+  --ui-sidebar-bg: #11171D;
+  --ui-sidebar-ink: #D7DEE4;
+  --ui-sidebar-muted: #93A1AD;
+  --ui-sidebar-border: #263038;
+  --ui-sidebar-active-bg: #1E2A31;
+  --ui-sidebar-active-ink: #FFFFFF;
+
+  /* === 状態色 === */
+  --ui-danger-ink: #B42318;
+  --ui-danger-bg: #FEF3F2;
+  --ui-danger-border: #FECDCA;
+  --ui-warn-ink: #93370D;
+  --ui-warn-bg: #FFFAEB;
+  --ui-warn-border: #FEDF89;
+  --ui-ok-ink: #047857;
+  --ui-ok-bg: #ECFDF5;
+  --ui-ok-border: #A7F3D0;
+  --ui-info-ink: #175CD3;
+  --ui-info-bg: #EFF8FF;
+  --ui-info-border: #B2DDFF;
+
+  /* === 角丸とシャドウ === */
+  --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+  --ui-radius-md: var(--radius-base);
+  --ui-radius-lg: calc(var(--radius-base) + 2px);    /* Supabase radius md 8px */
+  --ui-shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --ui-shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.10), 0 1px 2px rgba(16, 24, 40, 0.06);
+  --ui-shadow-lg: 0 12px 16px -4px rgba(16, 24, 40, 0.10), 0 4px 6px -2px rgba(16, 24, 40, 0.05);
+
+  /* === 組版 === */
+  --ui-font-sans: "Inter", "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+  --ui-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --ui-text-xs: 0.75rem;
+  --ui-text-sm: 0.8125rem;
+  --ui-text-md: 0.875rem;
+  --ui-text-lg: 1rem;
+  --ui-text-xl: 1.25rem;
+  --ui-weight-normal: 400;
+  --ui-weight-medium: 500;
+  --ui-weight-semibold: 600;
+
+  /* === 余白 === */
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+}

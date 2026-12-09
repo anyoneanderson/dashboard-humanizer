@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>問い合わせ | 経理ハブ</title>
+  <!--
+    Archetype 02: master-detail
+    コンパクトな絞り込みバー＋左リスト＋右詳細ペイン。
+    右ペインの中に小カードを作らず、水平罫線・定義リスト・コードブロックだけで区切る。
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* TOKENS:BEGIN — tokens/<系統>.css の :root で丸ごと置き換える区間 */
+    :root {
+      /* === 案件ごとに差し替え可能な3ノブ（既存ブランド指定がある場合もここだけ上書き） === */
+      --brand-accent: #0F62FE;
+      --brand-accent-hover: #0043CE;
+      --brand-accent-subtle: #EDF4FF;
+      --brand-heading: #0F172A;
+      --radius-base: 6px;         /* 高密度ツール: 4px / 標準B2B: 6px / 現場・タッチ: 8px */
+      --density-row-h: 40px;      /* 高密度ツール: 34px / 標準B2B: 42px / 現場・タッチ: 48px */
+    
+      /* === 背景と境界線（無彩色ベース2階層まで。暖色クリーム #F5F3EE 系への逃げ禁止） === */
+      --ui-bg: #F7F8FA;           /* アプリ全体のキャンバス（純白または低彩度クールオフホワイト） */
+      --ui-bg-subtle: #F1F4F8;    /* サイドバー・テーブルヘッダ・補助バー背景 */
+      --ui-surface: #FFFFFF;      /* 主コンテンツ面 */
+      --ui-border: #E2E8F0;       /* 1px 基本罫線 */
+      --ui-border-strong: #CBD5E1;/* ホバー・入力枠強調 */
+    
+      /* === 文字階層（背景に対するコントラスト比 4.5:1 以上必須） === */
+      --ui-ink: #0F172A;          /* 本文・主要データ */
+      --ui-ink-secondary: #475569;/* 補助ラベル・メタ情報（薄すぎるグレー禁止） */
+      --ui-ink-muted: #64748B;    /* タイムスタンプ・プレースホルダ */
+      --ui-on-accent: #FFFFFF;
+    
+      /* === サイドバー専用トークン（ライトサイドバー系統・ダークサイドバー系統の両方に対応） === */
+      --ui-sidebar-bg: #F1F4F8;
+      --ui-sidebar-ink: #1E293B;
+      --ui-sidebar-muted: #64748B;
+      --ui-sidebar-border: #E2E8F0;
+      --ui-sidebar-active-bg: #FFFFFF;
+      --ui-sidebar-active-ink: #0F172A;
+    
+      /* === 意味のある状態色（異常・要対応・完了などの状態表示専用。装飾バッジ乱用禁止） === */
+      --ui-danger-ink: #B91C1C;
+      --ui-danger-bg: #FEF2F2;
+      --ui-danger-border: #FECACA;
+      --ui-warn-ink: #B45309;
+      --ui-warn-bg: #FFFBEB;
+      --ui-warn-border: #FDE68A;
+      --ui-ok-ink: #15803D;
+      --ui-ok-bg: #F0FDF4;
+      --ui-ok-border: #BBF7D0;
+      --ui-info-ink: #1D4ED8;
+      --ui-info-bg: #EFF6FF;
+      --ui-info-border: #BFDBFE;
+    
+      /* === 角丸と微細シャドウ（しょぼさを消す多層シャドウ。色付きグロー影は禁止） === */
+      --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+      --ui-radius-md: var(--radius-base);
+      --ui-radius-lg: calc(var(--radius-base) + 4px);
+      --ui-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      --ui-shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --ui-shadow-lg: 0 20px 40px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+    
+      /* === 日本語 UI 組版スケール（12px 未満禁止、漢字潰れを防ぐため見出し太さ 600 上限） === */
+      --ui-font-sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --ui-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --ui-text-xs: 0.75rem;      /* 12px（下限） */
+      --ui-text-sm: 0.8125rem;    /* 13px（テーブル・ナビ・ボタン標準） */
+      --ui-text-md: 0.875rem;     /* 14px（本文・フォーム） */
+      --ui-text-lg: 1rem;         /* 16px（セクション見出し・ドロワー見出し） */
+      --ui-text-xl: 1.25rem;      /* 20px（画面タイトル） */
+      --ui-weight-normal: 400;
+      --ui-weight-medium: 500;
+      --ui-weight-semibold: 600;
+    
+      /* === 余白のリズム（団子にならない強弱スケール） === */
+      --ui-space-1: 4px;
+      --ui-space-2: 8px;
+      --ui-space-3: 12px;
+      --ui-space-4: 16px;
+      --ui-space-6: 24px;
+      --ui-space-8: 32px;
+    }
+    /* TOKENS:END */
+
+    /* === Base（トークン変数だけを参照する。色・寸法の直書きをしない） === */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: var(--ui-bg);
+      color: var(--ui-ink);
+      font-family: var(--ui-font-sans);
+      font-size: var(--ui-text-md);
+      font-weight: var(--ui-weight-normal);
+      line-height: 1.6;
+      line-break: strict;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    a { color: var(--brand-accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+    [tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
+    .lucide { width: 16px; height: 16px; stroke-width: 1.75; flex-shrink: 0; }
+    .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); }
+    .muted { color: var(--ui-ink-muted); }
+    .secondary { color: var(--ui-ink-secondary); }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* === Buttons / inputs === */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink);
+      font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium);
+      box-shadow: var(--ui-shadow-xs); cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover { background: var(--ui-bg-subtle); text-decoration: none; }
+    .btn--primary { background: var(--brand-accent); border-color: var(--brand-accent); color: var(--ui-on-accent); }
+    .btn--primary:hover { background: var(--brand-accent-hover); border-color: var(--brand-accent-hover); }
+    .btn--ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--ui-ink-secondary); }
+    .btn--ghost:hover { background: var(--ui-bg-subtle); color: var(--ui-ink); }
+    .btn--icon { width: 32px; padding: 0; }
+    .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+    .input, .select {
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink); font-size: var(--ui-text-sm);
+    }
+    .input::placeholder { color: var(--ui-ink-muted); }
+    .input:focus, .select:focus { outline: none; border-color: var(--brand-accent); box-shadow: 0 0 0 3px var(--brand-accent-subtle); }
+    .search { position: relative; display: inline-flex; align-items: center; }
+    .search .lucide { position: absolute; left: 10px; color: var(--ui-ink-muted); pointer-events: none; }
+    .search .input { padding-left: 32px; width: 260px; }
+
+    /* === 状態表示（背景付きピルは要対応の状態だけ。通常状態は点＋文字） === */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px;
+      border: 1px solid transparent; border-radius: 999px;
+      font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); line-height: 1; white-space: nowrap;
+    }
+    .badge .lucide { width: 12px; height: 12px; }
+    .badge--danger { color: var(--ui-danger-ink); background: var(--ui-danger-bg); border-color: var(--ui-danger-border); }
+    .badge--warn { color: var(--ui-warn-ink); background: var(--ui-warn-bg); border-color: var(--ui-warn-border); }
+    .badge--info { color: var(--ui-info-ink); background: var(--ui-info-bg); border-color: var(--ui-info-border); }
+    .status { display: inline-flex; align-items: center; gap: 6px; color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); white-space: nowrap; }
+    .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-border-strong); }
+    .status--ok::before { background: var(--ui-ok-ink); }
+    .status--warn::before { background: var(--ui-warn-ink); }
+    .status--info::before { background: var(--ui-info-ink); }
+
+    /* === App shell / sidebar === */
+    .app-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+      padding: var(--ui-space-3) var(--ui-space-2);
+      background: var(--ui-sidebar-bg); color: var(--ui-sidebar-ink);
+      border-right: 1px solid var(--ui-sidebar-border);
+    }
+    .sidebar__brand { display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-1) var(--ui-space-2); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
+    .brand-mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--ui-radius-sm); background: var(--brand-accent); color: var(--ui-on-accent); }
+    .brand-mark .lucide { width: 14px; height: 14px; }
+    .workspace-switch {
+      display: flex; align-items: center; gap: var(--ui-space-2); width: 100%; margin: var(--ui-space-2) 0 var(--ui-space-1);
+      padding: 6px var(--ui-space-2); border: 0; border-radius: var(--ui-radius-md); background: transparent;
+      color: var(--ui-sidebar-ink); font-size: var(--ui-text-sm); text-align: left; cursor: pointer;
+    }
+    .workspace-switch:hover { background: color-mix(in srgb, var(--ui-sidebar-ink) 7%, transparent); }
+    .workspace-switch span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .workspace-switch .lucide { color: var(--ui-sidebar-muted); }
+    .nav-label { padding: var(--ui-space-4) var(--ui-space-2) var(--ui-space-1); color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    .nav { display: grid; gap: 2px; list-style: none; padding: 0; }
+    .nav a {
+      display: flex; align-items: center; gap: var(--ui-space-2); height: 32px; padding: 0 var(--ui-space-2);
+      border-radius: var(--ui-radius-md); color: var(--ui-sidebar-ink); font-size: var(--ui-text-sm);
+    }
+    .nav a:hover { background: color-mix(in srgb, var(--ui-sidebar-ink) 7%, transparent); text-decoration: none; }
+    .nav a .lucide { color: var(--ui-sidebar-muted); }
+    .nav a[aria-current="page"] { background: var(--ui-sidebar-active-bg); color: var(--ui-sidebar-active-ink); font-weight: var(--ui-weight-medium); box-shadow: var(--ui-shadow-xs); }
+    .nav a[aria-current="page"] .lucide { color: var(--ui-sidebar-active-ink); }
+    .nav__count { margin-left: auto; color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; }
+    .sidebar__footer { margin-top: auto; display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-2) var(--ui-space-1); border-top: 1px solid var(--ui-sidebar-border); }
+    .avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-accent-subtle); color: var(--brand-accent); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-semibold); flex-shrink: 0; }
+    .sidebar__user { min-width: 0; line-height: 1.4; font-size: var(--ui-text-sm); }
+    .sidebar__user small { display: block; color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); }
+
+    /* === Page header（タイトル＋主ボタン1個の1行。見出し直下の説明文は置かない） === */
+    .main { min-width: 0; display: flex; flex-direction: column; }
+    .page-header { display: flex; align-items: center; gap: var(--ui-space-3); min-height: 64px; padding: var(--ui-space-4) var(--ui-space-8) var(--ui-space-2); }
+    .page-title { font-size: var(--ui-text-xl); font-weight: var(--ui-weight-semibold); line-height: 1.4; color: var(--brand-heading); }
+    .page-header__actions { display: flex; align-items: center; gap: var(--ui-space-2); margin-left: auto; }
+    .breadcrumb { display: flex; align-items: center; gap: 6px; color: var(--ui-ink-muted); font-size: var(--ui-text-sm); }
+    .breadcrumb .lucide { width: 14px; height: 14px; }
+
+    /* === モック操作パネル（製品画面の DOM とは分離し、右下に1箇所だけ置く） === */
+    #demo-controls {
+      position: fixed; right: 16px; bottom: 16px; z-index: 1000; width: 240px;
+      background: var(--ui-surface); color: var(--ui-ink-secondary);
+      border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-lg);
+      font-size: var(--ui-text-xs);
+    }
+    #demo-controls summary { display: flex; align-items: center; gap: 6px; padding: 8px 12px; cursor: pointer; list-style: none; font-weight: var(--ui-weight-medium); }
+    #demo-controls summary::-webkit-details-marker { display: none; }
+    #demo-controls .demo-controls__body { display: grid; gap: 6px; padding: 8px 12px 12px; border-top: 1px solid var(--ui-border); }
+    #demo-controls button { height: 28px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-bg-subtle); font-size: var(--ui-text-xs); cursor: pointer; text-align: left; padding: 0 8px; }
+    #demo-controls button[aria-pressed="true"] { border-color: var(--brand-accent); color: var(--brand-accent); background: var(--brand-accent-subtle); }
+
+    /* === 02 固有: 左右分割 === */
+    .main { height: 100vh; }
+    .filter-bar { display: flex; align-items: center; gap: var(--ui-space-2); padding: 0 var(--ui-space-8) var(--ui-space-3); }
+    .filter-bar .search .input { width: 240px; }
+    .filter-bar__spacer { flex: 1; }
+    .split {
+      flex: 1; min-height: 0; display: grid; grid-template-columns: 360px minmax(0, 1fr);
+      margin: 0 var(--ui-space-8) var(--ui-space-6);
+      background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-xs);
+      overflow: hidden;
+    }
+
+    /* 左リスト: 行は罫線で区切り、選択中は背景色だけを変える */
+    .list { border-right: 1px solid var(--ui-border); overflow-y: auto; }
+    .list__head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 var(--ui-space-4); background: var(--ui-bg-subtle); border-bottom: 1px solid var(--ui-border); color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); }
+    .list ul { list-style: none; padding: 0; }
+    .list-item { display: block; padding: var(--ui-space-3) var(--ui-space-4); border-bottom: 1px solid var(--ui-border); color: inherit; cursor: pointer; }
+    .list-item:hover { background: color-mix(in srgb, var(--ui-bg-subtle) 70%, transparent); text-decoration: none; }
+    .list-item[aria-current="true"] { background: var(--brand-accent-subtle); }
+    .list-item__top { display: flex; align-items: center; gap: var(--ui-space-2); font-size: var(--ui-text-xs); color: var(--ui-ink-muted); }
+    .list-item__top time { margin-left: auto; font-variant-numeric: tabular-nums; }
+    .list-item__title { margin-top: 2px; color: var(--ui-ink); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .list-item__meta { display: flex; align-items: center; gap: var(--ui-space-2); margin-top: var(--ui-space-1); font-size: var(--ui-text-xs); color: var(--ui-ink-secondary); }
+    .unread-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand-accent); }
+
+    /* 右詳細: 見出し → 定義リスト → 本文 → コード、の順に罫線で区切る */
+    .detail { overflow-y: auto; }
+    .detail__head { display: flex; align-items: flex-start; gap: var(--ui-space-3); padding: var(--ui-space-4) var(--ui-space-6); border-bottom: 1px solid var(--ui-border); }
+    .detail__title { font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); line-height: 1.5; color: var(--brand-heading); }
+    .detail__id { display: block; margin-bottom: 2px; color: var(--ui-ink-muted); font-size: var(--ui-text-xs); }
+    .detail__actions { display: flex; gap: var(--ui-space-2); margin-left: auto; flex-shrink: 0; }
+    .detail__section { padding: var(--ui-space-4) var(--ui-space-6); border-bottom: 1px solid var(--ui-border); }
+    .detail__section:last-child { border-bottom: 0; }
+    .section-label { margin-bottom: var(--ui-space-2); color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    .props { display: grid; grid-template-columns: 112px minmax(0, 1fr); row-gap: var(--ui-space-2); column-gap: var(--ui-space-4); font-size: var(--ui-text-sm); }
+    .props dt { color: var(--ui-ink-secondary); }
+    .props dd { color: var(--ui-ink); }
+    .message { max-width: 42em; font-size: var(--ui-text-md); line-height: 1.8; }
+    .message + .message { margin-top: var(--ui-space-4); padding-top: var(--ui-space-4); border-top: 1px solid var(--ui-border); }
+    .message__from { display: flex; align-items: center; gap: var(--ui-space-2); margin-bottom: var(--ui-space-1); font-size: var(--ui-text-sm); }
+    .message__from time { color: var(--ui-ink-muted); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; }
+    .message p + p { margin-top: var(--ui-space-2); }
+    .code {
+      margin: var(--ui-space-2) 0 0; padding: var(--ui-space-3) var(--ui-space-4); overflow-x: auto;
+      background: var(--ui-bg-subtle); border-radius: var(--ui-radius-md);
+      font-family: var(--ui-font-mono); font-size: var(--ui-text-xs); line-height: 1.7; color: var(--ui-ink);
+    }
+    .reply { display: grid; gap: var(--ui-space-2); }
+    .reply textarea { min-height: 96px; padding: var(--ui-space-2) var(--ui-space-3); border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md); resize: vertical; font-size: var(--ui-text-md); }
+    .reply textarea:focus { outline: none; border-color: var(--brand-accent); box-shadow: 0 0 0 3px var(--brand-accent-subtle); }
+    .reply__foot { display: flex; align-items: center; gap: var(--ui-space-2); }
+    .reply__foot .btn--primary { margin-left: auto; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="メインナビゲーション">
+      <div class="sidebar__brand">
+        <span class="brand-mark"><i data-lucide="layers"></i></span>
+        経理ハブ
+      </div>
+      <button class="workspace-switch" type="button" aria-label="事業所を切り替える">
+        <span>株式会社みなと製作所</span>
+        <i data-lucide="chevrons-up-down"></i>
+      </button>
+      <nav>
+        <ul class="nav">
+          <li><a href="#"><i data-lucide="house"></i>ホーム</a></li>
+        </ul>
+        <div class="nav-label">売上</div>
+        <ul class="nav">
+          <li><a href="#"><i data-lucide="file-text"></i>請求書<span class="nav__count">2</span></a></li>
+          <li><a href="#"><i data-lucide="building-2"></i>取引先</a></li>
+          <li><a href="#"><i data-lucide="arrow-left-right"></i>入金消込</a></li>
+          <li><a href="#" aria-current="page"><i data-lucide="inbox"></i>問い合わせ<span class="nav__count">5</span></a></li>
+        </ul>
+        <div class="nav-label">管理</div>
+        <ul class="nav">
+          <li><a href="#"><i data-lucide="upload"></i>データ取り込み</a></li>
+          <li><a href="#"><i data-lucide="settings"></i>設定</a></li>
+        </ul>
+      </nav>
+      <div class="sidebar__footer">
+        <span class="avatar">佐</span>
+        <div class="sidebar__user">佐藤 真由<small>経理部・管理者</small></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="page-header">
+        <h1 class="page-title">問い合わせ</h1>
+        <div class="page-header__actions">
+          <button class="btn btn--primary" type="button"><i data-lucide="plus"></i>問い合わせを登録</button>
+        </div>
+      </header>
+
+      <div class="filter-bar">
+        <label class="search">
+          <i data-lucide="search"></i>
+          <span class="sr-only">検索</span>
+          <input class="input" type="search" placeholder="件名・取引先・請求番号で検索" />
+        </label>
+        <select class="select" aria-label="対応状況">
+          <option>未対応・対応中</option>
+          <option>すべて</option>
+          <option>完了</option>
+        </select>
+        <select class="select" aria-label="担当者">
+          <option>担当: 自分</option>
+          <option>担当: すべて</option>
+          <option>担当: 未割り当て</option>
+        </select>
+        <span class="filter-bar__spacer"></span>
+        <span class="secondary tnum">5件</span>
+      </div>
+
+      <div class="split">
+        <section class="list" aria-label="問い合わせ一覧">
+          <div class="list__head"><span>受付が新しい順</span><button class="btn btn--ghost btn--icon" type="button" aria-label="並び順を変更"><i data-lucide="arrow-down-up"></i></button></div>
+          <ul>
+            <li>
+              <a class="list-item" href="#" aria-current="true">
+                <div class="list-item__top"><span class="unread-dot" aria-label="未読"></span>INQ-20261207-031<time>12/07 10:42</time></div>
+                <div class="list-item__title">11月分の請求書PDFがダウンロードできず、エラー画面になる</div>
+                <div class="list-item__meta"><span class="badge badge--danger">高</span>株式会社北斗ロジスティクス</div>
+              </a>
+            </li>
+            <li>
+              <a class="list-item" href="#">
+                <div class="list-item__top"><span class="unread-dot" aria-label="未読"></span>INQ-20261207-029<time>12/07 09:15</time></div>
+                <div class="list-item__title">振込名義が「シラカバセツケイ」となっており、消込候補に出てこない</div>
+                <div class="list-item__meta"><span class="status status--warn">対応中</span>合同会社しらかば設計事務所</div>
+              </a>
+            </li>
+            <li>
+              <a class="list-item" href="#">
+                <div class="list-item__top">INQ-20261206-024<time>12/06 17:58</time></div>
+                <div class="list-item__title">インボイス登録番号の表記を請求書テンプレートに追加したい</div>
+                <div class="list-item__meta"><span class="status">未対応</span>東邦精機工業株式会社</div>
+              </a>
+            </li>
+            <li>
+              <a class="list-item" href="#">
+                <div class="list-item__top">INQ-20261205-018<time>12/05 14:20</time></div>
+                <div class="list-item__title">請求書の宛名を部署名入りに変更したい（経理部 支払担当 御中）</div>
+                <div class="list-item__meta"><span class="status status--warn">対応中</span>株式会社ミライエ・ヘルスケア・ソリューションズ</div>
+              </a>
+            </li>
+            <li>
+              <a class="list-item" href="#">
+                <div class="list-item__top">INQ-20261204-011<time>12/04 11:03</time></div>
+                <div class="list-item__title">10月分の入金額が請求額より 660円 少ない（振込手数料の扱い）</div>
+                <div class="list-item__meta"><span class="status">未対応</span>青葉フーズ株式会社</div>
+              </a>
+            </li>
+          </ul>
+        </section>
+
+        <section class="detail" aria-label="問い合わせの詳細">
+          <div class="detail__head">
+            <div>
+              <span class="detail__id mono">INQ-20261207-031</span>
+              <h2 class="detail__title">11月分の請求書PDFがダウンロードできず、エラー画面になる</h2>
+            </div>
+            <div class="detail__actions">
+              <button class="btn" type="button"><i data-lucide="user-round-plus"></i>担当を変更</button>
+              <button class="btn" type="button"><i data-lucide="check"></i>完了にする</button>
+              <button class="btn btn--ghost btn--icon" type="button" aria-label="その他の操作"><i data-lucide="ellipsis"></i></button>
+            </div>
+          </div>
+
+          <div class="detail__section">
+            <dl class="props">
+              <dt>取引先</dt><dd><a href="#">株式会社北斗ロジスティクス</a></dd>
+              <dt>問い合わせ者</dt><dd>物流管理部 山口 さやか</dd>
+              <dt>関連する請求書</dt><dd><a class="mono" href="#">INV-2026-1142</a>　¥1,284,700</dd>
+              <dt>受付経路</dt><dd>取引先ポータルの問い合わせフォーム</dd>
+              <dt>優先度</dt><dd><span class="badge badge--danger">高</span>　支払期日 2026/12/31</dd>
+              <dt>担当</dt><dd>佐藤 真由（経理部）</dd>
+            </dl>
+          </div>
+
+          <div class="detail__section">
+            <div class="section-label">やりとり</div>
+            <article class="message">
+              <div class="message__from"><span class="avatar">山</span>山口 さやか<time>2026/12/07 10:42</time></div>
+              <p>いつもお世話になっております。取引先ポータルから11月分の請求書をダウンロードしようとすると、下記のエラーが表示されて保存できません。社内の支払処理の締めが12月10日のため、それまでにPDFをいただけますと助かります。</p>
+              <pre class="code">請求書ファイルを生成できませんでした。
+時間をおいて再度お試しください。（エラー番号: PDF-503-1142）</pre>
+            </article>
+            <article class="message">
+              <div class="message__from"><span class="avatar">佐</span>佐藤 真由<time>2026/12/07 10:58</time></div>
+              <p>ご連絡ありがとうございます。社内で原因を確認しております。本日中に、メールでPDFを直接お送りいたします。</p>
+            </article>
+          </div>
+
+          <div class="detail__section">
+            <form class="reply" onsubmit="return false">
+              <label class="section-label" for="reply">返信</label>
+              <textarea id="reply" placeholder="山口 さやか 様への返信を入力"></textarea>
+              <div class="reply__foot">
+                <button class="btn" type="button"><i data-lucide="paperclip"></i>ファイルを添付</button>
+                <button class="btn btn--primary" type="submit"><i data-lucide="send"></i>送信</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <details id="demo-controls" data-demo-controls>
+    <summary><i data-lucide="sliders-horizontal"></i>モック操作</summary>
+    <div class="demo-controls__body">
+      <button type="button" data-demo="selected" aria-pressed="true">詳細を表示</button>
+      <button type="button" data-demo="none" aria-pressed="false">未選択の状態</button>
+    </div>
+  </details>
+
+  <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.min.js" integrity="sha384-fwFZu/W4jQGjDm7nioPLVWVdT/j9eDRcHN7Otg9U/hRD60LEhWduz/qvBAT1A/Q2" crossorigin="anonymous"></script>
+  <script>
+    // Lucide の <i data-lucide> を SVG に置き換える。画面を書き換えたあとも呼び直す。
+    function renderIcons() { if (window.lucide) window.lucide.createIcons({ attrs: { 'stroke-width': 1.75 } }); }
+    renderIcons();
+  </script>
+  <script>
+    // モック操作: 一覧で何も選んでいないときの右ペインを切り替える（製品の挙動ではない）。
+    (function () {
+      const detail = document.querySelector('.detail');
+      const original = detail.innerHTML;
+      const firstItem = document.querySelector('.list-item');
+      const buttons = document.querySelectorAll('#demo-controls [data-demo]');
+      buttons.forEach((btn) => btn.addEventListener('click', () => {
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        if (btn.dataset.demo === 'selected') firstItem.setAttribute('aria-current', 'true');
+        else firstItem.removeAttribute('aria-current');
+        detail.innerHTML = btn.dataset.demo === 'none'
+          ? '<div style="display:grid;place-items:center;height:100%;color:var(--ui-ink-muted);font-size:var(--ui-text-sm)">左の一覧から問い合わせを選んでください</div>'
+          : original;
+        renderIcons();
+      }));
+    })();
+  </script>
+</body>
+</html>

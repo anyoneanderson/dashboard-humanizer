@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>対応案件ボード | サポート窓口</title>
+  <!--
+    Archetype 09: kanban-board
+    案件・問い合わせを状態ごとの列で並べるボード。絞り込みバー＋4 列。
+    カードは 1 枚の枠だけにし、中に小カードや左端の色線を入れない。色付きバッジは期限超過と保留だけ。
+    カードを押すと右からドロワーが開き、状態を変えると列を移動する。
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* TOKENS:BEGIN — tokens/<系統>.css の :root で丸ごと置き換える区間 */
+    :root {
+      /* === 案件ごとに差し替え可能な3ノブ（既存ブランド指定がある場合もここだけ上書き） === */
+      --brand-accent: #0F62FE;
+      --brand-accent-hover: #0043CE;
+      --brand-accent-subtle: #EDF4FF;
+      --brand-heading: #0F172A;
+      --radius-base: 6px;         /* 高密度ツール: 4px / 標準B2B: 6px / 現場・タッチ: 8px */
+      --density-row-h: 40px;      /* 高密度ツール: 34px / 標準B2B: 42px / 現場・タッチ: 48px */
+    
+      /* === 背景と境界線（無彩色ベース2階層まで。暖色クリーム #F5F3EE 系への逃げ禁止） === */
+      --ui-bg: #F7F8FA;           /* アプリ全体のキャンバス（純白または低彩度クールオフホワイト） */
+      --ui-bg-subtle: #F1F4F8;    /* サイドバー・テーブルヘッダ・補助バー背景 */
+      --ui-surface: #FFFFFF;      /* 主コンテンツ面 */
+      --ui-border: #E2E8F0;       /* 1px 基本罫線 */
+      --ui-border-strong: #CBD5E1;/* ホバー・入力枠強調 */
+    
+      /* === 文字階層（背景に対するコントラスト比 4.5:1 以上必須） === */
+      --ui-ink: #0F172A;          /* 本文・主要データ */
+      --ui-ink-secondary: #475569;/* 補助ラベル・メタ情報（薄すぎるグレー禁止） */
+      --ui-ink-muted: #64748B;    /* タイムスタンプ・プレースホルダ */
+      --ui-on-accent: #FFFFFF;
+    
+      /* === サイドバー専用トークン（ライトサイドバー系統・ダークサイドバー系統の両方に対応） === */
+      --ui-sidebar-bg: #F1F4F8;
+      --ui-sidebar-ink: #1E293B;
+      --ui-sidebar-muted: #64748B;
+      --ui-sidebar-border: #E2E8F0;
+      --ui-sidebar-active-bg: #FFFFFF;
+      --ui-sidebar-active-ink: #0F172A;
+    
+      /* === 意味のある状態色（異常・要対応・完了などの状態表示専用。装飾バッジ乱用禁止） === */
+      --ui-danger-ink: #B91C1C;
+      --ui-danger-bg: #FEF2F2;
+      --ui-danger-border: #FECACA;
+      --ui-warn-ink: #B45309;
+      --ui-warn-bg: #FFFBEB;
+      --ui-warn-border: #FDE68A;
+      --ui-ok-ink: #15803D;
+      --ui-ok-bg: #F0FDF4;
+      --ui-ok-border: #BBF7D0;
+      --ui-info-ink: #1D4ED8;
+      --ui-info-bg: #EFF6FF;
+      --ui-info-border: #BFDBFE;
+    
+      /* === 角丸と微細シャドウ（しょぼさを消す多層シャドウ。色付きグロー影は禁止） === */
+      --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+      --ui-radius-md: var(--radius-base);
+      --ui-radius-lg: calc(var(--radius-base) + 4px);
+      --ui-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      --ui-shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --ui-shadow-lg: 0 20px 40px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+    
+      /* === 日本語 UI 組版スケール（12px 未満禁止、漢字潰れを防ぐため見出し太さ 600 上限） === */
+      --ui-font-sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --ui-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --ui-text-xs: 0.75rem;      /* 12px（下限） */
+      --ui-text-sm: 0.8125rem;    /* 13px（テーブル・ナビ・ボタン標準） */
+      --ui-text-md: 0.875rem;     /* 14px（本文・フォーム） */
+      --ui-text-lg: 1rem;         /* 16px（セクション見出し・ドロワー見出し） */
+      --ui-text-xl: 1.25rem;      /* 20px（画面タイトル） */
+      --ui-weight-normal: 400;
+      --ui-weight-medium: 500;
+      --ui-weight-semibold: 600;
+    
+      /* === 余白のリズム（団子にならない強弱スケール） === */
+      --ui-space-1: 4px;
+      --ui-space-2: 8px;
+      --ui-space-3: 12px;
+      --ui-space-4: 16px;
+      --ui-space-6: 24px;
+      --ui-space-8: 32px;
+    }
+    /* TOKENS:END */
+
+    /* === Base（トークン変数だけを参照する。色・寸法の直書きをしない） === */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: var(--ui-bg);
+      color: var(--ui-ink);
+      font-family: var(--ui-font-sans);
+      font-size: var(--ui-text-md);
+      font-weight: var(--ui-weight-normal);
+      line-height: 1.6;
+      line-break: strict;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    a { color: var(--brand-accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+    [tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
+    .lucide { width: 16px; height: 16px; stroke-width: 1.75; flex-shrink: 0; }
+    .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); }
+    .muted { color: var(--ui-ink-muted); }
+    .secondary { color: var(--ui-ink-secondary); }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* === Buttons / inputs === */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink);
+      font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium);
+      box-shadow: var(--ui-shadow-xs); cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover { background: var(--ui-bg-subtle); text-decoration: none; }
+    .btn--primary { background: var(--brand-accent); border-color: var(--brand-accent); color: var(--ui-on-accent); }
+    .btn--primary:hover { background: var(--brand-accent-hover); border-color: var(--brand-accent-hover); }
+    .btn--ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--ui-ink-secondary); }
+    .btn--ghost:hover { background: var(--ui-bg-subtle); color: var(--ui-ink); }
+    .btn--icon { width: 32px; padding: 0; }
+    .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+    .input, .select {
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink); font-size: var(--ui-text-sm);
+    }
+    .input::placeholder { color: var(--ui-ink-muted); }
+    .input:focus, .select:focus { outline: none; border-color: var(--brand-accent); box-shadow: 0 0 0 3px var(--brand-accent-subtle); }
+    .search { position: relative; display: inline-flex; align-items: center; }
+    .search .lucide { position: absolute; left: 10px; color: var(--ui-ink-muted); pointer-events: none; }
+    .search .input { padding-left: 32px; width: 260px; }
+
+    /* === 状態表示（背景付きピルは要対応の状態だけ。通常状態は点＋文字） === */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px;
+      border: 1px solid transparent; border-radius: 999px;
+      font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); line-height: 1; white-space: nowrap;
+    }
+    .badge .lucide { width: 12px; height: 12px; }
+    .badge--danger { color: var(--ui-danger-ink); background: var(--ui-danger-bg); border-color: var(--ui-danger-border); }
+    .badge--warn { color: var(--ui-warn-ink); background: var(--ui-warn-bg); border-color: var(--ui-warn-border); }
+    .badge--info { color: var(--ui-info-ink); background: var(--ui-info-bg); border-color: var(--ui-info-border); }
+    .status { display: inline-flex; align-items: center; gap: 6px; color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); white-space: nowrap; }
+    .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-border-strong); }
+    .status--ok::before { background: var(--ui-ok-ink); }
+    .status--warn::before { background: var(--ui-warn-ink); }
+    .status--info::before { background: var(--ui-info-ink); }
+
+    /* === App shell / sidebar === */
+    .app-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+      padding: var(--ui-space-3) var(--ui-space-2);
+      background: var(--ui-sidebar-bg); color: var(--ui-sidebar-ink);
+      border-right: 1px solid var(--ui-sidebar-border);
+    }
+    .sidebar__brand { display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-1) var(--ui-space-2); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
+    .brand-mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--ui-radius-sm); background: var(--brand-accent); color: var(--ui-on-accent); }
+    .brand-mark .lucide { width: 14px; height: 14px; }
+    .workspace-switch {
+      display: flex; align-items: center; gap: var(--ui-space-2); width: 100%; margin: var(--ui-space-2) 0 var(--ui-space-1);
+      padding: 6px var(--ui-space-2); border: 0; border-radius: var(--ui-radius-md); background: transparent;
+      color: var(--ui-sidebar-ink); font-size: var(--ui-text-sm); text-align: left; cursor: pointer;
+    }
+    .workspace-switch:hover { background: color-mix(in srgb, var(--ui-sidebar-ink) 7%, transparent); }
+    .workspace-switch span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .workspace-switch .lucide { color: var(--ui-sidebar-muted); }
+    .nav-label { padding: var(--ui-space-4) var(--ui-space-2) var(--ui-space-1); color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    .nav { display: grid; gap: 2px; list-style: none; padding: 0; }
+    .nav a {
+      display: flex; align-items: center; gap: var(--ui-space-2); height: 32px; padding: 0 var(--ui-space-2);
+      border-radius: var(--ui-radius-md); color: var(--ui-sidebar-ink); font-size: var(--ui-text-sm);
+    }
+    .nav a:hover { background: color-mix(in srgb, var(--ui-sidebar-ink) 7%, transparent); text-decoration: none; }
+    .nav a .lucide { color: var(--ui-sidebar-muted); }
+    .nav a[aria-current="page"] { background: var(--ui-sidebar-active-bg); color: var(--ui-sidebar-active-ink); font-weight: var(--ui-weight-medium); box-shadow: var(--ui-shadow-xs); }
+    .nav a[aria-current="page"] .lucide { color: var(--ui-sidebar-active-ink); }
+    .nav__count { margin-left: auto; color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; }
+    .sidebar__footer { margin-top: auto; display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-2) var(--ui-space-1); border-top: 1px solid var(--ui-sidebar-border); }
+    .avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-accent-subtle); color: var(--brand-accent); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-semibold); flex-shrink: 0; }
+    .sidebar__user { min-width: 0; line-height: 1.4; font-size: var(--ui-text-sm); }
+    .sidebar__user small { display: block; color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); }
+
+    /* === Page header（タイトル＋主ボタン1個の1行。見出し直下の説明文は置かない） === */
+    .main { min-width: 0; display: flex; flex-direction: column; }
+    .page-header { display: flex; align-items: center; gap: var(--ui-space-3); min-height: 64px; padding: var(--ui-space-4) var(--ui-space-8) var(--ui-space-2); }
+    .page-title { font-size: var(--ui-text-xl); font-weight: var(--ui-weight-semibold); line-height: 1.4; color: var(--brand-heading); }
+    .page-header__actions { display: flex; align-items: center; gap: var(--ui-space-2); margin-left: auto; }
+    .breadcrumb { display: flex; align-items: center; gap: 6px; color: var(--ui-ink-muted); font-size: var(--ui-text-sm); }
+    .breadcrumb .lucide { width: 14px; height: 14px; }
+
+    /* === モック操作パネル（製品画面の DOM とは分離し、右下に1箇所だけ置く） === */
+    #demo-controls {
+      position: fixed; right: 16px; bottom: 16px; z-index: 1000; width: 240px;
+      background: var(--ui-surface); color: var(--ui-ink-secondary);
+      border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-lg);
+      font-size: var(--ui-text-xs);
+    }
+    #demo-controls summary { display: flex; align-items: center; gap: 6px; padding: 8px 12px; cursor: pointer; list-style: none; font-weight: var(--ui-weight-medium); }
+    #demo-controls summary::-webkit-details-marker { display: none; }
+    #demo-controls .demo-controls__body { display: grid; gap: 6px; padding: 8px 12px 12px; border-top: 1px solid var(--ui-border); }
+    #demo-controls button { height: 28px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-bg-subtle); font-size: var(--ui-text-xs); cursor: pointer; text-align: left; padding: 0 8px; }
+    #demo-controls button[aria-pressed="true"] { border-color: var(--brand-accent); color: var(--brand-accent); background: var(--brand-accent-subtle); }
+
+    /* === 共通: 本文の余白、ツールバー、タブ、表 === */
+    .content { padding: 0 var(--ui-space-8) var(--ui-space-8); }
+    .toolbar { display: flex; align-items: center; gap: var(--ui-space-2); flex-wrap: wrap; padding: var(--ui-space-2) 0 var(--ui-space-3); }
+    .tabs { display: flex; gap: 2px; }
+    .tab {
+      display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 var(--ui-space-3);
+      border: 0; border-radius: var(--ui-radius-md); background: transparent;
+      color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); cursor: pointer;
+    }
+    .tab:hover { background: var(--ui-bg-subtle); color: var(--ui-ink); }
+    .tab[aria-selected="true"] { background: var(--ui-surface); color: var(--ui-ink); font-weight: var(--ui-weight-medium); box-shadow: var(--ui-shadow-xs), 0 0 0 1px var(--ui-border); }
+    .tab__count { color: var(--ui-ink-muted); font-variant-numeric: tabular-nums; }
+    .tab--alert .tab__count { color: var(--ui-danger-ink); font-weight: var(--ui-weight-medium); }
+    .table-wrap { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-xs); overflow: hidden; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); }
+    th, td { height: var(--density-row-h); padding: 0 var(--ui-space-3); border-bottom: 1px solid var(--ui-border); text-align: left; white-space: nowrap; }
+    th { background: var(--ui-bg-subtle); color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    th.num, td.num { text-align: right; }
+    tbody tr:hover { background: color-mix(in srgb, var(--ui-bg-subtle) 60%, transparent); }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr.is-alert { background: color-mix(in srgb, var(--ui-danger-bg) 55%, transparent); }
+    .cell-primary { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+    .empty-row td { height: 160px; text-align: center; color: var(--ui-ink-muted); white-space: normal; }
+
+    #demo-controls { bottom: 72px; }
+    /* === 09 固有: ボード === */
+    .main { height: 100vh; }
+    .content { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: var(--ui-space-6); }
+    .toolbar .search .input { width: 240px; }
+    .toolbar__spacer { flex: 1; }
+    /* 列は灰色の島にせず、全高の 1px 縦線で区切る（上下も 1px 線で閉じる） */
+    .board { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(240px, 1fr)); gap: 0; overflow-x: auto; border-top: 1px solid var(--ui-border); border-bottom: 1px solid var(--ui-border); }
+    .lane { display: flex; flex-direction: column; min-height: 0; border-radius: 0; background: transparent; border-right: 1px solid var(--ui-border); }
+    .lane:last-child { border-right: 0; }
+    .lane__head { display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-3) var(--ui-space-2); }
+    .lane__head h2 { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); color: var(--ui-ink); }
+    .lane__count { color: var(--ui-ink-muted); font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums; }
+    .lane__add { margin-left: auto; width: 28px; height: 28px; }
+    .lane__list { display: grid; align-content: start; gap: var(--ui-space-2); list-style: none; margin: 0; padding: 0 var(--ui-space-3) var(--ui-space-3); overflow-y: auto; }
+    .lane__empty { padding: var(--ui-space-4) var(--ui-space-2); color: var(--ui-ink-muted); font-size: var(--ui-text-sm); text-align: center; }
+    /* カード: 枠は 1 枚だけ。中は余白と文字の強弱で区切る */
+    .ticket {
+      display: grid; gap: var(--ui-space-1); width: 100%; padding: var(--ui-space-3);
+      border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); background: var(--ui-surface); box-shadow: var(--ui-shadow-xs);
+      color: var(--ui-ink); text-align: left; cursor: pointer;
+    }
+    .ticket:hover { border-color: var(--ui-border-strong); }
+    .ticket[aria-current="true"] { border-color: var(--brand-accent); box-shadow: 0 0 0 1px var(--brand-accent); }
+    .ticket__id { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-ink-muted); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; }
+    .ticket__prio { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; color: var(--ui-ink-secondary); }
+    .ticket__prio .lucide { width: 14px; height: 14px; }
+    .ticket__title { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); line-height: 1.5; }
+    .ticket__meta { display: flex; align-items: center; gap: var(--ui-space-2); flex-wrap: wrap; color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); }
+    .ticket__meta time { font-variant-numeric: tabular-nums; }
+    .ticket__who { display: inline-flex; align-items: center; gap: 6px; }
+    .avatar--sm { width: 20px; height: 20px; font-size: var(--ui-text-xs); }
+    .due-over { color: var(--ui-danger-ink); font-weight: var(--ui-weight-medium); }
+    /* ドロワー */
+    .scrim { position: fixed; inset: 0; z-index: 50; background: color-mix(in srgb, var(--ui-ink) 24%, transparent); }
+    .drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; z-index: 60; width: 440px; max-width: 100vw;
+      display: flex; flex-direction: column; background: var(--ui-surface); box-shadow: var(--ui-shadow-lg);
+    }
+    .drawer__head { display: flex; align-items: center; gap: var(--ui-space-2); height: 56px; padding: 0 var(--ui-space-3) 0 var(--ui-space-6); border-bottom: 1px solid var(--ui-border); }
+    .drawer__id { margin-right: auto; color: var(--ui-ink-muted); font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums; }
+    .drawer__body { flex: 1; overflow-y: auto; padding: var(--ui-space-4) var(--ui-space-6) var(--ui-space-6); }
+    .drawer__title { font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); line-height: 1.5; color: var(--brand-heading); }
+    .drawer__badges { display: flex; gap: var(--ui-space-2); margin-top: var(--ui-space-2); }
+    .drawer__section { margin-top: var(--ui-space-4); padding-top: var(--ui-space-4); border-top: 1px solid var(--ui-border); }
+    .props { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; row-gap: var(--ui-space-2); column-gap: var(--ui-space-4); font-size: var(--ui-text-sm); }
+    .props dt { color: var(--ui-ink-secondary); }
+    .props .select { width: 100%; }
+    .section-label { margin-bottom: var(--ui-space-2); color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    .desc { max-width: 42em; font-size: var(--ui-text-md); line-height: 1.8; }
+    .history { list-style: none; padding: 0; display: grid; gap: var(--ui-space-2); font-size: var(--ui-text-sm); }
+    .history time { display: block; color: var(--ui-ink-muted); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; }
+    .drawer__foot { display: flex; justify-content: flex-end; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-6); border-top: 1px solid var(--ui-border); }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="メインナビゲーション">
+      <div class="sidebar__brand">
+        <span class="brand-mark"><i data-lucide="life-buoy"></i></span>
+        サポート窓口
+      </div>
+      <button class="workspace-switch" type="button" aria-label="事業所を切り替える">
+        <span>株式会社青葉ロジスティクス</span>
+        <i data-lucide="chevrons-up-down"></i>
+      </button>
+      <nav>
+        <ul class="nav">
+          <li><a href="#"><i data-lucide="house"></i>ホーム</a></li>
+        </ul>
+        <div class="nav-label">対応</div>
+        <ul class="nav">
+          <li><a href="#" aria-current="page"><i data-lucide="square-kanban"></i>案件ボード<span class="nav__count">9</span></a></li>
+          <li><a href="#"><i data-lucide="inbox"></i>受信箱<span class="nav__count">4</span></a></li>
+          <li><a href="#"><i data-lucide="book-open"></i>回答テンプレート</a></li>
+        </ul>
+        <div class="nav-label">管理</div>
+        <ul class="nav">
+          <li><a href="#"><i data-lucide="users-round"></i>担当者</a></li>
+          <li><a href="#"><i data-lucide="settings"></i>設定</a></li>
+        </ul>
+      </nav>
+      <div class="sidebar__footer">
+        <span class="avatar">田</span>
+        <div class="sidebar__user">田中 美咲<small>カスタマーサポート課</small></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="page-header">
+        <h1 class="page-title">対応案件</h1>
+        <div class="page-header__actions">
+          <button class="btn btn--primary" type="button"><i data-lucide="plus"></i>案件を登録</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="toolbar">
+          <label class="search">
+            <i data-lucide="search"></i>
+            <span class="sr-only">検索</span>
+            <input class="input" type="search" id="q" placeholder="案件番号・件名・取引先で検索" />
+          </label>
+          <label class="sr-only" for="f-owner">担当者</label>
+          <select class="select" id="f-owner">
+            <option value="">担当者: すべて</option>
+            <option>田中 美咲</option>
+            <option>佐藤 健一</option>
+            <option>木村 翔</option>
+            <option value="none">未割り当て</option>
+          </select>
+          <label class="sr-only" for="f-prio">優先度</label>
+          <select class="select" id="f-prio">
+            <option value="">優先度: すべて</option>
+            <option value="高">高</option>
+            <option value="中">中</option>
+            <option value="低">低</option>
+          </select>
+          <span class="toolbar__spacer"></span>
+        </div>
+
+        <div class="board" id="board"></div>
+      </div>
+    </main>
+  </div>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title" hidden>
+    <div class="drawer__head">
+      <span class="drawer__id" id="d-id"></span>
+      <button class="btn btn--ghost btn--icon" type="button" aria-label="リンクをコピー" title="リンクをコピー"><i data-lucide="link"></i></button>
+      <button class="btn btn--ghost btn--icon" type="button" id="d-close" aria-label="閉じる" title="閉じる"><i data-lucide="x"></i></button>
+    </div>
+    <div class="drawer__body">
+      <h2 class="drawer__title" id="d-title"></h2>
+      <div class="drawer__badges" id="d-badges"></div>
+      <div class="drawer__section">
+        <dl class="props">
+          <dt><label for="d-status">状態</label></dt>
+          <dd><select class="select" id="d-status"></select></dd>
+          <dt><label for="d-owner">担当者</label></dt>
+          <dd><select class="select" id="d-owner"><option value="">未割り当て</option><option>田中 美咲</option><option>佐藤 健一</option><option>木村 翔</option></select></dd>
+          <dt>取引先</dt><dd id="d-client"></dd>
+          <dt>優先度</dt><dd id="d-prio"></dd>
+          <dt>回答期限</dt><dd id="d-due" class="tnum"></dd>
+          <dt>受付日時</dt><dd id="d-created" class="tnum"></dd>
+        </dl>
+      </div>
+      <div class="drawer__section">
+        <div class="section-label">問い合わせ内容</div>
+        <p class="desc" id="d-desc"></p>
+      </div>
+      <div class="drawer__section">
+        <div class="section-label">対応の記録</div>
+        <ul class="history" id="d-history"></ul>
+      </div>
+    </div>
+    <div class="drawer__foot">
+      <button class="btn" type="button" id="d-cancel">閉じる</button>
+      <button class="btn btn--primary" type="button" id="d-save">変更を保存</button>
+    </div>
+  </aside>
+
+  <details id="demo-controls" data-demo-controls>
+    <summary><i data-lucide="sliders-horizontal"></i>モック操作</summary>
+    <div class="demo-controls__body">
+      <button type="button" data-demo="normal" aria-pressed="true">案件あり</button>
+      <button type="button" data-demo="empty" aria-pressed="false">検索結果 0 件</button>
+      <button type="button" data-demo="open" aria-pressed="false">期限超過の案件を開く</button>
+    </div>
+  </details>
+
+  <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.min.js" integrity="sha384-fwFZu/W4jQGjDm7nioPLVWVdT/j9eDRcHN7Otg9U/hRD60LEhWduz/qvBAT1A/Q2" crossorigin="anonymous"></script>
+  <script>
+    // Lucide の <i data-lucide> を SVG に置き換える。画面を書き換えたあとも呼び直す。
+    function renderIcons() { if (window.lucide) window.lucide.createIcons({ attrs: { 'stroke-width': 1.75 } }); }
+  </script>
+  <script>
+    const LANES = [
+      { key: 'new', label: '受付・未着手' },
+      { key: 'doing', label: '調査中' },
+      { key: 'wait', label: '確認待ち' },
+      { key: 'done', label: '完了' },
+    ];
+    const TODAY = '2026/12/08';
+    // flag: overdue = 回答期限超過、blocked = 先方回答待ちで止まっている
+    const TICKETS = [
+      { id: 'SR-1088', lane: 'new', title: '出荷指示書の印刷で 2 ページ目の品名が欠ける', client: '北辰電機株式会社', owner: '', prio: '高', due: '2026/12/07', created: '2026/12/05 17:22', flag: 'overdue' },
+      { id: 'SR-1091', lane: 'new', title: '利用者ライセンスを 10 名分追加したい', client: 'ミナト商事株式会社', owner: '佐藤 健一', prio: '低', due: '2026/12/12', created: '2026/12/07 09:41' },
+      { id: 'SR-1092', lane: 'new', title: '月次請求データの CSV に税区分の列を足せるか', client: '丸栄', owner: '', prio: '中', due: '2026/12/14', created: '2026/12/08 08:15' },
+      { id: 'SR-1071', lane: 'doing', title: '倉庫 B の入荷検品データが在庫数に反映されない', client: '株式会社青葉ロジスティクス 東日本物流センター', owner: '木村 翔', prio: '高', due: '2026/12/09', created: '2026/12/03 14:02' },
+      { id: 'SR-1077', lane: 'doing', title: 'ハンディ端末 3 台でログインが繰り返し切れる', client: '東邦精機工業株式会社', owner: '田中 美咲', prio: '高', due: '2026/12/06', created: '2026/12/04 10:30', flag: 'overdue' },
+      { id: 'SR-1080', lane: 'doing', title: '配車計画の自動割り当てで冷凍車が選ばれない', client: '有限会社まるやま青果', owner: '木村 翔', prio: '中', due: '2026/12/11', created: '2026/12/04 16:48' },
+      { id: 'SR-1084', lane: 'doing', title: '請求書の宛名を部署名まで出したい', client: '株式会社カナメ建設', owner: '田中 美咲', prio: '低', due: '2026/12/15', created: '2026/12/05 11:05' },
+      { id: 'SR-1065', lane: 'wait', title: '西日本物流センターの棚番号の付け替え手順', client: '株式会社青葉ロジスティクス', owner: '佐藤 健一', prio: '中', due: '2026/12/10', created: '2026/12/01 13:20', flag: 'blocked' },
+      { id: 'SR-1069', lane: 'wait', title: '11月分の利用料と請求額が合わない', client: 'ミナト商事株式会社', owner: '田中 美咲', prio: '高', due: '2026/12/09', created: '2026/12/02 15:55' },
+      { id: 'SR-1052', lane: 'done', title: 'パスワード再設定のメールが届かない', client: '北辰電機株式会社 横浜事業所', owner: '佐藤 健一', prio: '中', due: '2026/12/02', created: '2026/11/28 09:12' },
+      { id: 'SR-1058', lane: 'done', title: '操作研修の日程を 1 月に変えたい', client: '丸栄', owner: '田中 美咲', prio: '低', due: '2026/12/05', created: '2026/11/30 10:40' },
+      { id: 'SR-1061', lane: 'done', title: '帳票連携の納品書にロゴを入れる設定', client: '株式会社カナメ建設', owner: '木村 翔', prio: '低', due: '2026/12/06', created: '2026/12/01 08:58' },
+    ];
+    const DETAIL = {
+      desc: '先週から、倉庫 B でハンディ端末から入荷検品を登録しても、在庫一覧の数が増えないとの連絡。倉庫 A では起きていない。端末の画面では「登録しました」と出ている。',
+      history: [['2026/12/08 09:14', '木村 翔 が先方へ端末の画面写真を依頼']],
+    };
+    const state = { q: '', owner: '', prio: '', openId: null, demoEmpty: false };
+
+    const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const prioIcon = { 高: 'signal-high', 中: 'signal-medium', 低: 'signal-low' };
+    function flagBadge(t) {
+      if (t.lane === 'done') return '';
+      if (t.flag === 'overdue') return '<span class="badge badge--danger"><i data-lucide="clock-alert"></i>期限超過</span>';
+      if (t.flag === 'blocked') return '<span class="badge badge--warn"><i data-lucide="pause"></i>先方回答待ち</span>';
+      return '';
+    }
+    function matches(t) {
+      if (state.demoEmpty) return false;
+      if (state.owner === 'none' ? t.owner : state.owner && t.owner !== state.owner) return false;
+      if (state.prio && t.prio !== state.prio) return false;
+      const q = state.q.trim();
+      return !q || (t.id + t.title + t.client).includes(q);
+    }
+    function ticketHtml(t) {
+      const due = t.flag === 'overdue' && t.lane !== 'done' ? '<time class="due-over">期限 ' + t.due.slice(5) + '</time>' : '<time>期限 ' + t.due.slice(5) + '</time>';
+      const who = t.owner ? '<span class="ticket__who"><span class="avatar avatar--sm">' + t.owner[0] + '</span>' + t.owner + '</span>' : '<span class="muted">未割り当て</span>';
+      return '<li><button class="ticket" type="button" data-id="' + t.id + '"' + (state.openId === t.id ? ' aria-current="true"' : '') + '>' +
+        '<span class="ticket__id">' + t.id + '<span class="ticket__prio" title="優先度 ' + t.prio + '"><i data-lucide="' + prioIcon[t.prio] + '"></i>' + t.prio + '</span></span>' +
+        '<span class="ticket__title">' + esc(t.title) + '</span>' +
+        '<span class="ticket__meta">' + who + due + flagBadge(t) + '</span></button></li>';
+    }
+    function renderBoard() {
+      const board = document.getElementById('board');
+      board.innerHTML = LANES.map((lane) => {
+        const items = TICKETS.filter((t) => t.lane === lane.key && matches(t));
+        return '<section class="lane" aria-labelledby="lane-' + lane.key + '">' +
+          '<div class="lane__head"><h2 id="lane-' + lane.key + '">' + lane.label + '</h2><span class="lane__count">' + items.length + '</span>' +
+          '<button class="btn btn--ghost btn--icon lane__add" type="button" aria-label="' + lane.label + 'に案件を追加" title="' + lane.label + 'に案件を追加"><i data-lucide="plus"></i></button></div>' +
+          '<ul class="lane__list">' + (items.length ? items.map(ticketHtml).join('') : '<li class="lane__empty">該当する案件はありません</li>') + '</ul></section>';
+      }).join('');
+      renderIcons();
+    }
+
+    const drawer = document.getElementById('drawer');
+    const scrim = document.getElementById('scrim');
+    function openDrawer(id) {
+      const t = TICKETS.find((x) => x.id === id);
+      state.openId = id;
+      document.getElementById('d-id').textContent = t.id;
+      document.getElementById('d-title').textContent = t.title;
+      document.getElementById('d-badges').innerHTML = flagBadge(t);
+      document.getElementById('d-status').innerHTML = LANES.map((l) => '<option value="' + l.key + '"' + (l.key === t.lane ? ' selected' : '') + '>' + l.label + '</option>').join('');
+      document.getElementById('d-owner').value = t.owner;
+      document.getElementById('d-client').textContent = t.client;
+      document.getElementById('d-prio').textContent = t.prio;
+      document.getElementById('d-due').innerHTML = t.flag === 'overdue' && t.lane !== 'done' ? '<span class="due-over">' + t.due + '（' + TODAY + ' 時点で超過）</span>' : t.due;
+      document.getElementById('d-created').textContent = t.created;
+      document.getElementById('d-desc').textContent = t.id === 'SR-1071' ? DETAIL.desc : '「' + t.title + '」について ' + t.client + ' から問い合わせ。電話で受付後、内容をこちらに記録。';
+      document.getElementById('d-history').innerHTML = [[t.created, '受付（電話）']].concat(t.owner ? [[t.created.slice(0, 10) + ' 17:30', t.owner + ' が担当になりました']] : []).map(([d, s]) => '<li><time>' + d + '</time>' + s + '</li>').join('');
+      drawer.hidden = false; scrim.hidden = false;
+      renderBoard();
+      document.getElementById('d-close').focus();
+    }
+    function closeDrawer() {
+      const id = state.openId;
+      state.openId = null; drawer.hidden = true; scrim.hidden = true;
+      renderBoard();
+      const card = document.querySelector('.ticket[data-id="' + id + '"]');
+      if (card) card.focus();
+    }
+    document.getElementById('board').addEventListener('click', (e) => {
+      const card = e.target.closest('.ticket');
+      if (card) openDrawer(card.dataset.id);
+    });
+    document.getElementById('d-save').addEventListener('click', () => {
+      const t = TICKETS.find((x) => x.id === state.openId);
+      t.lane = document.getElementById('d-status').value;
+      t.owner = document.getElementById('d-owner').value;
+      closeDrawer();
+    });
+    ['d-close', 'd-cancel'].forEach((id) => document.getElementById(id).addEventListener('click', closeDrawer));
+    scrim.addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !drawer.hidden) closeDrawer(); });
+    document.getElementById('q').addEventListener('input', (e) => { state.q = e.target.value; renderBoard(); });
+    document.getElementById('f-owner').addEventListener('change', (e) => { state.owner = e.target.value; renderBoard(); });
+    document.getElementById('f-prio').addEventListener('change', (e) => { state.prio = e.target.value; renderBoard(); });
+
+    // モック操作: 0 件の状態と、期限超過の案件を開いた状態を切り替える。
+    (function () {
+      const buttons = document.querySelectorAll('#demo-controls [data-demo]');
+      buttons.forEach((btn) => btn.addEventListener('click', () => {
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        state.demoEmpty = btn.dataset.demo === 'empty';
+        if (btn.dataset.demo === 'open') openDrawer('SR-1077');
+        else { if (!drawer.hidden) closeDrawer(); renderBoard(); }
+      }));
+    })();
+
+    renderBoard();
+  </script>
+</body>
+</html>

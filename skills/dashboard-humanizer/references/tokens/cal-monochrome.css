@@ -1,0 +1,80 @@
+/*
+ * cal-monochrome — 予約・スケジュール・SaaS 設定画面の無彩色系
+ * 採寸元: Cal.com と Vercel Geist の公開 UI に共通する無彩色の組み立て
+ *   （getdesign.md の cal / vercel DESIGN.md を参照。主ボタンは黒、面は白と亜鉛色の灰）
+ *   zinc 50 #fafafa / 100 #f4f4f5 / 200 #e4e4e7 / 700 #3f3f46 / 800 #27272a / 950 #09090b
+ * 翻訳: accent も黒系にし、色は状態色だけに残す。muted は #F4F4F5 上で 5.7:1 の #5F5F67 にした。
+ * 骨格 HTML の TOKENS:BEGIN〜TOKENS:END 区間を、この :root ブロックで丸ごと置き換えて使う。
+ */
+:root {
+  /* === 3ノブ === */
+  --brand-accent: #111827;
+  --brand-accent-hover: #27272A;
+  --brand-accent-subtle: #F3F4F6;
+  --brand-heading: #09090B;
+  --radius-base: 6px;
+  --density-row-h: 38px;
+
+  /* === 背景と境界線 === */
+  --ui-bg: #FAFAFA;
+  --ui-bg-subtle: #F4F4F5;
+  --ui-surface: #FFFFFF;
+  --ui-border: #E4E4E7;
+  --ui-border-strong: #8E8E96;        /* 入力枠。白上 3.3:1 */
+
+  /* === 文字階層 === */
+  --ui-ink: #09090B;
+  --ui-ink-secondary: #3F3F46;
+  --ui-ink-muted: #5F5F67;
+  --ui-on-accent: #FFFFFF;
+
+  /* === サイドバー（亜鉛色の灰、選択中は白で浮かせる） === */
+  --ui-sidebar-bg: #F4F4F5;
+  --ui-sidebar-ink: #27272A;
+  --ui-sidebar-muted: #5F5F67;
+  --ui-sidebar-border: #E4E4E7;
+  --ui-sidebar-active-bg: #FFFFFF;
+  --ui-sidebar-active-ink: #09090B;
+
+  /* === 状態色 === */
+  --ui-danger-ink: #B91C1C;
+  --ui-danger-bg: #FEF2F2;
+  --ui-danger-border: #FECACA;
+  --ui-warn-ink: #92400E;
+  --ui-warn-bg: #FFFBEB;
+  --ui-warn-border: #FDE68A;
+  --ui-ok-ink: #166534;
+  --ui-ok-bg: #F0FDF4;
+  --ui-ok-border: #BBF7D0;
+  --ui-info-ink: #1E40AF;
+  --ui-info-bg: #EFF6FF;
+  --ui-info-border: #BFDBFE;
+
+  /* === 角丸とシャドウ（無彩色の薄い影） === */
+  --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+  --ui-radius-md: var(--radius-base);
+  --ui-radius-lg: calc(var(--radius-base) + 4px);
+  --ui-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --ui-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --ui-shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.06);
+
+  /* === 組版（Cal Sans は配布条件があるため Plus Jakarta Sans で代える） === */
+  --ui-font-sans: "Plus Jakarta Sans", "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+  --ui-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --ui-text-xs: 0.75rem;
+  --ui-text-sm: 0.8125rem;
+  --ui-text-md: 0.875rem;
+  --ui-text-lg: 1rem;
+  --ui-text-xl: 1.25rem;
+  --ui-weight-normal: 400;
+  --ui-weight-medium: 500;
+  --ui-weight-semibold: 600;
+
+  /* === 余白 === */
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+}

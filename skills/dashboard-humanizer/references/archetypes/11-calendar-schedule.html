@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>設備・担当者スケジュール | 施設予約</title>
+  <!--
+    Archetype 11: calendar-schedule
+    設備や担当者を行、時間を列に取った予定表。日付の移動バー（今日・前後・日表示／週表示・対象の絞り込み）。
+    予定は単色の帯で置き、重複は danger、担当未定は warn の意味色だけで示す。空き枠や予定を押すと右のドロワーで詳細・割り当てを行う。
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* TOKENS:BEGIN — tokens/<系統>.css の :root で丸ごと置き換える区間 */
+    :root {
+      /* === 案件ごとに差し替え可能な3ノブ（既存ブランド指定がある場合もここだけ上書き） === */
+      --brand-accent: #0F62FE;
+      --brand-accent-hover: #0043CE;
+      --brand-accent-subtle: #EDF4FF;
+      --brand-heading: #0F172A;
+      --radius-base: 6px;         /* 高密度ツール: 4px / 標準B2B: 6px / 現場・タッチ: 8px */
+      --density-row-h: 40px;      /* 高密度ツール: 34px / 標準B2B: 42px / 現場・タッチ: 48px */
+    
+      /* === 背景と境界線（無彩色ベース2階層まで。暖色クリーム #F5F3EE 系への逃げ禁止） === */
+      --ui-bg: #F7F8FA;           /* アプリ全体のキャンバス（純白または低彩度クールオフホワイト） */
+      --ui-bg-subtle: #F1F4F8;    /* サイドバー・テーブルヘッダ・補助バー背景 */
+      --ui-surface: #FFFFFF;      /* 主コンテンツ面 */
+      --ui-border: #E2E8F0;       /* 1px 基本罫線 */
+      --ui-border-strong: #CBD5E1;/* ホバー・入力枠強調 */
+    
+      /* === 文字階層（背景に対するコントラスト比 4.5:1 以上必須） === */
+      --ui-ink: #0F172A;          /* 本文・主要データ */
+      --ui-ink-secondary: #475569;/* 補助ラベル・メタ情報（薄すぎるグレー禁止） */
+      --ui-ink-muted: #64748B;    /* タイムスタンプ・プレースホルダ */
+      --ui-on-accent: #FFFFFF;
+    
+      /* === サイドバー専用トークン（ライトサイドバー系統・ダークサイドバー系統の両方に対応） === */
+      --ui-sidebar-bg: #F1F4F8;
+      --ui-sidebar-ink: #1E293B;
+      --ui-sidebar-muted: #64748B;
+      --ui-sidebar-border: #E2E8F0;
+      --ui-sidebar-active-bg: #FFFFFF;
+      --ui-sidebar-active-ink: #0F172A;
+    
+      /* === 意味のある状態色（異常・要対応・完了などの状態表示専用。装飾バッジ乱用禁止） === */
+      --ui-danger-ink: #B91C1C;
+      --ui-danger-bg: #FEF2F2;
+      --ui-danger-border: #FECACA;
+      --ui-warn-ink: #B45309;
+      --ui-warn-bg: #FFFBEB;
+      --ui-warn-border: #FDE68A;
+      --ui-ok-ink: #15803D;
+      --ui-ok-bg: #F0FDF4;
+      --ui-ok-border: #BBF7D0;
+      --ui-info-ink: #1D4ED8;
+      --ui-info-bg: #EFF6FF;
+      --ui-info-border: #BFDBFE;
+    
+      /* === 角丸と微細シャドウ（しょぼさを消す多層シャドウ。色付きグロー影は禁止） === */
+      --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+      --ui-radius-md: var(--radius-base);
+      --ui-radius-lg: calc(var(--radius-base) + 4px);
+      --ui-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      --ui-shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --ui-shadow-lg: 0 20px 40px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+    
+      /* === 日本語 UI 組版スケール（12px 未満禁止、漢字潰れを防ぐため見出し太さ 600 上限） === */
+      --ui-font-sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --ui-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --ui-text-xs: 0.75rem;      /* 12px（下限） */
+      --ui-text-sm: 0.8125rem;    /* 13px（テーブル・ナビ・ボタン標準） */
+      --ui-text-md: 0.875rem;     /* 14px（本文・フォーム） */
+      --ui-text-lg: 1rem;         /* 16px（セクション見出し・ドロワー見出し） */
+      --ui-text-xl: 1.25rem;      /* 20px（画面タイトル） */
+      --ui-weight-normal: 400;
+      --ui-weight-medium: 500;
+      --ui-weight-semibold: 600;
+    
+      /* === 余白のリズム（団子にならない強弱スケール） === */
+      --ui-space-1: 4px;
+      --ui-space-2: 8px;
+      --ui-space-3: 12px;
+      --ui-space-4: 16px;
+      --ui-space-6: 24px;
+      --ui-space-8: 32px;
+    }
+    /* TOKENS:END */
+
+    /* === Base（トークン変数だけを参照する。色・寸法の直書きをしない） === */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: var(--ui-bg);
+      color: var(--ui-ink);
+      font-family: var(--ui-font-sans);
+      font-size: var(--ui-text-md);
+      font-weight: var(--ui-weight-normal);
+      line-height: 1.6;
+      line-break: strict;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    a { color: var(--brand-accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+    [tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
+    .lucide { width: 16px; height: 16px; stroke-width: 1.75; flex-shrink: 0; }
+    .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); }
+    .muted { color: var(--ui-ink-muted); }
+    .secondary { color: var(--ui-ink-secondary); }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* === Buttons / inputs === */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink);
+      font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium);
+      box-shadow: var(--ui-shadow-xs); cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover { background: var(--ui-bg-subtle); text-decoration: none; }
+    .btn--primary { background: var(--brand-accent); border-color: var(--brand-accent); color: var(--ui-on-accent); }
+    .btn--primary:hover { background: var(--brand-accent-hover); border-color: var(--brand-accent-hover); }
+    .btn--ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--ui-ink-secondary); }
+    .btn--ghost:hover { background: var(--ui-bg-subtle); color: var(--ui-ink); }
+    .btn--icon { width: 32px; padding: 0; }
+    .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+    .input, .select {
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink); font-size: var(--ui-text-sm);
+    }
+    .input::placeholder { color: var(--ui-ink-muted); }
+    .input:focus, .select:focus { outline: none; border-color: var(--brand-accent); box-shadow: 0 0 0 3px var(--brand-accent-subtle); }
+    .search { position: relative; display: inline-flex; align-items: center; }
+    .search .lucide { position: absolute; left: 10px; color: var(--ui-ink-muted); pointer-events: none; }
+    .search .input { padding-left: 32px; width: 260px; }
+
+    /* === 状態表示（背景付きピルは要対応の状態だけ。通常状態は点＋文字） === */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px;
+      border: 1px solid transparent; border-radius: 999px;
+      font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); line-height: 1; white-space: nowrap;
+    }
+    .badge .lucide { width: 12px; height: 12px; }
+    .badge--danger { color: var(--ui-danger-ink); background: var(--ui-danger-bg); border-color: var(--ui-danger-border); }
+    .badge--warn { color: var(--ui-warn-ink); background: var(--ui-warn-bg); border-color: var(--ui-warn-border); }
+    .badge--info { color: var(--ui-info-ink); background: var(--ui-info-bg); border-color: var(--ui-info-border); }
+    .status { display: inline-flex; align-items: center; gap: 6px; color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); white-space: nowrap; }
+    .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-border-strong); }
+    .status--ok::before { background: var(--ui-ok-ink); }
+    .status--warn::before { background: var(--ui-warn-ink); }
+    .status--info::before { background: var(--ui-info-ink); }
+
+    /* === App shell / sidebar === */
+    .app-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+      padding: var(--ui-space-3) var(--ui-space-2);
+      background: var(--ui-sidebar-bg); color: var(--ui-sidebar-ink);
+      border-right: 1px solid var(--ui-sidebar-border);
+    }
+    .sidebar__brand { display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-1) var(--ui-space-2); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
+    .brand-mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--ui-radius-sm); background: var(--brand-accent); color: var(--ui-on-accent); }
+    .brand-mark .lucide { width: 14px; height: 14px; }
+    .workspace-switch {
+      display: flex; align-items: center; gap: var(--ui-space-2); width: 100%; margin: var(--ui-space-2) 0 var(--ui-space-1);
+      padding: 6px var(--ui-space-2); border: 0; border-radius: var(--ui-radius-md); background: transparent;
+      color: var(--ui-sidebar-ink); font-size: var(--ui-text-sm); text-align: left; cursor: pointer;
+    }
+    .workspace-switch:hover { background: color-mix(in srgb, var(--ui-sidebar-ink) 7%, transparent); }
+    .workspace-switch span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .workspace-switch .lucide { color: var(--ui-sidebar-muted); }
+    .nav-label { padding: var(--ui-space-4) var(--ui-space-2) var(--ui-space-1); color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    .nav { display: grid; gap: 2px; list-style: none; padding: 0; }
+    .nav a {
+      display: flex; align-items: center; gap: var(--ui-space-2); height: 32px; padding: 0 var(--ui-space-2);
+      border-radius: var(--ui-radius-md); color: var(--ui-sidebar-ink); font-size: var(--ui-text-sm);
+    }
+    .nav a:hover { background: color-mix(in srgb, var(--ui-sidebar-ink) 7%, transparent); text-decoration: none; }
+    .nav a .lucide { color: var(--ui-sidebar-muted); }
+    .nav a[aria-current="page"] { background: var(--ui-sidebar-active-bg); color: var(--ui-sidebar-active-ink); font-weight: var(--ui-weight-medium); box-shadow: var(--ui-shadow-xs); }
+    .nav a[aria-current="page"] .lucide { color: var(--ui-sidebar-active-ink); }
+    .nav__count { margin-left: auto; color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; }
+    .sidebar__footer { margin-top: auto; display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-2) var(--ui-space-1); border-top: 1px solid var(--ui-sidebar-border); }
+    .avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-accent-subtle); color: var(--brand-accent); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-semibold); flex-shrink: 0; }
+    .sidebar__user { min-width: 0; line-height: 1.4; font-size: var(--ui-text-sm); }
+    .sidebar__user small { display: block; color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); }
+
+    /* === Page header（タイトル＋主ボタン1個の1行。見出し直下の説明文は置かない） === */
+    .main { min-width: 0; display: flex; flex-direction: column; }
+    .page-header { display: flex; align-items: center; gap: var(--ui-space-3); min-height: 64px; padding: var(--ui-space-4) var(--ui-space-8) var(--ui-space-2); }
+    .page-title { font-size: var(--ui-text-xl); font-weight: var(--ui-weight-semibold); line-height: 1.4; color: var(--brand-heading); }
+    .page-header__actions { display: flex; align-items: center; gap: var(--ui-space-2); margin-left: auto; }
+    .breadcrumb { display: flex; align-items: center; gap: 6px; color: var(--ui-ink-muted); font-size: var(--ui-text-sm); }
+    .breadcrumb .lucide { width: 14px; height: 14px; }
+
+    /* === モック操作パネル（製品画面の DOM とは分離し、右下に1箇所だけ置く） === */
+    #demo-controls {
+      position: fixed; right: 16px; bottom: 16px; z-index: 1000; width: 240px;
+      background: var(--ui-surface); color: var(--ui-ink-secondary);
+      border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-lg);
+      font-size: var(--ui-text-xs);
+    }
+    #demo-controls summary { display: flex; align-items: center; gap: 6px; padding: 8px 12px; cursor: pointer; list-style: none; font-weight: var(--ui-weight-medium); }
+    #demo-controls summary::-webkit-details-marker { display: none; }
+    #demo-controls .demo-controls__body { display: grid; gap: 6px; padding: 8px 12px 12px; border-top: 1px solid var(--ui-border); }
+    #demo-controls button { height: 28px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-bg-subtle); font-size: var(--ui-text-xs); cursor: pointer; text-align: left; padding: 0 8px; }
+    #demo-controls button[aria-pressed="true"] { border-color: var(--brand-accent); color: var(--brand-accent); background: var(--brand-accent-subtle); }
+
+    /* === 共通: 本文の余白、ツールバー、タブ、表 === */
+    .content { padding: 0 var(--ui-space-8) var(--ui-space-8); }
+    .toolbar { display: flex; align-items: center; gap: var(--ui-space-2); flex-wrap: wrap; padding: var(--ui-space-2) 0 var(--ui-space-3); }
+    .tabs { display: flex; gap: 2px; }
+    .tab {
+      display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 var(--ui-space-3);
+      border: 0; border-radius: var(--ui-radius-md); background: transparent;
+      color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); cursor: pointer;
+    }
+    .tab:hover { background: var(--ui-bg-subtle); color: var(--ui-ink); }
+    .tab[aria-selected="true"] { background: var(--ui-surface); color: var(--ui-ink); font-weight: var(--ui-weight-medium); box-shadow: var(--ui-shadow-xs), 0 0 0 1px var(--ui-border); }
+    .tab__count { color: var(--ui-ink-muted); font-variant-numeric: tabular-nums; }
+    .tab--alert .tab__count { color: var(--ui-danger-ink); font-weight: var(--ui-weight-medium); }
+    .table-wrap { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-xs); overflow: hidden; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); }
+    th, td { height: var(--density-row-h); padding: 0 var(--ui-space-3); border-bottom: 1px solid var(--ui-border); text-align: left; white-space: nowrap; }
+    th { background: var(--ui-bg-subtle); color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    th.num, td.num { text-align: right; }
+    tbody tr:hover { background: color-mix(in srgb, var(--ui-bg-subtle) 60%, transparent); }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr.is-alert { background: color-mix(in srgb, var(--ui-danger-bg) 55%, transparent); }
+    .cell-primary { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+    .empty-row td { height: 160px; text-align: center; color: var(--ui-ink-muted); white-space: normal; }
+
+    #demo-controls { bottom: 72px; }
+    /* === 11 固有: スケジュール表 === */
+    .datebar { display: flex; align-items: center; gap: var(--ui-space-2); flex-wrap: wrap; padding: var(--ui-space-2) 0 var(--ui-space-3); }
+    .datebar__label { min-width: 13em; margin: 0 var(--ui-space-2); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); color: var(--brand-heading); font-variant-numeric: tabular-nums; }
+    .datebar__spacer { flex: 1; }
+    .segmented { display: inline-flex; padding: 2px; border-radius: var(--ui-radius-md); background: var(--ui-bg-subtle); }
+    .segmented button { height: 28px; padding: 0 var(--ui-space-3); border: 0; border-radius: var(--ui-radius-sm); background: transparent; color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); cursor: pointer; }
+    .segmented button[aria-pressed="true"] { background: var(--ui-surface); color: var(--ui-ink); font-weight: var(--ui-weight-medium); box-shadow: var(--ui-shadow-xs); }
+    .alert-line { display: flex; align-items: center; gap: var(--ui-space-2); margin-bottom: var(--ui-space-3); font-size: var(--ui-text-sm); color: var(--ui-ink-secondary); }
+    .alert-line .btn { height: 28px; }
+    /* 表: 1 列目が対象、残りが時間（または曜日） */
+    .sched { display: grid; grid-template-columns: 200px minmax(0, 1fr); font-size: var(--ui-text-sm); }
+    .sched__corner, .sched__res { display: flex; flex-direction: column; justify-content: center; padding: 0 var(--ui-space-3); border-right: 1px solid var(--ui-border); border-bottom: 1px solid var(--ui-border); }
+    .sched__corner { height: 36px; background: var(--ui-bg-subtle); color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); }
+    .sched__axis { display: grid; height: 36px; background: var(--ui-bg-subtle); border-bottom: 1px solid var(--ui-border); }
+    .sched__axis span { display: flex; align-items: center; padding-left: var(--ui-space-2); border-left: 1px solid var(--ui-border); color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; }
+    .sched__axis span:first-child { border-left: 0; }
+    .sched__axis span.is-today { color: var(--brand-accent); font-weight: var(--ui-weight-semibold); }
+    .sched__res { height: 56px; }
+    .sched__res b { font-weight: var(--ui-weight-medium); color: var(--ui-ink); }
+    .sched__res small { color: var(--ui-ink-muted); font-size: var(--ui-text-xs); }
+    .track { position: relative; display: grid; height: 56px; border-bottom: 1px solid var(--ui-border); }
+    .slot { border: 0; border-left: 1px solid var(--ui-border); background: transparent; cursor: pointer; }
+    .slot:first-child { border-left: 0; }
+    .slot:hover { background: color-mix(in srgb, var(--brand-accent-subtle) 70%, transparent); }
+    .slot.is-week { display: flex; flex-direction: column; gap: 2px; padding: 4px; overflow: hidden; cursor: pointer; text-align: left; }
+    /* 予定の帯: 単色。重複・担当未定だけ意味色を使う */
+    .event {
+      position: absolute; top: 6px; bottom: 6px; display: flex; flex-direction: column; justify-content: center; min-width: 0;
+      padding: 0 var(--ui-space-2); border: 1px solid color-mix(in srgb, var(--brand-accent) 28%, transparent); border-radius: var(--ui-radius-sm);
+      background: var(--brand-accent-subtle); color: var(--ui-ink); font-size: var(--ui-text-xs); line-height: 1.4; text-align: left; overflow: hidden; cursor: pointer;
+    }
+    .event b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--ui-weight-medium); font-size: var(--ui-text-xs); }
+    .event span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-ink-secondary); font-variant-numeric: tabular-nums; }
+    .event--conflict { background: var(--ui-danger-bg); border-color: var(--ui-danger-border); }
+    .event--conflict b { color: var(--ui-danger-ink); }
+    .event--unassigned { background: var(--ui-warn-bg); border: 1px dashed var(--ui-warn-ink); }
+    .event--unassigned b { color: var(--ui-warn-ink); }
+    .event.is-selected { outline: 2px solid var(--brand-accent); outline-offset: 1px; }
+    .event--week { position: static; padding: 2px 6px; }
+    .week-more { color: var(--ui-ink-muted); font-size: var(--ui-text-xs); padding-left: 2px; }
+    .empty-note { grid-column: 1 / -1; padding: var(--ui-space-8); color: var(--ui-ink-muted); text-align: center; }
+    /* ドロワー */
+    .scrim { position: fixed; inset: 0; z-index: 50; background: color-mix(in srgb, var(--ui-ink) 24%, transparent); }
+    .drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; z-index: 60; width: 400px; max-width: 100vw;
+      display: flex; flex-direction: column; background: var(--ui-surface); box-shadow: var(--ui-shadow-lg);
+    }
+    .drawer__head { display: flex; align-items: center; gap: var(--ui-space-2); height: 56px; padding: 0 var(--ui-space-3) 0 var(--ui-space-6); border-bottom: 1px solid var(--ui-border); }
+    .drawer__title { margin-right: auto; font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); color: var(--brand-heading); }
+    .drawer__body { flex: 1; overflow-y: auto; display: grid; align-content: start; gap: var(--ui-space-4); padding: var(--ui-space-4) var(--ui-space-6) var(--ui-space-6); }
+    .drawer__foot { display: flex; justify-content: flex-end; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-6); border-top: 1px solid var(--ui-border); }
+    .props { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; row-gap: var(--ui-space-2); column-gap: var(--ui-space-4); font-size: var(--ui-text-sm); }
+    .props dt { color: var(--ui-ink-secondary); }
+    .props .input, .props .select { width: 100%; }
+    .callout { display: grid; gap: var(--ui-space-2); padding-top: var(--ui-space-3); border-top: 1px solid var(--ui-border); font-size: var(--ui-text-sm); }
+    .callout__title { display: flex; align-items: center; gap: 6px; font-weight: var(--ui-weight-medium); }
+    .callout__title.is-danger { color: var(--ui-danger-ink); }
+    .callout__title.is-warn { color: var(--ui-warn-ink); }
+    .callout p { color: var(--ui-ink-secondary); max-width: 42em; }
+    .callout .btn { justify-self: start; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="メインナビゲーション">
+      <div class="sidebar__brand">
+        <span class="brand-mark"><i data-lucide="calendar-range"></i></span>
+        施設予約
+      </div>
+      <button class="workspace-switch" type="button" aria-label="事業所を切り替える">
+        <span>ミナト商事株式会社 本社</span>
+        <i data-lucide="chevrons-up-down"></i>
+      </button>
+      <nav>
+        <ul class="nav">
+          <li><a href="#"><i data-lucide="house"></i>ホーム</a></li>
+        </ul>
+        <div class="nav-label">予約</div>
+        <ul class="nav">
+          <li><a href="#" aria-current="page"><i data-lucide="calendar-days"></i>スケジュール</a></li>
+          <li><a href="#"><i data-lucide="list-checks"></i>承認待ち<span class="nav__count">2</span></a></li>
+        </ul>
+        <div class="nav-label">管理</div>
+        <ul class="nav">
+          <li><a href="#"><i data-lucide="door-open"></i>会議室</a></li>
+          <li><a href="#"><i data-lucide="car"></i>社用車</a></li>
+          <li><a href="#"><i data-lucide="users-round"></i>担当者</a></li>
+          <li><a href="#"><i data-lucide="settings"></i>設定</a></li>
+        </ul>
+      </nav>
+      <div class="sidebar__footer">
+        <span class="avatar">佐</span>
+        <div class="sidebar__user">佐藤 健一<small>総務部</small></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="page-header">
+        <h1 class="page-title">設備・担当者スケジュール</h1>
+        <div class="page-header__actions">
+          <button class="btn btn--primary" type="button" id="new-booking"><i data-lucide="plus"></i>予約を追加</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="datebar">
+          <button class="btn" type="button" id="today">今日</button>
+          <button class="btn btn--ghost btn--icon" type="button" id="prev" aria-label="前へ" title="前へ"><i data-lucide="chevron-left"></i></button>
+          <button class="btn btn--ghost btn--icon" type="button" id="next" aria-label="次へ" title="次へ"><i data-lucide="chevron-right"></i></button>
+          <span class="datebar__label" id="date-label" aria-live="polite"></span>
+          <div class="segmented" role="group" aria-label="表示の単位">
+            <button type="button" data-view="day" aria-pressed="true">日表示</button>
+            <button type="button" data-view="week" aria-pressed="false">週表示</button>
+          </div>
+          <span class="datebar__spacer"></span>
+          <label class="sr-only" for="res-filter">対象</label>
+          <select class="select" id="res-filter">
+            <option value="">対象: すべて</option>
+            <option value="room">会議室</option>
+            <option value="car">社用車</option>
+            <option value="staff">担当者</option>
+          </select>
+        </div>
+
+        <div class="alert-line" id="alert-line"></div>
+
+        <div class="table-wrap">
+          <div class="table-scroll">
+            <div class="sched" id="sched" role="grid" aria-label="予定表"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title" hidden>
+    <div class="drawer__head">
+      <h2 class="drawer__title" id="d-title"></h2>
+      <button class="btn btn--ghost btn--icon" type="button" id="d-close" aria-label="閉じる" title="閉じる"><i data-lucide="x"></i></button>
+    </div>
+    <div class="drawer__body" id="d-body"></div>
+    <div class="drawer__foot" id="d-foot"></div>
+  </aside>
+
+  <details id="demo-controls" data-demo-controls>
+    <summary><i data-lucide="sliders-horizontal"></i>モック操作</summary>
+    <div class="demo-controls__body">
+      <button type="button" data-demo="conflict" aria-pressed="true">重複と担当未定あり</button>
+      <button type="button" data-demo="clear" aria-pressed="false">重複を解消した状態</button>
+    </div>
+  </details>
+
+  <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.min.js" integrity="sha384-fwFZu/W4jQGjDm7nioPLVWVdT/j9eDRcHN7Otg9U/hRD60LEhWduz/qvBAT1A/Q2" crossorigin="anonymous"></script>
+  <script>
+    // Lucide の <i data-lucide> を SVG に置き換える。画面を書き換えたあとも呼び直す。
+    function renderIcons() { if (window.lucide) window.lucide.createIcons({ attrs: { 'stroke-width': 1.75 } }); }
+  </script>
+  <script>
+    const RESOURCES = [
+      { id: 'r1', type: 'room', name: '会議室 A', sub: '12名・モニター' },
+      { id: 'r2', type: 'room', name: '会議室 B', sub: '6名' },
+      { id: 'r3', type: 'room', name: '応接室', sub: '4名・来客用' },
+      { id: 'c1', type: 'car', name: '社用車 1号車', sub: '品川 300 あ 12-34' },
+      { id: 'c2', type: 'car', name: '社用車 2号車', sub: 'ワゴン・8人乗り' },
+      { id: 's1', type: 'staff', name: '佐藤 健一', sub: '総務部' },
+      { id: 's2', type: 'staff', name: '田中 美咲', sub: '営業一部' },
+      { id: 's3', type: 'staff', name: '木村 翔', sub: '技術サポート' },
+    ];
+    const WEEK = ['12/7（月）', '12/8（火）', '12/9（水）', '12/10（木）', '12/11（金）'];
+    const DATE_FULL = ['2026年12月7日（月）', '2026年12月8日（火）', '2026年12月9日（水）', '2026年12月10日（木）', '2026年12月11日（金）'];
+    const START = 9, END = 18; // 9:00〜18:00
+    const TODAY = 1;
+    // day = 週の何日目、start/end は時（小数で分）
+    const EVENTS0 = [
+      { id: 'e1', res: 'r1', day: 1, start: 10, end: 11.5, title: '北辰電機 定例', who: '田中 美咲' },
+      { id: 'e2', res: 'r1', day: 1, start: 13, end: 14.5, title: '新製品の社内説明会', who: '佐藤 健一' },
+      { id: 'e3', res: 'r1', day: 1, start: 14, end: 15, title: '採用面接（二次）', who: '人事部 森' },
+      { id: 'e4', res: 'r2', day: 1, start: 9.5, end: 10.5, title: '営業一部 朝会', who: '田中 美咲' },
+      { id: 'e5', res: 'r2', day: 1, start: 15, end: 17, title: '見積の読み合わせ', who: '木村 翔' },
+      { id: 'e6', res: 'r3', day: 1, start: 11, end: 12, title: 'ミナト商事 来社', who: '佐藤 健一' },
+      { id: 'e7', res: 'c1', day: 1, start: 9, end: 12, title: '青葉ロジ 東日本物流センター訪問', who: '木村 翔' },
+      { id: 'e8', res: 'c2', day: 1, start: 13.5, end: 16, title: '展示会の機材搬入', who: '' },
+      { id: 'e9', res: 's1', day: 1, start: 11, end: 12, title: 'ミナト商事 来社対応', who: '佐藤 健一' },
+      { id: 'e10', res: 's1', day: 1, start: 13, end: 14.5, title: '社内説明会 進行', who: '佐藤 健一' },
+      { id: 'e11', res: 's2', day: 1, start: 10, end: 11.5, title: '北辰電機 定例', who: '田中 美咲' },
+      { id: 'e12', res: 's2', day: 1, start: 16, end: 17.5, title: '丸栄 電話打ち合わせ', who: '田中 美咲' },
+      { id: 'e13', res: 's3', day: 1, start: 9, end: 12, title: '物流センター 端末点検', who: '木村 翔' },
+      { id: 'e14', res: 's3', day: 1, start: 15, end: 17, title: '見積の読み合わせ', who: '木村 翔' },
+      { id: 'e15', res: 'r1', day: 0, start: 10, end: 12, title: '部長会', who: '佐藤 健一' },
+      { id: 'e16', res: 'r2', day: 2, start: 13, end: 14, title: 'カナメ建設 打ち合わせ', who: '田中 美咲' },
+      { id: 'e17', res: 'c1', day: 3, start: 9, end: 17, title: '大阪出張（西日本物流センター）', who: '木村 翔' },
+      { id: 'e18', res: 'r3', day: 4, start: 15, end: 16, title: '北辰電機 来社', who: '田中 美咲' },
+      { id: 'e19', res: 's2', day: 2, start: 13, end: 14, title: 'カナメ建設 打ち合わせ', who: '田中 美咲' },
+      { id: 'e20', res: 's1', day: 0, start: 10, end: 12, title: '部長会', who: '佐藤 健一' },
+    ];
+    let events = JSON.parse(JSON.stringify(EVENTS0));
+    const state = { view: 'day', day: TODAY, weekOffset: 0, filter: '', selected: null };
+
+    const hm = (h) => Math.floor(h) + ':' + (h % 1 ? String(Math.round((h % 1) * 60)).padStart(2, '0') : '00');
+    const resOf = (id) => RESOURCES.find((r) => r.id === id);
+    function conflictIds() {
+      const ids = new Set();
+      events.forEach((a) => events.forEach((b) => {
+        if (a !== b && a.res === b.res && a.day === b.day && a.start < b.end && b.start < a.end) { ids.add(a.id); ids.add(b.id); }
+      }));
+      return ids;
+    }
+    function kind(e, conflicts) { return conflicts.has(e.id) ? 'conflict' : !e.who ? 'unassigned' : ''; }
+
+    function renderLabel() {
+      const label = document.getElementById('date-label');
+      if (state.weekOffset !== 0) { label.textContent = state.weekOffset > 0 ? '2026年12月14日〜' : '2026年11月30日〜'; return; }
+      label.textContent = state.view === 'day' ? DATE_FULL[state.day] : '2026年12月7日〜12月11日';
+    }
+
+    function renderAlert(conflicts) {
+      const dayEvents = events.filter((e) => state.view === 'week' || e.day === state.day);
+      const c = dayEvents.filter((e) => conflicts.has(e.id)).length;
+      const u = dayEvents.filter((e) => !e.who).length;
+      const el = document.getElementById('alert-line');
+      if (state.weekOffset !== 0) { el.innerHTML = ''; return; }
+      el.innerHTML = (c ? '<span class="badge badge--danger"><i data-lucide="circle-alert"></i>重複 ' + c / 2 + '件</span>' : '') +
+        (u ? '<span class="badge badge--warn"><i data-lucide="user-round-x"></i>担当未定 ' + u + '件</span>' : '') +
+        (c || u ? '<button class="btn" type="button" id="show-issue">該当枠を表示</button>' : '<span>重複や担当未定の予定はありません</span>');
+      const first = dayEvents.find((e) => conflicts.has(e.id) || !e.who);
+      const btn = document.getElementById('show-issue');
+      if (btn && first) btn.addEventListener('click', () => openEvent(first.id));
+    }
+
+    function renderGrid() {
+      const conflicts = conflictIds();
+      const sched = document.getElementById('sched');
+      const rows = RESOURCES.filter((r) => !state.filter || r.type === state.filter);
+      const cols = state.view === 'day' ? END - START : 5;
+      const axis = state.view === 'day'
+        ? Array.from({ length: cols }, (_, i) => '<span>' + (START + i) + ':00</span>').join('')
+        : WEEK.map((d, i) => '<span' + (i === TODAY && state.weekOffset === 0 ? ' class="is-today"' : '') + '>' + d + '</span>').join('');
+      let html = '<div class="sched__corner">対象</div><div class="sched__axis" style="grid-template-columns:repeat(' + cols + ',1fr)">' + axis + '</div>';
+      rows.forEach((r) => {
+        html += '<div class="sched__res"><b>' + r.name + '</b><small>' + r.sub + '</small></div>';
+        html += '<div class="track" style="grid-template-columns:repeat(' + cols + ',1fr)">';
+        if (state.view === 'day') {
+          for (let h = START; h < END; h++) html += '<button class="slot" type="button" data-res="' + r.id + '" data-hour="' + h + '" aria-label="' + r.name + ' ' + h + ':00 から予約"></button>';
+          if (state.weekOffset === 0) {
+            events.filter((e) => e.res === r.id && e.day === state.day).forEach((e) => {
+              const k = kind(e, conflicts);
+              const left = ((e.start - START) / cols) * 100, width = ((e.end - e.start) / cols) * 100;
+              const top = k === 'conflict' && events.some((o) => o !== e && conflicts.has(o.id) && o.res === e.res && o.day === e.day && o.start < e.start) ? 'top:30px;' : '';
+              const bottom = k === 'conflict' && !top ? 'bottom:30px;' : '';
+              html += '<button class="event' + (k ? ' event--' + k : '') + (state.selected === e.id ? ' is-selected' : '') + '" type="button" data-ev="' + e.id + '" style="left:calc(' + left + '% + 2px);width:calc(' + width + '% - 4px);' + top + bottom + '">' +
+                '<b>' + (k === 'conflict' ? '重複: ' : k === 'unassigned' ? '担当未定: ' : '') + e.title + '</b>' + (k === 'conflict' ? '' : '<span>' + hm(e.start) + '–' + hm(e.end) + (e.who ? '・' + e.who : '') + '</span>') + '</button>';
+            });
+          }
+        } else {
+          for (let d = 0; d < 5; d++) {
+            const list = state.weekOffset === 0 ? events.filter((e) => e.res === r.id && e.day === d).sort((a, b) => a.start - b.start) : [];
+            html += '<div class="slot is-week" data-res="' + r.id + '" data-day="' + d + '" role="gridcell">' +
+              list.slice(0, 1).map((e) => {
+                const k = kind(e, conflicts);
+                return '<button class="event event--week' + (k ? ' event--' + k : '') + '" type="button" data-ev="' + e.id + '"><b>' + hm(e.start) + ' ' + e.title + '</b></button>';
+              }).join('') + (list.length > 1 ? '<span class="week-more">ほか ' + (list.length - 1) + '件</span>' : '') + '</div>';
+          }
+        }
+        html += '</div>';
+      });
+      if (!rows.length) html += '<div class="empty-note">対象がありません</div>';
+      sched.innerHTML = html;
+      renderLabel();
+      renderAlert(conflicts);
+      renderIcons();
+    }
+
+    // ドロワー: 予定の詳細、または空き枠への割り当て
+    const drawer = document.getElementById('drawer');
+    const scrim = document.getElementById('scrim');
+    const opt = (list, cur) => list.map((v) => '<option' + (v === cur ? ' selected' : '') + '>' + v + '</option>').join('');
+    const STAFF = ['佐藤 健一', '田中 美咲', '木村 翔'];
+    function openEvent(id) {
+      const e = events.find((x) => x.id === id);
+      const conflicts = conflictIds();
+      const k = kind(e, conflicts);
+      state.selected = id;
+      document.getElementById('d-title').textContent = e.title;
+      let callout = '';
+      if (k === 'conflict') {
+        const other = events.find((o) => o !== e && o.res === e.res && o.day === e.day && o.start < e.end && e.start < o.end);
+        const free = RESOURCES.filter((r) => r.type === 'room' && r.id !== e.res && !events.some((o) => o.res === r.id && o.day === e.day && o.start < e.end && e.start < o.end));
+        callout = '<div class="callout"><span class="callout__title is-danger"><i data-lucide="circle-alert"></i>「' + other.title + '」（' + hm(other.start) + '–' + hm(other.end) + '）と時間が重なっています</span>' +
+          (free.length ? '<p>同じ時間に ' + free[0].name + '（' + free[0].sub + '）が空いています。</p><button class="btn" type="button" data-move="' + free[0].id + '"><i data-lucide="arrow-right-left"></i>' + free[0].name + ' に移す</button>' : '<p>同じ時間に空いている会議室はありません。時間を変えてください。</p>') + '</div>';
+      } else if (k === 'unassigned') {
+        callout = '<div class="callout"><span class="callout__title is-warn"><i data-lucide="user-round-x"></i>運転する担当者が決まっていません</span><p>出発の前日 17:00 までに担当者を決めてください。</p></div>';
+      }
+      document.getElementById('d-body').innerHTML =
+        '<dl class="props"><dt>対象</dt><dd>' + resOf(e.res).name + '</dd><dt>日付</dt><dd class="tnum">' + DATE_FULL[e.day] + '</dd>' +
+        '<dt>時間</dt><dd class="tnum">' + hm(e.start) + '–' + hm(e.end) + '</dd>' +
+        '<dt><label for="d-who">担当者</label></dt><dd><select class="select" id="d-who"><option value="">未定</option>' + opt(STAFF, e.who) + '</select></dd></dl>' + callout;
+      document.getElementById('d-foot').innerHTML = '<button class="btn" type="button" data-act="delete"><i data-lucide="trash-2"></i>予約を取り消す</button><span style="flex:1"></span><button class="btn" type="button" data-act="close">閉じる</button><button class="btn btn--primary" type="button" data-act="save-event">保存</button>';
+      show();
+    }
+    function openSlot(resId, day, hour) {
+      state.selected = null;
+      const r = resOf(resId);
+      document.getElementById('d-title').textContent = '予約を追加';
+      const hours = Array.from({ length: END - START }, (_, i) => START + i);
+      document.getElementById('d-body').innerHTML =
+        '<dl class="props"><dt>対象</dt><dd>' + r.name + '</dd><dt>日付</dt><dd class="tnum">' + DATE_FULL[day] + '</dd>' +
+        '<dt><label for="n-start">開始</label></dt><dd><select class="select" id="n-start">' + hours.map((h) => '<option value="' + h + '"' + (h === hour ? ' selected' : '') + '>' + h + ':00</option>').join('') + '</select></dd>' +
+        '<dt><label for="n-end">終了</label></dt><dd><select class="select" id="n-end">' + hours.map((h) => '<option value="' + (h + 1) + '"' + (h === hour ? ' selected' : '') + '>' + (h + 1) + ':00</option>').join('') + '</select></dd>' +
+        '<dt><label for="n-title">件名</label></dt><dd><input class="input" id="n-title" type="text" placeholder="例: 取引先との打ち合わせ" /></dd>' +
+        '<dt><label for="d-who">担当者</label></dt><dd><select class="select" id="d-who"><option value="">未定</option>' + opt(STAFF, '') + '</select></dd></dl>';
+      document.getElementById('d-foot').innerHTML = '<button class="btn" type="button" data-act="close">キャンセル</button><button class="btn btn--primary" type="button" data-act="add" data-res="' + resId + '" data-day="' + day + '">予約する</button>';
+      show();
+      document.getElementById('n-title').focus();
+    }
+    function show() { drawer.hidden = false; scrim.hidden = false; renderGrid(); renderIcons(); }
+    function hide() { drawer.hidden = true; scrim.hidden = true; state.selected = null; renderGrid(); }
+
+    document.getElementById('sched').addEventListener('click', (e) => {
+      const ev = e.target.closest('[data-ev]');
+      if (ev) { openEvent(ev.dataset.ev); return; }
+      const slot = e.target.closest('.slot');
+      if (slot && state.weekOffset === 0) openSlot(slot.dataset.res, slot.dataset.day ? Number(slot.dataset.day) : state.day, slot.dataset.hour ? Number(slot.dataset.hour) : 10);
+    });
+    drawer.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.move) { events.find((x) => x.id === state.selected).res = b.dataset.move; const id = state.selected; renderGrid(); openEvent(id); return; }
+      const act = b.dataset.act;
+      if (act === 'close') hide();
+      if (act === 'delete') { events = events.filter((x) => x.id !== state.selected); hide(); }
+      if (act === 'save-event') { events.find((x) => x.id === state.selected).who = document.getElementById('d-who').value; hide(); }
+      if (act === 'add') {
+        const title = document.getElementById('n-title').value.trim();
+        if (!title) { document.getElementById('n-title').setAttribute('aria-invalid', 'true'); document.getElementById('n-title').focus(); return; }
+        const s = Number(document.getElementById('n-start').value), en = Number(document.getElementById('n-end').value);
+        events.push({ id: 'n' + Date.now(), res: b.dataset.res, day: Number(b.dataset.day), start: s, end: Math.max(en, s + 1), title, who: document.getElementById('d-who').value });
+        hide();
+      }
+    });
+    document.getElementById('d-close').addEventListener('click', hide);
+    scrim.addEventListener('click', hide);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !drawer.hidden) hide(); });
+    document.getElementById('new-booking').addEventListener('click', () => openSlot('r2', state.view === 'day' ? state.day : TODAY, 10));
+
+    // 日付の移動と表示単位
+    document.getElementById('today').addEventListener('click', () => { state.day = TODAY; state.weekOffset = 0; renderGrid(); });
+    function step(dir) {
+      if (state.view === 'day' && state.weekOffset === 0 && state.day + dir >= 0 && state.day + dir <= 4) state.day += dir;
+      else state.weekOffset += dir;
+      renderGrid();
+    }
+    document.getElementById('prev').addEventListener('click', () => step(-1));
+    document.getElementById('next').addEventListener('click', () => step(1));
+    document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      state.view = b.dataset.view; renderGrid();
+    }));
+    document.getElementById('res-filter').addEventListener('change', (e) => { state.filter = e.target.value; renderGrid(); });
+
+    // モック操作: 重複と担当未定がある状態と、解消した状態を切り替える。
+    (function () {
+      const buttons = document.querySelectorAll('#demo-controls [data-demo]');
+      buttons.forEach((btn) => btn.addEventListener('click', () => {
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        events = JSON.parse(JSON.stringify(EVENTS0));
+        if (btn.dataset.demo === 'clear') {
+          events.find((e) => e.id === 'e3').res = 'r3';
+          events.find((e) => e.id === 'e8').who = '木村 翔';
+        }
+        if (!drawer.hidden) hide(); else renderGrid();
+      }));
+    })();
+
+    renderGrid();
+  </script>
+</body>
+</html>

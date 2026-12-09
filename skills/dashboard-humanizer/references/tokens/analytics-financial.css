@@ -1,0 +1,83 @@
+/*
+ * analytics-financial — 数値・レポート・監査・決済管理系
+ * 採寸元: @shopify/polaris-tokens 9.4.2（dist/css/styles.css の :root,.p-theme-light）
+ *   bg #f1f1f1 / surface #fff / surface-secondary #f7f7f7 / border #e3e3e3 / border-tertiary #cccccc
+ *   text #303030 / text-secondary #616161 / emphasis #005bd3, hover #004299 / surface-emphasis #f0f2ff
+ *   nav-bg #ebebeb / nav-bg-surface-selected #fafafa
+ *   radius 150=6px, 200=8px, 300=12px / shadow-100, 200, 400 / body-md 13px, body-lg 14px, heading-lg 20px
+ * Polaris の灰色は R=G=B の無彩色。インディゴ寄りにしたい案件は 3 ノブだけを上書きする。
+ * 数値列には font-variant-numeric: tabular-nums を必ず付ける（dashboard-rules.ja.md）。
+ * 骨格 HTML の TOKENS:BEGIN〜TOKENS:END 区間を、この :root ブロックで丸ごと置き換えて使う。
+ */
+:root {
+  /* === 3ノブ === */
+  --brand-accent: #005BD3;            /* Polaris bg-fill-emphasis */
+  --brand-accent-hover: #004299;      /* Polaris bg-fill-emphasis-hover */
+  --brand-accent-subtle: #F0F2FF;     /* Polaris bg-surface-emphasis */
+  --brand-heading: #303030;           /* Polaris text */
+  --radius-base: 8px;                 /* Polaris border-radius-200 */
+  --density-row-h: 40px;
+
+  /* === 背景と境界線 === */
+  --ui-bg: #F1F1F1;                   /* Polaris bg */
+  --ui-bg-subtle: #F7F7F7;            /* Polaris bg-surface-secondary（テーブルヘッダ） */
+  --ui-surface: #FFFFFF;
+  --ui-border: #E3E3E3;               /* Polaris border */
+  --ui-border-strong: #8A8A8A;        /* Polaris input-border */
+
+  /* === 文字階層 === */
+  --ui-ink: #303030;                  /* Polaris text */
+  --ui-ink-secondary: #4A4A4A;        /* Polaris text-brand */
+  --ui-ink-muted: #616161;            /* Polaris text-secondary、#F1F1F1 上 5.5:1 */
+  --ui-on-accent: #FFFFFF;
+
+  /* === サイドバー（Polaris nav） === */
+  --ui-sidebar-bg: #EBEBEB;           /* Polaris nav-bg */
+  --ui-sidebar-ink: #303030;
+  --ui-sidebar-muted: #616161;
+  --ui-sidebar-border: #E3E3E3;
+  --ui-sidebar-active-bg: #FAFAFA;    /* Polaris nav-bg-surface-selected */
+  --ui-sidebar-active-ink: #1A1A1A;
+
+  /* === 状態色（Polaris text-* / bg-surface-* / border-*） === */
+  --ui-danger-ink: #8E0B21;
+  --ui-danger-bg: #FEE8EB;
+  --ui-danger-border: #FEC1C7;
+  --ui-warn-ink: #5E4200;             /* Polaris text-warning */
+  --ui-warn-bg: #FFF1E3;
+  --ui-warn-border: #FFC879;
+  --ui-ok-ink: #014B40;
+  --ui-ok-bg: #CDFED4;
+  --ui-ok-border: #92FCAC;
+  --ui-info-ink: #003A5A;
+  --ui-info-bg: #EAF4FF;
+  --ui-info-border: #A8D8FF;
+
+  /* === 角丸とシャドウ（Polaris 150/200/300 と shadow-100/200/400） === */
+  --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+  --ui-radius-md: var(--radius-base);
+  --ui-radius-lg: calc(var(--radius-base) + 4px);
+  --ui-shadow-xs: 0 1px 0 0 rgba(26, 26, 26, 0.07), inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  --ui-shadow-sm: 0 3px 1px -1px rgba(26, 26, 26, 0.07), 0 1px 0 0 rgba(26, 26, 26, 0.07);
+  --ui-shadow-lg: 0 8px 16px -4px rgba(26, 26, 26, 0.22), 0 1px 0 0 rgba(26, 26, 26, 0.07);
+
+  /* === 組版（Polaris と同じ Inter を HTML の head で読み込む） === */
+  --ui-font-sans: "Inter", "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+  --ui-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --ui-text-xs: 0.75rem;              /* Polaris body-sm 12px（body-xs 11px は使わない） */
+  --ui-text-sm: 0.8125rem;            /* Polaris body-md 13px */
+  --ui-text-md: 0.875rem;             /* Polaris body-lg 14px */
+  --ui-text-lg: 1rem;
+  --ui-text-xl: 1.25rem;              /* Polaris heading-lg 20px */
+  --ui-weight-normal: 400;
+  --ui-weight-medium: 500;
+  --ui-weight-semibold: 600;
+
+  /* === 余白（Polaris space-100〜800） === */
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+}

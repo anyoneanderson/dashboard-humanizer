@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Contract tests (tokens, archetypes, blocks, checker rules)
+        run: bash skills/dashboard-humanizer/references/scripts/tests/run_tests.sh
+      - name: SKILL.md line budget
+        run: bash scripts/check-skill-line-budget.sh
+      - name: SKILL.md quality
+        run: bash scripts/check_skill_quality.sh skills/dashboard-humanizer/SKILL.md
+      - name: Build the GitHub Pages catalog
+        run: node scripts/build-pages.mjs

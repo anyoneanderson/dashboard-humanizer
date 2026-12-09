@@ -1,0 +1,12 @@
+{
+  "name": "anyoneanderson-dashboard-humanizer",
+  "description": "Minimal Japanese admin dashboard UI skill with 12 archetypes, 21 blocks, 11 measured token sets, and a static anti-slop checker",
+  "owner": { "name": "T. Anderson" },
+  "plugins": [
+    {
+      "name": "dashboard-humanizer",
+      "source": "./",
+      "description": "Build minimal, human-designed Japanese admin dashboards without AI slop"
+    }
+  ]
+}

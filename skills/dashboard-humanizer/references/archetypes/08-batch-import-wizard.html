@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>取引先の一括取り込み | 顧客管理</title>
+  <!--
+    Archetype 08: batch-import-wizard
+    一般業務向けの CSV 一括取り込み。明るい面のまま、細い 3 段の進行表示＋段ごとの画面。
+    2 段目は「128件中 125件 正常・要修正 3件」の 1 行要約と検証結果の表を主役にし、黒いログ枠は置かない。
+    要修正の行はその場で直すか、取り込みから外せる。
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* TOKENS:BEGIN — tokens/<系統>.css の :root で丸ごと置き換える区間 */
+    :root {
+      /* === 案件ごとに差し替え可能な3ノブ（既存ブランド指定がある場合もここだけ上書き） === */
+      --brand-accent: #0F62FE;
+      --brand-accent-hover: #0043CE;
+      --brand-accent-subtle: #EDF4FF;
+      --brand-heading: #0F172A;
+      --radius-base: 6px;         /* 高密度ツール: 4px / 標準B2B: 6px / 現場・タッチ: 8px */
+      --density-row-h: 40px;      /* 高密度ツール: 34px / 標準B2B: 42px / 現場・タッチ: 48px */
+    
+      /* === 背景と境界線（無彩色ベース2階層まで。暖色クリーム #F5F3EE 系への逃げ禁止） === */
+      --ui-bg: #F7F8FA;           /* アプリ全体のキャンバス（純白または低彩度クールオフホワイト） */
+      --ui-bg-subtle: #F1F4F8;    /* サイドバー・テーブルヘッダ・補助バー背景 */
+      --ui-surface: #FFFFFF;      /* 主コンテンツ面 */
+      --ui-border: #E2E8F0;       /* 1px 基本罫線 */
+      --ui-border-strong: #CBD5E1;/* ホバー・入力枠強調 */
+    
+      /* === 文字階層（背景に対するコントラスト比 4.5:1 以上必須） === */
+      --ui-ink: #0F172A;          /* 本文・主要データ */
+      --ui-ink-secondary: #475569;/* 補助ラベル・メタ情報（薄すぎるグレー禁止） */
+      --ui-ink-muted: #64748B;    /* タイムスタンプ・プレースホルダ */
+      --ui-on-accent: #FFFFFF;
+    
+      /* === サイドバー専用トークン（ライトサイドバー系統・ダークサイドバー系統の両方に対応） === */
+      --ui-sidebar-bg: #F1F4F8;
+      --ui-sidebar-ink: #1E293B;
+      --ui-sidebar-muted: #64748B;
+      --ui-sidebar-border: #E2E8F0;
+      --ui-sidebar-active-bg: #FFFFFF;
+      --ui-sidebar-active-ink: #0F172A;
+    
+      /* === 意味のある状態色（異常・要対応・完了などの状態表示専用。装飾バッジ乱用禁止） === */
+      --ui-danger-ink: #B91C1C;
+      --ui-danger-bg: #FEF2F2;
+      --ui-danger-border: #FECACA;
+      --ui-warn-ink: #B45309;
+      --ui-warn-bg: #FFFBEB;
+      --ui-warn-border: #FDE68A;
+      --ui-ok-ink: #15803D;
+      --ui-ok-bg: #F0FDF4;
+      --ui-ok-border: #BBF7D0;
+      --ui-info-ink: #1D4ED8;
+      --ui-info-bg: #EFF6FF;
+      --ui-info-border: #BFDBFE;
+    
+      /* === 角丸と微細シャドウ（しょぼさを消す多層シャドウ。色付きグロー影は禁止） === */
+      --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+      --ui-radius-md: var(--radius-base);
+      --ui-radius-lg: calc(var(--radius-base) + 4px);
+      --ui-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      --ui-shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --ui-shadow-lg: 0 20px 40px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+    
+      /* === 日本語 UI 組版スケール（12px 未満禁止、漢字潰れを防ぐため見出し太さ 600 上限） === */
+      --ui-font-sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --ui-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --ui-text-xs: 0.75rem;      /* 12px（下限） */
+      --ui-text-sm: 0.8125rem;    /* 13px（テーブル・ナビ・ボタン標準） */
+      --ui-text-md: 0.875rem;     /* 14px（本文・フォーム） */
+      --ui-text-lg: 1rem;         /* 16px（セクション見出し・ドロワー見出し） */
+      --ui-text-xl: 1.25rem;      /* 20px（画面タイトル） */
+      --ui-weight-normal: 400;
+      --ui-weight-medium: 500;
+      --ui-weight-semibold: 600;
+    
+      /* === 余白のリズム（団子にならない強弱スケール） === */
+      --ui-space-1: 4px;
+      --ui-space-2: 8px;
+      --ui-space-3: 12px;
+      --ui-space-4: 16px;
+      --ui-space-6: 24px;
+      --ui-space-8: 32px;
+    }
+    /* TOKENS:END */
+
+    /* === Base（トークン変数だけを参照する。色・寸法の直書きをしない） === */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: var(--ui-bg);
+      color: var(--ui-ink);
+      font-family: var(--ui-font-sans);
+      font-size: var(--ui-text-md);
+      font-weight: var(--ui-weight-normal);
+      line-height: 1.6;
+      line-break: strict;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    a { color: var(--brand-accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+    [tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
+    .lucide { width: 16px; height: 16px; stroke-width: 1.75; flex-shrink: 0; }
+    .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); }
+    .muted { color: var(--ui-ink-muted); }
+    .secondary { color: var(--ui-ink-secondary); }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* === Buttons / inputs === */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink);
+      font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium);
+      box-shadow: var(--ui-shadow-xs); cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover { background: var(--ui-bg-subtle); text-decoration: none; }
+    .btn--primary { background: var(--brand-accent); border-color: var(--brand-accent); color: var(--ui-on-accent); }
+    .btn--primary:hover { background: var(--brand-accent-hover); border-color: var(--brand-accent-hover); }
+    .btn--ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--ui-ink-secondary); }
+    .btn--ghost:hover { background: var(--ui-bg-subtle); color: var(--ui-ink); }
+    .btn--icon { width: 32px; padding: 0; }
+    .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+    .input, .select {
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink); font-size: var(--ui-text-sm);
+    }
+    .input::placeholder { color: var(--ui-ink-muted); }
+    .input:focus, .select:focus { outline: none; border-color: var(--brand-accent); box-shadow: 0 0 0 3px var(--brand-accent-subtle); }
+    .search { position: relative; display: inline-flex; align-items: center; }
+    .search .lucide { position: absolute; left: 10px; color: var(--ui-ink-muted); pointer-events: none; }
+    .search .input { padding-left: 32px; width: 260px; }
+
+    /* === 状態表示（背景付きピルは要対応の状態だけ。通常状態は点＋文字） === */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px;
+      border: 1px solid transparent; border-radius: 999px;
+      font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); line-height: 1; white-space: nowrap;
+    }
+    .badge .lucide { width: 12px; height: 12px; }
+    .badge--danger { color: var(--ui-danger-ink); background: var(--ui-danger-bg); border-color: var(--ui-danger-border); }
+    .badge--warn { color: var(--ui-warn-ink); background: var(--ui-warn-bg); border-color: var(--ui-warn-border); }
+    .badge--info { color: var(--ui-info-ink); background: var(--ui-info-bg); border-color: var(--ui-info-border); }
+    .status { display: inline-flex; align-items: center; gap: 6px; color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); white-space: nowrap; }
+    .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-border-strong); }
+    .status--ok::before { background: var(--ui-ok-ink); }
+    .status--warn::before { background: var(--ui-warn-ink); }
+    .status--info::before { background: var(--ui-info-ink); }
+
+    /* === App shell / sidebar === */
+    .app-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+      padding: var(--ui-space-3) var(--ui-space-2);
+      background: var(--ui-sidebar-bg); color: var(--ui-sidebar-ink);
+      border-right: 1px solid var(--ui-sidebar-border);
+    }
+    .sidebar__brand { display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-1) var(--ui-space-2); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
+    .brand-mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--ui-radius-sm); background: var(--brand-accent); color: var(--ui-on-accent); }
+    .brand-mark .lucide { width: 14px; height: 14px; }
+    .workspace-switch {
+      display: flex; align-items: center; gap: var(--ui-space-2); width: 100%; margin: var(--ui-space-2) 0 var(--ui-space-1);
+      padding: 6px var(--ui-space-2); border: 0; border-radius: var(--ui-radius-md); background: transparent;
+      color: var(--ui-sidebar-ink); font-size: var(--ui-text-sm); text-align: left; cursor: pointer;
+    }
+    .workspace-switch:hover { background: color-mix(in srgb, var(--ui-sidebar-ink) 7%, transparent); }
+    .workspace-switch span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .workspace-switch .lucide { color: var(--ui-sidebar-muted); }
+    .nav-label { padding: var(--ui-space-4) var(--ui-space-2) var(--ui-space-1); color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    .nav { display: grid; gap: 2px; list-style: none; padding: 0; }
+    .nav a {
+      display: flex; align-items: center; gap: var(--ui-space-2); height: 32px; padding: 0 var(--ui-space-2);
+      border-radius: var(--ui-radius-md); color: var(--ui-sidebar-ink); font-size: var(--ui-text-sm);
+    }
+    .nav a:hover { background: color-mix(in srgb, var(--ui-sidebar-ink) 7%, transparent); text-decoration: none; }
+    .nav a .lucide { color: var(--ui-sidebar-muted); }
+    .nav a[aria-current="page"] { background: var(--ui-sidebar-active-bg); color: var(--ui-sidebar-active-ink); font-weight: var(--ui-weight-medium); box-shadow: var(--ui-shadow-xs); }
+    .nav a[aria-current="page"] .lucide { color: var(--ui-sidebar-active-ink); }
+    .nav__count { margin-left: auto; color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; }
+    .sidebar__footer { margin-top: auto; display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-2) var(--ui-space-1); border-top: 1px solid var(--ui-sidebar-border); }
+    .avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-accent-subtle); color: var(--brand-accent); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-semibold); flex-shrink: 0; }
+    .sidebar__user { min-width: 0; line-height: 1.4; font-size: var(--ui-text-sm); }
+    .sidebar__user small { display: block; color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); }
+
+    /* === Page header（タイトル＋主ボタン1個の1行。見出し直下の説明文は置かない） === */
+    .main { min-width: 0; display: flex; flex-direction: column; }
+    .page-header { display: flex; align-items: center; gap: var(--ui-space-3); min-height: 64px; padding: var(--ui-space-4) var(--ui-space-8) var(--ui-space-2); }
+    .page-title { font-size: var(--ui-text-xl); font-weight: var(--ui-weight-semibold); line-height: 1.4; color: var(--brand-heading); }
+    .page-header__actions { display: flex; align-items: center; gap: var(--ui-space-2); margin-left: auto; }
+    .breadcrumb { display: flex; align-items: center; gap: 6px; color: var(--ui-ink-muted); font-size: var(--ui-text-sm); }
+    .breadcrumb .lucide { width: 14px; height: 14px; }
+
+    /* === モック操作パネル（製品画面の DOM とは分離し、右下に1箇所だけ置く） === */
+    #demo-controls {
+      position: fixed; right: 16px; bottom: 16px; z-index: 1000; width: 240px;
+      background: var(--ui-surface); color: var(--ui-ink-secondary);
+      border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-lg);
+      font-size: var(--ui-text-xs);
+    }
+    #demo-controls summary { display: flex; align-items: center; gap: 6px; padding: 8px 12px; cursor: pointer; list-style: none; font-weight: var(--ui-weight-medium); }
+    #demo-controls summary::-webkit-details-marker { display: none; }
+    #demo-controls .demo-controls__body { display: grid; gap: 6px; padding: 8px 12px 12px; border-top: 1px solid var(--ui-border); }
+    #demo-controls button { height: 28px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-bg-subtle); font-size: var(--ui-text-xs); cursor: pointer; text-align: left; padding: 0 8px; }
+    #demo-controls button[aria-pressed="true"] { border-color: var(--brand-accent); color: var(--brand-accent); background: var(--brand-accent-subtle); }
+
+    /* === 共通: 本文の余白、ツールバー、タブ、表 === */
+    .content { padding: 0 var(--ui-space-8) var(--ui-space-8); }
+    .toolbar { display: flex; align-items: center; gap: var(--ui-space-2); flex-wrap: wrap; padding: var(--ui-space-2) 0 var(--ui-space-3); }
+    .tabs { display: flex; gap: 2px; }
+    .tab {
+      display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 var(--ui-space-3);
+      border: 0; border-radius: var(--ui-radius-md); background: transparent;
+      color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); cursor: pointer;
+    }
+    .tab:hover { background: var(--ui-bg-subtle); color: var(--ui-ink); }
+    .tab[aria-selected="true"] { background: var(--ui-surface); color: var(--ui-ink); font-weight: var(--ui-weight-medium); box-shadow: var(--ui-shadow-xs), 0 0 0 1px var(--ui-border); }
+    .tab__count { color: var(--ui-ink-muted); font-variant-numeric: tabular-nums; }
+    .tab--alert .tab__count { color: var(--ui-danger-ink); font-weight: var(--ui-weight-medium); }
+    .table-wrap { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-xs); overflow: hidden; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); }
+    th, td { height: var(--density-row-h); padding: 0 var(--ui-space-3); border-bottom: 1px solid var(--ui-border); text-align: left; white-space: nowrap; }
+    th { background: var(--ui-bg-subtle); color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    th.num, td.num { text-align: right; }
+    tbody tr:hover { background: color-mix(in srgb, var(--ui-bg-subtle) 60%, transparent); }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr.is-alert { background: color-mix(in srgb, var(--ui-danger-bg) 55%, transparent); }
+    .cell-primary { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+    .empty-row td { height: 160px; text-align: center; color: var(--ui-ink-muted); white-space: normal; }
+
+    #demo-controls { bottom: 72px; }
+    /* === 08 固有: 取り込みウィザード === */
+    .page-header--wizard { padding-bottom: var(--ui-space-4); }
+    .steps { display: flex; align-items: center; gap: var(--ui-space-3); list-style: none; margin: 0 var(--ui-space-8); padding: 0 0 var(--ui-space-4); border-bottom: 1px solid var(--ui-border); }
+    .steps li { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-ink-muted); font-size: var(--ui-text-sm); white-space: nowrap; }
+    .steps li + li::before { content: ""; width: 48px; height: 1px; margin-right: var(--ui-space-1); background: var(--ui-border-strong); }
+    .step-no { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--ui-border-strong); border-radius: 50%; font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; background: var(--ui-surface); }
+    .steps li[aria-current="step"] { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+    .steps li[aria-current="step"] .step-no { background: var(--brand-accent); border-color: var(--brand-accent); color: var(--ui-on-accent); }
+    .steps li.is-done { color: var(--ui-ink-secondary); }
+    .steps li.is-done .step-no { background: var(--brand-accent-subtle); border-color: var(--brand-accent-subtle); color: var(--brand-accent); }
+    .step-view { padding-top: var(--ui-space-6); }
+    .sheet { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-xs); }
+    .sheet__section { padding: var(--ui-space-6); }
+    .sheet__section + .sheet__section { border-top: 1px solid var(--ui-border); }
+    .section-title { margin-bottom: var(--ui-space-3); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); color: var(--brand-heading); }
+    .dropzone {
+      display: grid; justify-items: center; gap: var(--ui-space-2); padding: var(--ui-space-8) var(--ui-space-6);
+      border: 1px dashed var(--ui-border-strong); border-radius: var(--ui-radius-lg); background: var(--ui-bg-subtle);
+      color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); text-align: center;
+    }
+    .dropzone.is-over { border-color: var(--brand-accent); background: var(--brand-accent-subtle); }
+    .dropzone .lucide { width: 24px; height: 24px; color: var(--ui-ink-muted); }
+    .file-line { display: flex; align-items: center; gap: var(--ui-space-2); margin-top: var(--ui-space-4); font-size: var(--ui-text-sm); }
+    .file-line .muted { font-variant-numeric: tabular-nums; }
+    .form-row { display: flex; flex-wrap: wrap; gap: var(--ui-space-6); margin-top: var(--ui-space-4); }
+    .form-row label { display: grid; gap: var(--ui-space-1); color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); }
+    /* 検証結果の 1 行要約（数値の箱を並べない） */
+    .result-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); margin-bottom: var(--ui-space-3); font-size: var(--ui-text-md); }
+    .result-line strong { font-weight: var(--ui-weight-semibold); font-variant-numeric: tabular-nums; }
+    .result-line .sep { color: var(--ui-border-strong); }
+    .toolbar .tabs { margin-right: auto; }
+    .row-no { color: var(--ui-ink-muted); font-variant-numeric: tabular-nums; }
+    .reason { display: flex; align-items: center; gap: 6px; color: var(--ui-danger-ink); font-size: var(--ui-text-sm); }
+    .reason .lucide { width: 14px; height: 14px; }
+    .ok-mark { display: inline-flex; align-items: center; gap: 4px; color: var(--ui-ok-ink); font-size: var(--ui-text-sm); }
+    .ok-mark .lucide { width: 14px; height: 14px; }
+    .fix { display: flex; align-items: center; gap: var(--ui-space-1); }
+    .fix .input { height: 28px; width: 136px; }
+    .fix .btn { height: 28px; }
+    /* 行ごとの判断ボタン: 肯定（上書き・修正）は通常の枠付きボタン、除外は一回り小さく控えめにしつつ枠線を残す */
+    .btn--sm { height: 28px; padding: 0 var(--ui-space-2); font-size: var(--ui-text-xs); }
+    .fix .btn--xs-quiet, .btn--xs-quiet {
+      height: 26px; padding: 0 8px; font-size: var(--ui-text-xs);
+      border: 1px solid var(--ui-border); background: var(--ui-bg-subtle); color: var(--ui-ink-secondary);
+      border-radius: var(--ui-radius-sm); box-shadow: none;
+    }
+    .btn--xs-quiet:hover { border-color: var(--ui-border-strong); color: var(--ui-ink); }
+    tr.is-skipped td { color: var(--ui-ink-muted); background: var(--ui-bg-subtle); }
+    td.reason-cell { min-width: 240px; }
+    /* 表の下端のページ送り（省いた行を文章で説明しない） */
+    .table-pager { display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 var(--ui-space-3); border-top: 1px solid var(--ui-border); font-size: var(--ui-text-xs); color: var(--ui-ink-secondary); }
+    .pager-actions { display: flex; gap: var(--ui-space-1); }
+    .wizard-foot { position: sticky; bottom: 0; display: flex; align-items: center; gap: var(--ui-space-2); margin-top: var(--ui-space-6); padding: var(--ui-space-3) 0; background: var(--ui-bg); border-top: 1px solid var(--ui-border); }
+    .wizard-foot .spacer { flex: 1; }
+    .done { display: grid; justify-items: center; gap: var(--ui-space-2); padding: var(--ui-space-8) var(--ui-space-6); text-align: center; }
+    .done__icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ui-ok-bg); color: var(--ui-ok-ink); }
+    .done__icon .lucide { width: 22px; height: 22px; }
+    .done__actions { display: flex; gap: var(--ui-space-2); margin-top: var(--ui-space-3); }
+    .done dl { display: grid; grid-template-columns: auto auto; gap: var(--ui-space-1) var(--ui-space-4); margin-top: var(--ui-space-2); font-size: var(--ui-text-sm); text-align: left; }
+    .done dt { color: var(--ui-ink-secondary); }
+    .done dd { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="メインナビゲーション">
+      <div class="sidebar__brand">
+        <span class="brand-mark"><i data-lucide="contact-round"></i></span>
+        顧客管理
+      </div>
+      <button class="workspace-switch" type="button" aria-label="事業所を切り替える">
+        <span>株式会社青葉ロジスティクス</span>
+        <i data-lucide="chevrons-up-down"></i>
+      </button>
+      <nav>
+        <ul class="nav">
+          <li><a href="#"><i data-lucide="house"></i>ホーム</a></li>
+        </ul>
+        <div class="nav-label">顧客</div>
+        <ul class="nav">
+          <li><a href="#"><i data-lucide="building-2"></i>取引先</a></li>
+          <li><a href="#"><i data-lucide="users-round"></i>先方担当者</a></li>
+          <li><a href="#"><i data-lucide="map-pin"></i>納品先</a></li>
+        </ul>
+        <div class="nav-label">管理</div>
+        <ul class="nav">
+          <li><a href="#" aria-current="page"><i data-lucide="upload"></i>データ取り込み</a></li>
+          <li><a href="#"><i data-lucide="settings"></i>設定</a></li>
+        </ul>
+      </nav>
+      <div class="sidebar__footer">
+        <span class="avatar">森</span>
+        <div class="sidebar__user">森 由香<small>業務管理課</small></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="page-header page-header--wizard">
+        <div>
+          <nav class="breadcrumb" aria-label="パンくずリスト"><a href="#">データ取り込み</a><i data-lucide="chevron-right"></i><span>取引先</span></nav>
+          <h1 class="page-title">取引先の一括取り込み</h1>
+        </div>
+        <div class="page-header__actions">
+          <button class="btn" type="button"><i data-lucide="file-down"></i>記入用の CSV ひな形</button>
+        </div>
+      </header>
+
+      <ol class="steps" aria-label="取り込みの手順">
+        <li data-step="1"><span class="step-no">1</span>ファイル選択</li>
+        <li data-step="2"><span class="step-no">2</span>列の確認と検証結果</li>
+        <li data-step="3"><span class="step-no">3</span>取り込み完了</li>
+      </ol>
+
+      <div class="content">
+        <!-- 1. ファイル選択 -->
+        <section class="step-view" data-view="1" aria-labelledby="h-step1" hidden>
+          <div class="sheet">
+            <div class="sheet__section">
+              <h2 class="section-title" id="h-step1">取り込むファイル</h2>
+              <label class="dropzone" id="dropzone">
+                <i data-lucide="file-up"></i>
+                <span>CSV ファイルをここにドラッグするか、<a href="#" id="pick">ファイルを選ぶ</a></span>
+                <span class="muted">1 回 5,000 行まで・文字コードは自動で判定</span>
+                <input type="file" accept=".csv" class="sr-only" />
+              </label>
+              <div class="file-line">
+                <i data-lucide="file-spreadsheet"></i>
+                <span>取引先一覧_2026年12月.csv</span>
+                <span class="muted">128 行・24 KB</span>
+                <button class="btn btn--ghost btn--icon" type="button" aria-label="ファイルを外す" title="ファイルを外す"><i data-lucide="x"></i></button>
+              </div>
+            </div>
+            <div class="sheet__section">
+              <h2 class="section-title">取り込みの条件</h2>
+              <div class="form-row">
+                <label>同じ取引先コードがあるとき
+                  <select class="select">
+                    <option>上書きせずに要修正とする</option>
+                    <option>新しい内容で上書きする</option>
+                  </select>
+                </label>
+                <label>文字コード
+                  <select class="select">
+                    <option>自動判定（Excel で保存した CSV も可）</option>
+                    <option>UTF-8</option>
+                    <option>Shift_JIS</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. 列の確認と検証結果 -->
+        <section class="step-view" data-view="2" aria-labelledby="h-step2">
+          <h2 class="sr-only" id="h-step2">検証結果</h2>
+          <div class="result-line" aria-live="polite">
+            <span><strong id="r-total">128</strong>件中</span>
+            <span class="ok-mark"><i data-lucide="circle-check"></i><strong id="r-ok">125</strong>件 正常</span>
+            <span class="sep">|</span>
+            <span class="badge badge--danger" id="r-err-badge"><i data-lucide="circle-alert"></i>要修正 <span id="r-err">3</span>件</span>
+            <span class="muted" id="r-skip-wrap" hidden>除外 <span class="tnum" id="r-skip">0</span>件</span>
+          </div>
+
+          <div class="toolbar">
+            <div class="tabs" role="tablist" aria-label="行の絞り込み">
+              <button class="tab" role="tab" aria-selected="true" data-filter="all">すべて<span class="tab__count tnum" id="c-all">128</span></button>
+              <button class="tab tab--alert" role="tab" aria-selected="false" data-filter="error">要修正<span class="tab__count tnum" id="c-err">3</span></button>
+              <button class="tab" role="tab" aria-selected="false" data-filter="ok">正常<span class="tab__count tnum" id="c-ok">125</span></button>
+            </div>
+            <label class="search">
+              <i data-lucide="search"></i>
+              <span class="sr-only">検索</span>
+              <input class="input" type="search" id="q" placeholder="取引先名・コードで検索" />
+            </label>
+            <button class="btn" type="button" id="open-mapping"><i data-lucide="columns-3"></i>列の対応を確認（9列）</button>
+          </div>
+
+          <div class="table-wrap">
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="num">行</th>
+                    <th>取引先コード</th>
+                    <th>取引先名</th>
+                    <th>電話番号</th>
+                    <th>検証結果</th>
+                    <th><span class="sr-only">操作</span></th>
+                  </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+              </table>
+            </div>
+            <div class="table-pager">
+              <span class="tnum" id="page-info">1–8 件 / 全 128 件</span>
+              <div class="pager-actions">
+                <button class="btn btn--sm" type="button" id="page-prev" disabled>前へ</button>
+                <button class="btn btn--sm" type="button" id="page-next">次へ</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. 取り込み完了 -->
+        <section class="step-view" data-view="3" aria-labelledby="h-step3" hidden>
+          <div class="sheet">
+            <div class="done">
+              <span class="done__icon"><i data-lucide="check"></i></span>
+              <h2 class="section-title" id="h-step3">取り込みが完了しました</h2>
+              <dl>
+                <dt>登録した取引先</dt><dd id="d-ok">125件</dd>
+                <dt>取り込まなかった行</dt><dd id="d-skip">3件</dd>
+                <dt>完了日時</dt><dd>2026/12/08 10:42</dd>
+              </dl>
+              <div class="done__actions">
+                <button class="btn" type="button"><i data-lucide="file-down"></i>取り込まなかった行を CSV で保存</button>
+                <button class="btn btn--primary" type="button"><i data-lucide="building-2"></i>取引先の一覧へ</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="wizard-foot" id="wizard-foot">
+          <button class="btn" type="button" id="back"><i data-lucide="arrow-left"></i>戻る</button>
+          <span class="spacer"></span>
+          <button class="btn" type="button">取り込みを中止</button>
+          <button class="btn btn--primary" type="button" id="next">次へ</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <details id="demo-controls" data-demo-controls>
+    <summary><i data-lucide="sliders-horizontal"></i>モック操作</summary>
+    <div class="demo-controls__body">
+      <button type="button" data-demo="1" aria-pressed="false">1. ファイル選択</button>
+      <button type="button" data-demo="2" aria-pressed="true">2. 列の確認と検証結果</button>
+      <button type="button" data-demo="3" aria-pressed="false">3. 取り込み完了</button>
+    </div>
+  </details>
+
+  <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.min.js" integrity="sha384-fwFZu/W4jQGjDm7nioPLVWVdT/j9eDRcHN7Otg9U/hRD60LEhWduz/qvBAT1A/Q2" crossorigin="anonymous"></script>
+  <script>
+    // Lucide の <i data-lucide> を SVG に置き換える。画面を書き換えたあとも呼び直す。
+    function renderIcons() { if (window.lucide) window.lucide.createIcons({ attrs: { 'stroke-width': 1.75 } }); }
+  </script>
+  <script>
+    // 検証結果の見本。要修正 3 行を含む 8 行は固定し、残りの正常な行は下で生成して全 128 行にする。
+    const FIXED = [
+      { no: 2, code: 'CL-01021', name: '北辰電機株式会社 横浜事業所', tel: '045-332-8810', status: 'ok' },
+      { no: 3, code: 'CL-01022', name: 'ミナト商事株式会社', tel: '03-6721-4410', status: 'ok' },
+      { no: 14, code: 'CL-00482', name: '株式会社青葉ロジスティクス', tel: '03-5462-7180', status: 'error', reason: '取引先コードが登録済み', fix: 'overwrite' },
+      { no: 15, code: 'CL-01034', name: '有限会社まるやま青果', tel: '0285-22-1043', status: 'ok' },
+      { no: 37, code: 'CL-01056', name: '東邦精機工業株式会社 第二工場', tel: '048-555-120', status: 'error', reason: '電話番号の桁数が不足（10〜11桁）', fix: 'tel' },
+      { no: 52, code: 'CL-01071', name: '丸栄', tel: '06-6311-0928', status: 'ok' },
+      { no: 92, code: 'CL-01111', name: '', tel: '052-201-7733', status: 'error', reason: '取引先名が空欄', fix: 'name' },
+      { no: 118, code: 'CL-01137', name: '株式会社カナメ建設 東日本支店', tel: '022-713-5560', status: 'ok' },
+    ];
+    const NAMES = ['株式会社みなと製作所', '株式会社北斗ロジスティクス', '青葉フーズ株式会社', '株式会社ソラテック', '合同会社しらかば設計事務所', '東邦精機工業株式会社', '株式会社ミライエ', '中部運輸株式会社', '有限会社さくら印刷', '株式会社はやせ電設'];
+    const BRANCHES = ['本社', '東京支店', '大阪支店', '名古屋営業所', '福岡営業所', '仙台営業所'];
+    const AREA = ['03', '06', '052', '092', '022', '045'];
+    const ROWS = [];
+    for (let no = 2; no <= 129; no++) {
+      const fixed = FIXED.find((r) => r.no === no);
+      if (fixed) { ROWS.push(fixed); continue; }
+      const i = no % NAMES.length;
+      const j = Math.floor(no / NAMES.length) % BRANCHES.length;
+      const tail = String(1000 + ((no * 37) % 9000)).padStart(4, '0');
+      ROWS.push({ no, code: 'CL-0' + (1019 + no), name: NAMES[i] + ' ' + BRANCHES[j], tel: AREA[j] + '-' + String(2000 + no * 7).slice(-4) + '-' + tail, status: 'ok' });
+    }
+    const PAGE_SIZE = 8;
+    const TOTAL = ROWS.length;
+    const state = { step: 2, filter: 'all', q: '', page: 1 };
+
+    function counts() {
+      const err = ROWS.filter((r) => r.status === 'error').length;
+      const skip = ROWS.filter((r) => r.status === 'skip').length;
+      return { err, skip, ok: TOTAL - err - skip };
+    }
+
+    function reasonCell(r) {
+      if (r.status === 'ok') return '<span class="ok-mark"><i data-lucide="circle-check"></i>正常</span>';
+      if (r.status === 'fixed') return '<span class="ok-mark"><i data-lucide="circle-check"></i>修正済み</span>';
+      if (r.status === 'skip') return '<span class="muted">除外</span>';
+      return '<span class="reason"><i data-lucide="circle-alert"></i>' + r.reason + '</span>';
+    }
+    function actionCell(r) {
+      if (r.status === 'skip') return '<button class="btn btn--xs-quiet" type="button" data-act="undo" data-no="' + r.no + '">元に戻す</button>';
+      if (r.status !== 'error') return '';
+      const skip = '<button class="btn btn--xs-quiet" type="button" data-act="skip" data-no="' + r.no + '">除外</button>';
+      if (r.fix === 'overwrite') return '<div class="fix"><button class="btn btn--sm" type="button" data-act="overwrite" data-no="' + r.no + '">上書き</button>' + skip + '</div>';
+      const label = r.fix === 'tel' ? '正しい電話番号' : '取引先名';
+      const val = r.fix === 'tel' ? r.tel : '';
+      return '<div class="fix"><input class="input" type="text" value="' + val + '" aria-label="行 ' + r.no + ' の' + label + '" data-input="' + r.no + '" placeholder="' + label + '" />' +
+        '<button class="btn btn--sm" type="button" data-act="fix" data-no="' + r.no + '">修正</button>' + skip + '</div>';
+    }
+
+    function renderRows() {
+      const tbody = document.getElementById('rows');
+      const q = state.q.trim();
+      const list = ROWS.filter((r) => {
+        if (state.filter === 'error' && r.status !== 'error') return false;
+        if (state.filter === 'ok' && !['ok', 'fixed'].includes(r.status)) return false;
+        return !q || (r.name + r.code).includes(q);
+      });
+      const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+      state.page = Math.min(state.page, pages);
+      const from = (state.page - 1) * PAGE_SIZE;
+      const pageRows = list.slice(from, from + PAGE_SIZE);
+      document.getElementById('page-info').textContent = list.length
+        ? (from + 1) + '–' + (from + pageRows.length) + ' 件 / 全 ' + list.length + ' 件'
+        : '0 件';
+      document.getElementById('page-prev').disabled = state.page <= 1;
+      document.getElementById('page-next').disabled = state.page >= pages;
+      tbody.innerHTML = pageRows.length ? pageRows.map((r) =>
+        '<tr class="' + (r.status === 'error' ? 'is-alert' : r.status === 'skip' ? 'is-skipped' : '') + '">' +
+        '<td class="num row-no">' + r.no + '</td><td class="tnum">' + r.code + '</td>' +
+        '<td>' + (r.name ? '<span class="cell-primary">' + r.name + '</span>' : '<span class="muted">（空欄）</span>') + '</td>' +
+        '<td class="tnum">' + r.tel + '</td>' +
+        '<td class="reason-cell">' + reasonCell(r) + '</td><td>' + actionCell(r) + '</td></tr>').join('')
+        : '<tr class="empty-row"><td colspan="6">条件に合う行はありません。</td></tr>';
+      const c = counts();
+      document.getElementById('r-ok').textContent = c.ok;
+      document.getElementById('r-err').textContent = c.err;
+      document.getElementById('r-err-badge').hidden = c.err === 0;
+      document.getElementById('r-skip').textContent = c.skip;
+      document.getElementById('r-skip-wrap').hidden = c.skip === 0;
+      document.getElementById('c-err').textContent = c.err;
+      document.getElementById('c-ok').textContent = c.ok;
+      document.getElementById('d-ok').textContent = c.ok + '件';
+      document.getElementById('d-skip').textContent = (c.skip + c.err) + '件';
+      updateFoot();
+      renderIcons();
+    }
+
+    function updateFoot() {
+      const next = document.getElementById('next');
+      const back = document.getElementById('back');
+      const c = counts();
+      document.getElementById('wizard-foot').hidden = state.step === 3;
+      back.disabled = state.step === 1;
+      if (state.step === 1) next.innerHTML = '内容を確認する<i data-lucide="arrow-right"></i>';
+      if (state.step === 2) next.textContent = c.ok + ' 件を取り込む';
+    }
+
+    function goStep(n) {
+      state.step = n;
+      document.querySelectorAll('.steps li').forEach((li) => {
+        const s = Number(li.dataset.step);
+        li.classList.toggle('is-done', s < n);
+        if (s === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+      });
+      document.querySelectorAll('.step-view').forEach((v) => { v.hidden = Number(v.dataset.view) !== n; });
+      document.querySelectorAll('#demo-controls [data-demo]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.demo) === n)));
+      updateFoot();
+      renderIcons();
+    }
+
+    document.getElementById('rows').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      const r = ROWS.find((x) => x.no === Number(btn.dataset.no));
+      const act = btn.dataset.act;
+      if (act === 'skip') r.status = 'skip';
+      if (act === 'undo') r.status = 'error';
+      if (act === 'overwrite') r.status = 'fixed';
+      if (act === 'fix') {
+        const input = document.querySelector('[data-input="' + r.no + '"]');
+        const v = input.value.trim();
+        const valid = r.fix === 'tel' ? /^0\d{1,4}-?\d{1,4}-?\d{3,4}$/.test(v) && v.replace(/-/g, '').length >= 10 : v.length > 0;
+        if (!valid) { input.focus(); input.setAttribute('aria-invalid', 'true'); return; }
+        if (r.fix === 'tel') r.tel = v; else r.name = v;
+        r.status = 'fixed';
+      }
+      renderRows();
+    });
+    document.querySelectorAll('[data-filter]').forEach((t) => t.addEventListener('click', () => {
+      document.querySelectorAll('[data-filter]').forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+      state.filter = t.dataset.filter; state.page = 1; renderRows();
+    }));
+    document.getElementById('q').addEventListener('input', (e) => { state.q = e.target.value; state.page = 1; renderRows(); });
+    document.getElementById('page-prev').addEventListener('click', () => { state.page -= 1; renderRows(); });
+    document.getElementById('page-next').addEventListener('click', () => { state.page += 1; renderRows(); });
+    document.getElementById('next').addEventListener('click', () => goStep(Math.min(3, state.step + 1)));
+    document.getElementById('back').addEventListener('click', () => goStep(Math.max(1, state.step - 1)));
+    document.getElementById('pick').addEventListener('click', (e) => { e.preventDefault(); document.querySelector('#dropzone input').click(); });
+    const dz = document.getElementById('dropzone');
+    ['dragenter', 'dragover'].forEach((t) => dz.addEventListener(t, (e) => { e.preventDefault(); dz.classList.add('is-over'); }));
+    ['dragleave', 'drop'].forEach((t) => dz.addEventListener(t, (e) => { e.preventDefault(); dz.classList.remove('is-over'); }));
+
+    // モック操作: 手順 1〜3 の画面へ直接移る。
+    document.querySelectorAll('#demo-controls [data-demo]').forEach((b) => b.addEventListener('click', () => goStep(Number(b.dataset.demo))));
+
+    renderRows();
+    goStep(2);
+  </script>
+</body>
+</html>

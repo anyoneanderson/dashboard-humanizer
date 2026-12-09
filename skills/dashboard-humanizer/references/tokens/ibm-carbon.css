@@ -1,0 +1,81 @@
+/*
+ * ibm-carbon — 基幹業務・エンタープライズ運用・監視系（角丸なし）
+ * 採寸元: IBM Carbon Design System の Gray 10 テーマ（@carbon/themes g10）と UI シェル（Gray 100）
+ *   background #f4f4f4 / layer-01 #ffffff / layer-hover #e8e8e8 / border-subtle #c6c6c6 / border-strong #8d8d8d
+ *   text-primary #161616 / text-secondary #525252 / text-helper #6f6f6f / interactive #0f62fe, hover #0353e9
+ *   shell gray-100 #161616, gray-90 #262626, gray-80 #393939 / support-error #da1e28 / 角丸 0
+ * 翻訳: 角丸はすべて 0 にし、--radius-base を上書きした場合だけ比例して丸くなる計算式にした。
+ * 骨格 HTML の TOKENS:BEGIN〜TOKENS:END 区間を、この :root ブロックで丸ごと置き換えて使う。
+ */
+:root {
+  /* === 3ノブ === */
+  --brand-accent: #0F62FE;            /* Carbon blue-60 */
+  --brand-accent-hover: #0353E9;
+  --brand-accent-subtle: #EDF5FF;     /* Carbon blue-10 */
+  --brand-heading: #161616;
+  --radius-base: 0px;
+  --density-row-h: 40px;
+
+  /* === 背景と境界線 === */
+  --ui-bg: #F4F4F4;                   /* Carbon background */
+  --ui-bg-subtle: #E8E8E8;            /* Carbon layer-hover */
+  --ui-surface: #FFFFFF;              /* Carbon layer-01 */
+  --ui-border: #C6C6C6;               /* Carbon border-subtle */
+  --ui-border-strong: #8D8D8D;        /* Carbon border-strong、白上 3.4:1 */
+
+  /* === 文字階層 === */
+  --ui-ink: #161616;
+  --ui-ink-secondary: #525252;
+  --ui-ink-muted: #616161;            /* Carbon text-helper #6f6f6f は #E8E8E8 上 4.1:1 のため一段暗く */
+  --ui-on-accent: #FFFFFF;
+
+  /* === サイドバー（UI シェル Gray 100） === */
+  --ui-sidebar-bg: #161616;
+  --ui-sidebar-ink: #F4F4F4;
+  --ui-sidebar-muted: #A8A8A8;
+  --ui-sidebar-border: #393939;
+  --ui-sidebar-active-bg: #262626;
+  --ui-sidebar-active-ink: #FFFFFF;
+
+  /* === 状態色（Carbon の 10 番を地、60〜80 番を文字に使う） === */
+  --ui-danger-ink: #A2191F;           /* red-70 */
+  --ui-danger-bg: #FFF1F1;            /* red-10 */
+  --ui-danger-border: #FFB3B8;        /* red-30 */
+  --ui-warn-ink: #684E00;             /* yellow-80（yellow-30 は塗り専用） */
+  --ui-warn-bg: #FCF4D6;              /* yellow-10 */
+  --ui-warn-border: #F1C21B;          /* yellow-30 */
+  --ui-ok-ink: #0E6027;               /* green-70 */
+  --ui-ok-bg: #DEFBE6;                /* green-10 */
+  --ui-ok-border: #6FDC8C;            /* green-30 */
+  --ui-info-ink: #0043CE;             /* blue-70 */
+  --ui-info-bg: #EDF5FF;              /* blue-10 */
+  --ui-info-border: #A6C8FF;          /* blue-30 */
+
+  /* === 角丸とシャドウ（角丸 0、影はメニューと浮遊層だけ） === */
+  --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+  --ui-radius-md: var(--radius-base);
+  --ui-radius-lg: calc(var(--radius-base) * 2);
+  --ui-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.10);
+  --ui-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.20);
+  --ui-shadow-lg: 0 2px 6px rgba(0, 0, 0, 0.30), 0 12px 32px rgba(0, 0, 0, 0.16);
+
+  /* === 組版（Carbon は IBM Plex。日本語は IBM Plex Sans JP） === */
+  --ui-font-sans: "IBM Plex Sans JP", "IBM Plex Sans", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ui-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --ui-text-xs: 0.75rem;              /* Carbon label-01 12px */
+  --ui-text-sm: 0.8125rem;
+  --ui-text-md: 0.875rem;             /* Carbon body-compact-01 14px */
+  --ui-text-lg: 1rem;                 /* Carbon body-compact-02 16px */
+  --ui-text-xl: 1.25rem;              /* Carbon heading-03 20px */
+  --ui-weight-normal: 400;
+  --ui-weight-medium: 500;
+  --ui-weight-semibold: 600;
+
+  /* === 余白（Carbon spacing 02〜07） === */
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+}

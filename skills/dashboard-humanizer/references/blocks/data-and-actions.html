@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>部品集: データと操作</title>
+  <!--
+    Blocks B08–B13: data-and-actions
+    一括操作バー、絞り込み、集計ストリップ、操作履歴、プレビュー枠、検索モーダルの部品。
+    各部品は BLOCK:Bxx:<slug>:BEGIN〜END のコメントで囲んだ区間をそのまま写して使う。
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* TOKENS:BEGIN — tokens/<系統>.css の :root で丸ごと置き換える区間 */
+    :root {
+      /* === 案件ごとに差し替え可能な3ノブ === */
+      --brand-accent: #0077C7;            /* SmartHR MAIN */
+      --brand-accent-hover: #0068AE;      /* SmartHR hoverColor = darken(0.05, MAIN) */
+      --brand-accent-subtle: #E8F3FB;
+      --brand-heading: #1E2329;           /* TEXT_BLACK #23221e をクール側へ */
+      --radius-base: 6px;                 /* SmartHR radius.m */
+      --density-row-h: 42px;
+    
+      /* === 背景と境界線 === */
+      --ui-bg: #F7F8FA;                   /* BACKGROUND #f8f7f6 → クール */
+      --ui-bg-subtle: #EEF1F5;            /* HEAD #edebe8 → クール（テーブルヘッダ） */
+      --ui-surface: #FFFFFF;
+      --ui-border: #D5DAE1;               /* BORDER #d6d3d0 → クール */
+      --ui-border-strong: #8A93A0;        /* 入力枠。白上 3:1 以上（SmartHR は BORDER と共通） */
+    
+      /* === 文字階層 === */
+      --ui-ink: #1E2329;
+      --ui-ink-secondary: #4A525C;
+      --ui-ink-muted: #5E6670;            /* TEXT_GREY #706d65 → クール、#F7F8FA 上で 5.5:1 */
+      --ui-on-accent: #FFFFFF;
+    
+      /* === サイドバー（ライト） === */
+      --ui-sidebar-bg: #FFFFFF;
+      --ui-sidebar-ink: #2B323B;
+      --ui-sidebar-muted: #5E6670;
+      --ui-sidebar-border: #D5DAE1;
+      --ui-sidebar-active-bg: #E8F3FB;
+      --ui-sidebar-active-ink: #005C99;
+    
+      /* === 状態色 === */
+      --ui-danger-ink: #C2134B;           /* SmartHR DANGER #e01e5a を本文用に暗く */
+      --ui-danger-bg: #FDEEF3;
+      --ui-danger-border: #F6C2D3;
+      --ui-warn-ink: #8A5A00;             /* WARNING_YELLOW #ffcc17 は塗り専用のため文字色は別に置く */
+      --ui-warn-bg: #FFF8DB;
+      --ui-warn-border: #FFE38A;
+      --ui-ok-ink: #0F7A4A;
+      --ui-ok-bg: #EAF7F0;
+      --ui-ok-border: #B4E2C9;
+      --ui-info-ink: #005C99;
+      --ui-info-bg: #E8F3FB;
+      --ui-info-border: #B5D9F2;
+    
+      /* === 角丸とシャドウ（SmartHR LAYER1/2 の形を、色をスレートに替えて薄めた） === */
+      --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+      --ui-radius-md: var(--radius-base);
+      --ui-radius-lg: calc(var(--radius-base) + 2px);    /* SmartHR radius.l 8px */
+      --ui-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.08);
+      --ui-shadow-sm: 0 2px 4px rgba(15, 23, 42, 0.08), 0 0 4px rgba(15, 23, 42, 0.06);
+      --ui-shadow-lg: 0 4px 10px rgba(15, 23, 42, 0.16), 0 8px 24px rgba(15, 23, 42, 0.10);
+    
+      /* === 組版 === */
+      --ui-font-sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --ui-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --ui-text-xs: 0.75rem;              /* SmartHR XS 12px */
+      --ui-text-sm: 0.8571rem;            /* SmartHR S 13.7px */
+      --ui-text-md: 0.875rem;
+      --ui-text-lg: 1rem;                 /* SmartHR M 16px */
+      --ui-text-xl: 1.2rem;               /* SmartHR L 19.2px */
+      --ui-weight-normal: 400;
+      --ui-weight-medium: 500;
+      --ui-weight-semibold: 600;
+    
+      /* === 余白（SmartHR は 8px 基準の 0.25/0.5/1/1.5/2/3 文字） === */
+      --ui-space-1: 4px;
+      --ui-space-2: 8px;
+      --ui-space-3: 12px;
+      --ui-space-4: 16px;
+      --ui-space-6: 24px;
+      --ui-space-8: 32px;
+    }
+    /* TOKENS:END */
+
+    /* === Base（トークン変数だけを参照する。色・寸法の直書きをしない） === */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: var(--ui-bg);
+      color: var(--ui-ink);
+      font-family: var(--ui-font-sans);
+      font-size: var(--ui-text-md);
+      font-weight: var(--ui-weight-normal);
+      line-height: 1.6;
+      line-break: strict;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, p, ul, ol, dl, dd, figure, pre { margin: 0; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    a { color: var(--brand-accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+    [tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
+    .lucide { width: 16px; height: 16px; stroke-width: 1.75; flex-shrink: 0; }
+    .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); }
+    .muted { color: var(--ui-ink-muted); }
+    .secondary { color: var(--ui-ink-secondary); }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* === Buttons / inputs === */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink);
+      font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); line-height: 1.4;
+      box-shadow: var(--ui-shadow-xs); cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover { background: var(--ui-bg-subtle); text-decoration: none; }
+    .btn--primary { background: var(--brand-accent); border-color: var(--brand-accent); color: var(--ui-on-accent); }
+    .btn--primary:hover { background: var(--brand-accent-hover); border-color: var(--brand-accent-hover); }
+    .btn--ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--ui-ink-secondary); }
+    .btn--ghost:hover { background: var(--ui-bg-subtle); color: var(--ui-ink); }
+    .btn--danger { color: var(--ui-danger-ink); border-color: var(--ui-danger-border); }
+    .btn--danger:hover { background: var(--ui-danger-bg); }
+    .btn--danger-solid { background: var(--ui-danger-ink); border-color: var(--ui-danger-ink); color: var(--ui-on-accent); }
+    .btn--danger-solid:hover { background: color-mix(in srgb, var(--ui-danger-ink) 88%, var(--ui-ink)); }
+    .btn--icon { width: 32px; padding: 0; }
+    .btn--sm { height: 28px; padding: 0 var(--ui-space-2); font-size: var(--ui-text-xs); }
+    .btn--sm.btn--icon { width: 28px; padding: 0; }
+    .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+    .input, .select {
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink); font-size: var(--ui-text-sm);
+    }
+    .input::placeholder { color: var(--ui-ink-muted); }
+    .input:focus, .select:focus { outline: none; border-color: var(--brand-accent); box-shadow: 0 0 0 3px var(--brand-accent-subtle); }
+    kbd {
+      display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px;
+      border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-bg-subtle);
+      color: var(--ui-ink-secondary); font-family: var(--ui-font-mono); font-size: var(--ui-text-xs); line-height: 1;
+    }
+
+    /* === 状態表示（背景付きピルは要対応の状態だけ。通常状態は点＋文字） === */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px;
+      border: 1px solid transparent; border-radius: 999px;
+      font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); line-height: 1; white-space: nowrap;
+    }
+    .badge .lucide { width: 12px; height: 12px; }
+    .badge--danger { color: var(--ui-danger-ink); background: var(--ui-danger-bg); border-color: var(--ui-danger-border); }
+    .badge--warn { color: var(--ui-warn-ink); background: var(--ui-warn-bg); border-color: var(--ui-warn-border); }
+    .badge--info { color: var(--ui-info-ink); background: var(--ui-info-bg); border-color: var(--ui-info-border); }
+    .status { display: inline-flex; align-items: center; gap: 6px; color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); white-space: nowrap; }
+    .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-border-strong); }
+    .status--ok::before { background: var(--ui-ok-ink); }
+    .status--warn::before { background: var(--ui-warn-ink); }
+    .status--info::before { background: var(--ui-info-ink); }
+
+    /* === Table === */
+    .table-wrap { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-xs); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); }
+    th, td { height: var(--density-row-h); padding: 0 var(--ui-space-3); border-bottom: 1px solid var(--ui-border); text-align: left; white-space: nowrap; }
+    th { background: var(--ui-bg-subtle); color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    th.num, td.num { text-align: right; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .col-check { width: 40px; padding-right: 0; }
+    .col-check input { width: 16px; height: 16px; accent-color: var(--brand-accent); }
+    .cell-primary { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+
+    /* === Dialog（<dialog> 要素。外側の枠はこの1枚だけ） === */
+    dialog.modal {
+      width: min(440px, calc(100vw - 32px)); padding: 0;
+      border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg);
+      background: var(--ui-surface); color: var(--ui-ink); box-shadow: var(--ui-shadow-lg);
+    }
+    dialog.modal::backdrop { background: color-mix(in srgb, var(--ui-ink) 40%, transparent); }
+
+    /* === 部品集ページの枠組み（部品どうしは上罫線だけで区切り、外枠のカードで包まない） === */
+    .catalog { max-width: 1080px; margin: 0 auto; padding: var(--ui-space-8) var(--ui-space-8) 120px; }
+    .catalog-header { display: flex; align-items: baseline; gap: var(--ui-space-3); padding-bottom: var(--ui-space-6); }
+    .catalog-title { font-size: var(--ui-text-xl); font-weight: var(--ui-weight-semibold); line-height: 1.4; color: var(--brand-heading); }
+    .block-section { border-top: 1px solid var(--ui-border); padding: var(--ui-space-6) 0 var(--ui-space-8); }
+    .block-title { display: flex; align-items: baseline; gap: var(--ui-space-2); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); line-height: 1.4; color: var(--brand-heading); }
+    .block-id { color: var(--ui-ink-muted); font-family: var(--ui-font-mono); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); }
+    .block-stage { position: relative; margin-top: var(--ui-space-4); }
+
+    /* === モック操作パネル（製品画面の DOM とは分離し、右下に1箇所だけ置く） === */
+    #demo-controls {
+      position: fixed; right: 16px; bottom: 16px; z-index: 1000; width: 240px;
+      background: var(--ui-surface); color: var(--ui-ink-secondary);
+      border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-lg);
+      font-size: var(--ui-text-xs);
+    }
+    #demo-controls summary { display: flex; align-items: center; gap: 6px; padding: 8px 12px; cursor: pointer; list-style: none; font-weight: var(--ui-weight-medium); }
+    #demo-controls summary::-webkit-details-marker { display: none; }
+    #demo-controls .demo-controls__body { display: grid; gap: 6px; padding: 8px 12px 12px; border-top: 1px solid var(--ui-border); }
+    #demo-controls button { height: 28px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-bg-subtle); font-size: var(--ui-text-xs); cursor: pointer; text-align: left; padding: 0 8px; }
+    #demo-controls button[aria-pressed="true"] { border-color: var(--brand-accent); color: var(--brand-accent); background: var(--brand-accent-subtle); }
+
+    /* === B08: 一括操作バー（表の見出し行の上に重ね、選択中だけ出す） === */
+    .bulk-bar {
+      display: flex; align-items: center; gap: var(--ui-space-2);
+      min-height: 48px; padding: var(--ui-space-2) var(--ui-space-3);
+      background: var(--brand-accent-subtle); border-bottom: 1px solid var(--ui-border);
+      font-size: var(--ui-text-sm);
+    }
+    .bulk-bar__count { margin-right: auto; color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+    tbody tr.is-selected { background: color-mix(in srgb, var(--brand-accent-subtle) 60%, transparent); }
+
+    /* === B09: 複合絞り込みポップオーバー === */
+    .popover-anchor { position: relative; display: inline-block; }
+    .filter-popover {
+      position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; width: 340px;
+      background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg);
+      box-shadow: var(--ui-shadow-sm);
+    }
+    fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+    .filter-popover__group { display: grid; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-4); border-bottom: 1px solid var(--ui-border); }
+    .filter-popover__group legend { padding: 0; margin-bottom: var(--ui-space-2); color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    .filter-popover__range { display: flex; align-items: center; gap: var(--ui-space-2); }
+    .filter-popover__range .input { flex: 1; min-width: 0; }
+    .filter-popover__checks { display: flex; flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-4); font-size: var(--ui-text-sm); }
+    .filter-popover__checks label { display: inline-flex; align-items: center; gap: 6px; }
+    .filter-popover__checks input { width: 16px; height: 16px; accent-color: var(--brand-accent); }
+    .filter-popover__foot { display: flex; justify-content: flex-end; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-4); }
+    .filter-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--brand-accent); color: var(--ui-on-accent); font-size: var(--ui-text-xs); line-height: 1; }
+    .block-stage--popover { min-height: 330px; }
+
+    /* === B10: 2段の集計ストリップ（KPI カード群の代わり。上段に 12px のラベル、下段に 20px の数値。セル間は 1px 縦線、外枠の箱は作らない） === */
+    .summary-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--ui-border); border-bottom: 1px solid var(--ui-border); }
+    .summary-strip > div { display: grid; gap: 2px; min-width: 0; padding: var(--ui-space-3) var(--ui-space-4); }
+    .summary-strip > div:first-child { padding-left: 0; }
+    .summary-strip > div + div { border-left: 1px solid var(--ui-border); }
+    .summary-strip dt { color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); }
+    .summary-strip dd { color: var(--ui-ink); font-size: var(--ui-text-xl); font-weight: var(--ui-weight-semibold); font-variant-numeric: tabular-nums; line-height: 1.35; white-space: nowrap; }
+    .summary-strip .is-alert dd { color: var(--ui-danger-ink); }
+
+    /* === B11: 監査タイムライン（小カードで囲まない。縦線は 1px の疑似要素） === */
+    .timeline { list-style: none; padding: 0; }
+    .timeline__item { position: relative; display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: var(--ui-space-4); padding: 0 0 var(--ui-space-4) 20px; font-size: var(--ui-text-sm); }
+    .timeline__item::before { content: ""; position: absolute; left: 4px; top: 8px; bottom: -8px; width: 1px; background: var(--ui-border); }
+    .timeline__item:last-child::before { display: none; }
+    .timeline__item::after { content: ""; position: absolute; left: 0; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--ui-surface); box-shadow: 0 0 0 1px var(--ui-border-strong); }
+    .timeline__item.is-alert::after { background: var(--ui-danger-ink); box-shadow: none; }
+    .timeline__time { color: var(--ui-ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .timeline__actor { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+    .timeline__change { color: var(--ui-ink-secondary); }
+    .timeline__diff { font-variant-numeric: tabular-nums; }
+    .timeline__diff del { color: var(--ui-ink-muted); }
+
+    /* === B12: コード・設定値・Markdown プレビュー枠 === */
+    .code-view { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); overflow: hidden; }
+    .code-view__bar { display: flex; align-items: center; gap: var(--ui-space-2); height: 44px; padding: 0 var(--ui-space-2) 0 var(--ui-space-3); background: var(--ui-bg-subtle); border-bottom: 1px solid var(--ui-border); }
+    .code-view__name { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; color: var(--ui-ink); font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); }
+    .code-view__name .lucide { color: var(--ui-ink-muted); }
+    .code-view__body { max-height: 320px; overflow: auto; padding: var(--ui-space-3) var(--ui-space-4); color: var(--ui-ink); font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); line-height: 1.7; white-space: pre; tab-size: 2; }
+
+    /* === B13: キーボード検索モーダル === */
+    dialog.palette { width: min(560px, calc(100vw - 32px)); margin-top: 12vh; }
+    .palette__search { display: flex; align-items: center; gap: var(--ui-space-2); padding: 0 var(--ui-space-4); border-bottom: 1px solid var(--ui-border); }
+    .palette__search .lucide { color: var(--ui-ink-muted); }
+    .palette__input { flex: 1; height: 48px; border: 0; background: transparent; font-size: var(--ui-text-md); }
+    .palette__input:focus { outline: none; }
+    .palette__list { max-height: 360px; overflow: auto; list-style: none; padding: var(--ui-space-2); }
+    .palette__group { padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-1); color: var(--ui-ink-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    .palette__option { display: flex; align-items: center; gap: var(--ui-space-2); height: 36px; padding: 0 var(--ui-space-2); border-radius: var(--ui-radius-md); font-size: var(--ui-text-sm); cursor: pointer; }
+    .palette__option .lucide { color: var(--ui-ink-muted); }
+    .palette__option[aria-selected="true"] { background: var(--brand-accent-subtle); color: var(--ui-ink); }
+    .palette__meta { margin-left: auto; color: var(--ui-ink-muted); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; }
+    .palette__foot { display: flex; gap: var(--ui-space-4); padding: var(--ui-space-2) var(--ui-space-4); border-top: 1px solid var(--ui-border); color: var(--ui-ink-muted); font-size: var(--ui-text-xs); }
+    .palette__foot span { display: inline-flex; align-items: center; gap: 4px; }
+    .palette-trigger { justify-content: flex-start; width: 280px; color: var(--ui-ink-muted); }
+    .palette-trigger kbd { margin-left: auto; }
+
+    /* === B21: 明細表の右端合計フッター行（金額列を右端に置き、直前セルにラベルを右寄せで添える） === */
+    tfoot td { border-top: 1px solid var(--ui-border-strong); border-bottom: 0; background: var(--ui-bg-subtle); color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
+    tfoot td.tfoot-label { text-align: right; color: var(--ui-ink-secondary); font-weight: var(--ui-weight-medium); }
+  </style>
+</head>
+<body>
+  <main class="catalog">
+    <header class="catalog-header">
+      <h1 class="catalog-title">部品集: データと操作</h1>
+      <span class="block-id">B08–B13, B21</span>
+    </header>
+
+    <section class="block-section" aria-labelledby="b08-title">
+      <h2 class="block-title" id="b08-title"><span class="block-id">B08</span>複数選択時の一括操作バー</h2>
+      <div class="block-stage">
+<!-- BLOCK:B08:bulk-action-bar:BEGIN -->
+        <div class="table-wrap" data-bulk-table>
+          <div class="bulk-bar" role="toolbar" aria-label="選択した請求書の一括操作" data-bulk-bar>
+            <span class="bulk-bar__count tnum" data-bulk-count>3件を選択中</span>
+            <button class="btn btn--primary btn--sm" type="button"><i data-lucide="check-check"></i>一括承認</button>
+            <button class="btn btn--sm" type="button"><i data-lucide="download"></i>CSV 書き出し</button>
+            <button class="btn btn--sm" type="button" data-bulk-clear>選択解除</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th class="col-check"><input type="checkbox" aria-label="表示中の行をすべて選択" data-bulk-all /></th>
+                <th>請求番号</th>
+                <th>取引先</th>
+                <th class="num">金額（税込）</th>
+                <th>支払期日</th>
+                <th>状態</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="is-selected"><td class="col-check"><input type="checkbox" aria-label="INV-2026-1140 を選択" checked /></td><td class="mono">INV-2026-1140</td><td class="cell-primary">東邦精機工業株式会社</td><td class="num">¥594,000</td><td class="tnum">2026/12/27</td><td><span class="status status--warn">承認待ち</span></td></tr>
+              <tr class="is-selected"><td class="col-check"><input type="checkbox" aria-label="INV-2026-1138 を選択" checked /></td><td class="mono">INV-2026-1138</td><td class="cell-primary">株式会社ミライエ・ヘルスケア・ソリューションズ</td><td class="num">¥2,145,000</td><td class="tnum">2026/12/25</td><td><span class="status status--warn">承認待ち</span></td></tr>
+              <tr class="is-selected"><td class="col-check"><input type="checkbox" aria-label="INV-2026-1133 を選択" checked /></td><td class="mono">INV-2026-1133</td><td class="cell-primary">株式会社カナメ建設</td><td class="num">¥7,920,000</td><td class="tnum">2026/12/31</td><td><span class="status status--warn">承認待ち</span></td></tr>
+              <tr><td class="col-check"><input type="checkbox" aria-label="INV-2026-1142 を選択" /></td><td class="mono">INV-2026-1142</td><td class="cell-primary">株式会社北斗ロジスティクス</td><td class="num">¥1,284,700</td><td class="tnum">2026/12/31</td><td><span class="status status--info">送付済み</span></td></tr>
+              <tr><td class="col-check"><input type="checkbox" aria-label="INV-2026-1139 を選択" /></td><td class="mono">INV-2026-1139</td><td class="cell-primary">有限会社まるやま青果</td><td class="num">¥86,240</td><td class="tnum">2026/12/26</td><td><span class="status status--info">送付済み</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+<!-- BLOCK:B08:bulk-action-bar:END -->
+      </div>
+    </section>
+
+    <section class="block-section" aria-labelledby="b09-title">
+      <h2 class="block-title" id="b09-title"><span class="block-id">B09</span>複合絞り込みポップオーバー</h2>
+      <div class="block-stage block-stage--popover">
+<!-- BLOCK:B09:filter-popover:BEGIN -->
+        <div class="popover-anchor">
+          <button class="btn" type="button" aria-expanded="true" aria-controls="filter-popover" data-popover-toggle><i data-lucide="list-filter"></i>絞り込み<span class="filter-count tnum">2</span></button>
+          <div class="filter-popover" id="filter-popover" role="dialog" aria-label="絞り込み条件">
+            <fieldset class="filter-popover__group">
+              <legend>発行日</legend>
+              <div class="filter-popover__range">
+                <input class="input tnum" type="date" value="2026-10-01" aria-label="発行日の開始" />
+                <span class="muted">〜</span>
+                <input class="input tnum" type="date" value="2026-11-30" aria-label="発行日の終了" />
+              </div>
+            </fieldset>
+            <fieldset class="filter-popover__group">
+              <legend>状態</legend>
+              <div class="filter-popover__checks">
+                <label><input type="checkbox" checked />承認待ち</label>
+                <label><input type="checkbox" checked />差戻し</label>
+                <label><input type="checkbox" />送付済み</label>
+                <label><input type="checkbox" />入金済み</label>
+              </div>
+            </fieldset>
+            <fieldset class="filter-popover__group">
+              <legend>担当者</legend>
+              <select class="select" aria-label="担当者">
+                <option>すべての担当者</option>
+                <option>佐藤 真由</option>
+                <option>田中 亮</option>
+                <option>小林 健太</option>
+              </select>
+            </fieldset>
+            <div class="filter-popover__foot">
+              <button class="btn" type="button">クリア</button>
+              <button class="btn btn--primary" type="button">適用</button>
+            </div>
+          </div>
+        </div>
+<!-- BLOCK:B09:filter-popover:END -->
+      </div>
+    </section>
+
+    <section class="block-section" aria-labelledby="b10-title">
+      <h2 class="block-title" id="b10-title"><span class="block-id">B10</span>2段の集計ストリップ</h2>
+      <div class="block-stage">
+<!-- BLOCK:B10:inline-summary-strip:BEGIN -->
+        <dl class="summary-strip" aria-label="絞り込み結果の集計">
+          <div><dt>対象</dt><dd>128 件</dd></div>
+          <div><dt>請求額合計</dt><dd>¥48,219,350</dd></div>
+          <div><dt>未入金</dt><dd>¥12,804,700</dd></div>
+          <div class="is-alert"><dt>要確認</dt><dd>2 件</dd></div>
+        </dl>
+<!-- BLOCK:B10:inline-summary-strip:END -->
+      </div>
+    </section>
+
+    <section class="block-section" aria-labelledby="b11-title">
+      <h2 class="block-title" id="b11-title"><span class="block-id">B11</span>監査タイムライン</h2>
+      <div class="block-stage">
+<!-- BLOCK:B11:audit-timeline:BEGIN -->
+        <ol class="timeline" aria-label="操作履歴">
+          <li class="timeline__item is-alert">
+            <time class="timeline__time" datetime="2026-12-08T09:14">2026/12/08 09:14</time>
+            <div><span class="timeline__actor">自動処理</span> <span class="timeline__change">支払期日を過ぎたため状態を「期日超過」に変更</span></div>
+          </li>
+          <li class="timeline__item">
+            <time class="timeline__time" datetime="2026-12-05T17:42">2026/12/05 17:42</time>
+            <div><span class="timeline__actor">田中 亮</span> <span class="timeline__change">取引先へ催促メールを送信（送信先 経理ご担当者様）</span></div>
+          </li>
+          <li class="timeline__item">
+            <time class="timeline__time" datetime="2026-11-29T10:05">2026/11/29 10:05</time>
+            <div><span class="timeline__actor">佐藤 真由</span> <span class="timeline__change">金額を変更 <span class="timeline__diff"><del>¥3,000,000</del> → ¥3,300,000</span></span></div>
+          </li>
+          <li class="timeline__item">
+            <time class="timeline__time" datetime="2026-11-28T16:20">2026/11/28 16:20</time>
+            <div><span class="timeline__actor">小林 健太</span> <span class="timeline__change">承認</span></div>
+          </li>
+          <li class="timeline__item">
+            <time class="timeline__time" datetime="2026-11-28T11:37">2026/11/28 11:37</time>
+            <div><span class="timeline__actor">佐藤 真由</span> <span class="timeline__change">下書きから承認依頼へ変更（承認者 小林 健太）</span></div>
+          </li>
+          <li class="timeline__item">
+            <time class="timeline__time" datetime="2026-11-27T15:02">2026/11/27 15:02</time>
+            <div><span class="timeline__actor">佐藤 真由</span> <span class="timeline__change">請求書 INV-2026-1141 を作成</span></div>
+          </li>
+        </ol>
+<!-- BLOCK:B11:audit-timeline:END -->
+      </div>
+    </section>
+
+    <section class="block-section" aria-labelledby="b12-title">
+      <h2 class="block-title" id="b12-title"><span class="block-id">B12</span>コード・設定値・Markdown プレビュー枠</h2>
+      <div class="block-stage">
+<!-- BLOCK:B12:code-markdown-preview:BEGIN -->
+        <div class="code-view">
+          <div class="code-view__bar">
+            <span class="code-view__name"><i data-lucide="file-text"></i>請求書送付メール.md</span>
+            <button class="btn btn--sm" type="button" data-copy-target="mail-template"><i data-lucide="copy"></i><span data-copy-label>コピー</span></button>
+            <button class="btn btn--primary btn--sm" type="button"><i data-lucide="save"></i>保存</button>
+          </div>
+<pre class="code-view__body" id="mail-template"># {{取引先名}} 御中
+
+いつもお世話になっております。{{自社名}}の{{担当者名}}です。
+
+{{対象月}}分のご請求書をお送りします。
+
+| 項目 | 内容 |
+| --- | --- |
+| 請求番号 | {{請求番号}} |
+| ご請求金額（税込） | {{請求金額}} |
+| お支払期日 | {{支払期日}} |
+
+- 振込手数料は貴社にてご負担ください。
+- ご不明点は本メールへの返信でお知らせください。</pre>
+        </div>
+<!-- BLOCK:B12:code-markdown-preview:END -->
+      </div>
+    </section>
+
+    <section class="block-section" aria-labelledby="b13-title">
+      <h2 class="block-title" id="b13-title"><span class="block-id">B13</span>キーボード検索モーダル</h2>
+      <div class="block-stage">
+<!-- BLOCK:B13:command-palette-dialog:BEGIN -->
+        <button class="btn palette-trigger" type="button" data-open-palette><i data-lucide="search"></i>画面や取引先を検索<kbd>⌘K</kbd></button>
+        <dialog class="modal palette" id="command-palette" aria-label="画面と取引先の検索">
+          <div class="palette__search">
+            <i data-lucide="search"></i>
+            <input class="palette__input" type="search" placeholder="画面名、取引先名、請求番号で検索" aria-label="検索語" aria-controls="palette-list" data-palette-input />
+            <kbd>Esc</kbd>
+          </div>
+          <ul class="palette__list" id="palette-list" role="listbox" aria-label="検索結果">
+            <li class="palette__group" role="presentation">画面</li>
+            <li class="palette__option" role="option" aria-selected="true"><i data-lucide="file-text"></i>請求書</li>
+            <li class="palette__option" role="option" aria-selected="false"><i data-lucide="arrow-left-right"></i>入金消込</li>
+            <li class="palette__option" role="option" aria-selected="false"><i data-lucide="upload"></i>データ取り込み</li>
+            <li class="palette__group" role="presentation">取引先</li>
+            <li class="palette__option" role="option" aria-selected="false"><i data-lucide="building-2"></i>株式会社北斗ロジスティクス<span class="palette__meta">請求書 24 件</span></li>
+            <li class="palette__option" role="option" aria-selected="false"><i data-lucide="building-2"></i>東邦精機工業株式会社<span class="palette__meta">請求書 9 件</span></li>
+            <li class="palette__group" role="presentation">請求書</li>
+            <li class="palette__option" role="option" aria-selected="false"><i data-lucide="file-text"></i>INV-2026-1141 合同会社しらかば設計事務所<span class="palette__meta">¥3,300,000</span></li>
+          </ul>
+          <div class="palette__foot">
+            <span><kbd>↑</kbd><kbd>↓</kbd>移動</span>
+            <span><kbd>Enter</kbd>開く</span>
+            <span><kbd>Esc</kbd>閉じる</span>
+          </div>
+        </dialog>
+<!-- BLOCK:B13:command-palette-dialog:END -->
+      </div>
+    </section>
+
+    <section class="block-section" aria-labelledby="b21-title">
+      <h2 class="block-title" id="b21-title"><span class="block-id">B21</span>明細表の右端合計フッター行</h2>
+      <div class="block-stage">
+<!-- BLOCK:B21:table-total-footer:BEGIN -->
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>契約番号</th>
+                <th>サービス</th>
+                <th>状態</th>
+                <th class="num">数量</th>
+                <th class="num">月額（税抜）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="tnum">CT-2021-0042</td>
+                <td class="cell-primary">倉庫管理クラウド プロフェッショナル</td>
+                <td><span class="status status--ok">契約中</span></td>
+                <td class="num">1式</td>
+                <td class="num">¥980,000</td>
+              </tr>
+              <tr>
+                <td class="tnum">CT-2021-0043</td>
+                <td class="cell-primary">利用者ライセンス（追加 40 名分）</td>
+                <td><span class="status status--ok">契約中</span></td>
+                <td class="num">140名</td>
+                <td class="num">¥420,000</td>
+              </tr>
+              <tr>
+                <td class="tnum">CT-2022-0107</td>
+                <td class="cell-primary">配車計画オプション</td>
+                <td><span class="status status--ok">契約中</span></td>
+                <td class="num">1式</td>
+                <td class="num">¥180,000</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="4" class="tfoot-label">契約中 3 件の月額合計（税抜）</td>
+                <td class="num">¥1,580,000</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+<!-- BLOCK:B21:table-total-footer:END -->
+      </div>
+    </section>
+  </main>
+
+  <details id="demo-controls" data-demo-controls>
+    <summary><i data-lucide="sliders-horizontal"></i>モック操作</summary>
+    <div class="demo-controls__body">
+      <button type="button" data-demo="palette">検索モーダルを開く</button>
+      <button type="button" data-demo="reselect">3件を選び直す</button>
+    </div>
+  </details>
+
+  <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.min.js" integrity="sha384-fwFZu/W4jQGjDm7nioPLVWVdT/j9eDRcHN7Otg9U/hRD60LEhWduz/qvBAT1A/Q2" crossorigin="anonymous"></script>
+  <script>
+    // Lucide の <i data-lucide> を SVG に置き換える。画面を書き換えたあとも呼び直す。
+    function renderIcons() { if (window.lucide) window.lucide.createIcons({ attrs: { 'stroke-width': 1.75 } }); }
+    renderIcons();
+  </script>
+  <script>
+    // B08: 行のチェック数を数えて一括操作バーの件数を書き換え、0 件ならバーを隠す。
+    const bulkTable = document.querySelector('[data-bulk-table]');
+    const rowChecks = () => [...bulkTable.querySelectorAll('tbody input[type="checkbox"]')];
+    function syncBulk() {
+      const n = rowChecks().filter((c) => c.checked).length;
+      rowChecks().forEach((c) => c.closest('tr').classList.toggle('is-selected', c.checked));
+      bulkTable.querySelector('[data-bulk-count]').textContent = `${n}件を選択中`;
+      bulkTable.querySelector('[data-bulk-bar]').hidden = n === 0;
+      const all = bulkTable.querySelector('[data-bulk-all]');
+      all.checked = n === rowChecks().length;
+      all.indeterminate = n > 0 && n < rowChecks().length;
+    }
+    bulkTable.addEventListener('change', (e) => {
+      if (e.target.matches('[data-bulk-all]')) rowChecks().forEach((c) => { c.checked = e.target.checked; });
+      syncBulk();
+    });
+    bulkTable.querySelector('[data-bulk-clear]').addEventListener('click', () => { rowChecks().forEach((c) => { c.checked = false; }); syncBulk(); });
+    syncBulk();
+
+    // B09: 絞り込みボタンでポップオーバーを開閉し、aria-expanded を合わせる。
+    const popToggle = document.querySelector('[data-popover-toggle]');
+    const popover = document.getElementById(popToggle.getAttribute('aria-controls'));
+    popToggle.addEventListener('click', () => {
+      const open = popover.hidden;
+      popover.hidden = !open;
+      popToggle.setAttribute('aria-expanded', String(open));
+    });
+
+    // B12: 本文をクリップボードへ写し、ボタンの文言を 2 秒だけ「コピーしました」に変える。
+    document.querySelectorAll('[data-copy-target]').forEach((btn) => btn.addEventListener('click', async () => {
+      const text = document.getElementById(btn.dataset.copyTarget).textContent;
+      try { await navigator.clipboard.writeText(text); } catch (_) { /* クリップボード権限がない環境では文言だけ変える */ }
+      const label = btn.querySelector('[data-copy-label]');
+      label.textContent = 'コピーしました';
+      setTimeout(() => { label.textContent = 'コピー'; }, 2000);
+    }));
+
+    // B13: ボタンか ⌘K / Ctrl+K でモーダルを開き、↑↓ で選択行を動かす。Esc は <dialog> が閉じる。
+    const palette = document.getElementById('command-palette');
+    const options = [...palette.querySelectorAll('[role="option"]')];
+    let active = 0;
+    function openPalette() { if (!palette.open) palette.showModal(); palette.querySelector('[data-palette-input]').focus(); }
+    function moveActive(step) {
+      active = (active + step + options.length) % options.length;
+      options.forEach((o, i) => o.setAttribute('aria-selected', String(i === active)));
+      options[active].scrollIntoView({ block: 'nearest' });
+    }
+    document.querySelector('[data-open-palette]').addEventListener('click', openPalette);
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openPalette(); }
+    });
+    palette.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); moveActive(1); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); moveActive(-1); }
+      if (e.key === 'Enter') { e.preventDefault(); palette.close(); }
+    });
+    options.forEach((o, i) => o.addEventListener('click', () => { active = i; moveActive(0); palette.close(); }));
+  </script>
+  <script>
+    // モック操作: 検索モーダルを開く、一括操作バーを出し直す（製品の挙動ではない）。
+    document.querySelector('#demo-controls [data-demo="palette"]').addEventListener('click', openPalette);
+    document.querySelector('#demo-controls [data-demo="reselect"]').addEventListener('click', () => {
+      rowChecks().forEach((c, i) => { c.checked = i < 3; });
+      syncBulk();
+    });
+  </script>
+</body>
+</html>

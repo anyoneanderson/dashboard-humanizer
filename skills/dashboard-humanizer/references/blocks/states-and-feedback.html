@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>部品集: 状態と通知</title>
+  <!--
+    Blocks B01–B07: states-and-feedback
+    空状態、注意バナー、確認ダイアログ、読み込み中、部分失敗、トーストの部品。
+    各部品は BLOCK:Bxx:<slug>:BEGIN〜END のコメントで囲んだ区間をそのまま写して使う。
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* TOKENS:BEGIN — tokens/<系統>.css の :root で丸ごと置き換える区間 */
+    :root {
+      /* === 案件ごとに差し替え可能な3ノブ === */
+      --brand-accent: #0077C7;            /* SmartHR MAIN */
+      --brand-accent-hover: #0068AE;      /* SmartHR hoverColor = darken(0.05, MAIN) */
+      --brand-accent-subtle: #E8F3FB;
+      --brand-heading: #1E2329;           /* TEXT_BLACK #23221e をクール側へ */
+      --radius-base: 6px;                 /* SmartHR radius.m */
+      --density-row-h: 42px;
+    
+      /* === 背景と境界線 === */
+      --ui-bg: #F7F8FA;                   /* BACKGROUND #f8f7f6 → クール */
+      --ui-bg-subtle: #EEF1F5;            /* HEAD #edebe8 → クール（テーブルヘッダ） */
+      --ui-surface: #FFFFFF;
+      --ui-border: #D5DAE1;               /* BORDER #d6d3d0 → クール */
+      --ui-border-strong: #8A93A0;        /* 入力枠。白上 3:1 以上（SmartHR は BORDER と共通） */
+    
+      /* === 文字階層 === */
+      --ui-ink: #1E2329;
+      --ui-ink-secondary: #4A525C;
+      --ui-ink-muted: #5E6670;            /* TEXT_GREY #706d65 → クール、#F7F8FA 上で 5.5:1 */
+      --ui-on-accent: #FFFFFF;
+    
+      /* === サイドバー（ライト） === */
+      --ui-sidebar-bg: #FFFFFF;
+      --ui-sidebar-ink: #2B323B;
+      --ui-sidebar-muted: #5E6670;
+      --ui-sidebar-border: #D5DAE1;
+      --ui-sidebar-active-bg: #E8F3FB;
+      --ui-sidebar-active-ink: #005C99;
+    
+      /* === 状態色 === */
+      --ui-danger-ink: #C2134B;           /* SmartHR DANGER #e01e5a を本文用に暗く */
+      --ui-danger-bg: #FDEEF3;
+      --ui-danger-border: #F6C2D3;
+      --ui-warn-ink: #8A5A00;             /* WARNING_YELLOW #ffcc17 は塗り専用のため文字色は別に置く */
+      --ui-warn-bg: #FFF8DB;
+      --ui-warn-border: #FFE38A;
+      --ui-ok-ink: #0F7A4A;
+      --ui-ok-bg: #EAF7F0;
+      --ui-ok-border: #B4E2C9;
+      --ui-info-ink: #005C99;
+      --ui-info-bg: #E8F3FB;
+      --ui-info-border: #B5D9F2;
+    
+      /* === 角丸とシャドウ（SmartHR LAYER1/2 の形を、色をスレートに替えて薄めた） === */
+      --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+      --ui-radius-md: var(--radius-base);
+      --ui-radius-lg: calc(var(--radius-base) + 2px);    /* SmartHR radius.l 8px */
+      --ui-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.08);
+      --ui-shadow-sm: 0 2px 4px rgba(15, 23, 42, 0.08), 0 0 4px rgba(15, 23, 42, 0.06);
+      --ui-shadow-lg: 0 4px 10px rgba(15, 23, 42, 0.16), 0 8px 24px rgba(15, 23, 42, 0.10);
+    
+      /* === 組版 === */
+      --ui-font-sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --ui-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --ui-text-xs: 0.75rem;              /* SmartHR XS 12px */
+      --ui-text-sm: 0.8571rem;            /* SmartHR S 13.7px */
+      --ui-text-md: 0.875rem;
+      --ui-text-lg: 1rem;                 /* SmartHR M 16px */
+      --ui-text-xl: 1.2rem;               /* SmartHR L 19.2px */
+      --ui-weight-normal: 400;
+      --ui-weight-medium: 500;
+      --ui-weight-semibold: 600;
+    
+      /* === 余白（SmartHR は 8px 基準の 0.25/0.5/1/1.5/2/3 文字） === */
+      --ui-space-1: 4px;
+      --ui-space-2: 8px;
+      --ui-space-3: 12px;
+      --ui-space-4: 16px;
+      --ui-space-6: 24px;
+      --ui-space-8: 32px;
+    }
+    /* TOKENS:END */
+
+    /* === Base（トークン変数だけを参照する。色・寸法の直書きをしない） === */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: var(--ui-bg);
+      color: var(--ui-ink);
+      font-family: var(--ui-font-sans);
+      font-size: var(--ui-text-md);
+      font-weight: var(--ui-weight-normal);
+      line-height: 1.6;
+      line-break: strict;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, p, ul, ol, dl, dd, figure, pre { margin: 0; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    a { color: var(--brand-accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+    [tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
+    .lucide { width: 16px; height: 16px; stroke-width: 1.75; flex-shrink: 0; }
+    .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); }
+    .muted { color: var(--ui-ink-muted); }
+    .secondary { color: var(--ui-ink-secondary); }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* === Buttons / inputs === */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink);
+      font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); line-height: 1.4;
+      box-shadow: var(--ui-shadow-xs); cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover { background: var(--ui-bg-subtle); text-decoration: none; }
+    .btn--primary { background: var(--brand-accent); border-color: var(--brand-accent); color: var(--ui-on-accent); }
+    .btn--primary:hover { background: var(--brand-accent-hover); border-color: var(--brand-accent-hover); }
+    .btn--ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--ui-ink-secondary); }
+    .btn--ghost:hover { background: var(--ui-bg-subtle); color: var(--ui-ink); }
+    .btn--danger { color: var(--ui-danger-ink); border-color: var(--ui-danger-border); }
+    .btn--danger:hover { background: var(--ui-danger-bg); }
+    .btn--danger-solid { background: var(--ui-danger-ink); border-color: var(--ui-danger-ink); color: var(--ui-on-accent); }
+    .btn--danger-solid:hover { background: color-mix(in srgb, var(--ui-danger-ink) 88%, var(--ui-ink)); }
+    .btn--icon { width: 32px; padding: 0; }
+    .btn--sm { height: 28px; padding: 0 var(--ui-space-2); font-size: var(--ui-text-xs); }
+    .btn--sm.btn--icon { width: 28px; padding: 0; }
+    .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+    .input, .select {
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink); font-size: var(--ui-text-sm);
+    }
+    .input::placeholder { color: var(--ui-ink-muted); }
+    .input:focus, .select:focus { outline: none; border-color: var(--brand-accent); box-shadow: 0 0 0 3px var(--brand-accent-subtle); }
+    kbd {
+      display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px;
+      border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-bg-subtle);
+      color: var(--ui-ink-secondary); font-family: var(--ui-font-mono); font-size: var(--ui-text-xs); line-height: 1;
+    }
+
+    /* === 状態表示（背景付きピルは要対応の状態だけ。通常状態は点＋文字） === */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px;
+      border: 1px solid transparent; border-radius: 999px;
+      font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); line-height: 1; white-space: nowrap;
+    }
+    .badge .lucide { width: 12px; height: 12px; }
+    .badge--danger { color: var(--ui-danger-ink); background: var(--ui-danger-bg); border-color: var(--ui-danger-border); }
+    .badge--warn { color: var(--ui-warn-ink); background: var(--ui-warn-bg); border-color: var(--ui-warn-border); }
+    .badge--info { color: var(--ui-info-ink); background: var(--ui-info-bg); border-color: var(--ui-info-border); }
+    .status { display: inline-flex; align-items: center; gap: 6px; color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); white-space: nowrap; }
+    .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-border-strong); }
+    .status--ok::before { background: var(--ui-ok-ink); }
+    .status--warn::before { background: var(--ui-warn-ink); }
+    .status--info::before { background: var(--ui-info-ink); }
+
+    /* === Table === */
+    .table-wrap { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-xs); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); }
+    th, td { height: var(--density-row-h); padding: 0 var(--ui-space-3); border-bottom: 1px solid var(--ui-border); text-align: left; white-space: nowrap; }
+    th { background: var(--ui-bg-subtle); color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    th.num, td.num { text-align: right; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .col-check { width: 40px; padding-right: 0; }
+    .col-check input { width: 16px; height: 16px; accent-color: var(--brand-accent); }
+    .cell-primary { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+
+    /* === Dialog（<dialog> 要素。外側の枠はこの1枚だけ） === */
+    dialog.modal {
+      width: min(440px, calc(100vw - 32px)); padding: 0;
+      border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg);
+      background: var(--ui-surface); color: var(--ui-ink); box-shadow: var(--ui-shadow-lg);
+    }
+    dialog.modal::backdrop { background: color-mix(in srgb, var(--ui-ink) 40%, transparent); }
+
+    /* === 部品集ページの枠組み（部品どうしは上罫線だけで区切り、外枠のカードで包まない） === */
+    .catalog { max-width: 1080px; margin: 0 auto; padding: var(--ui-space-8) var(--ui-space-8) 120px; }
+    .catalog-header { display: flex; align-items: baseline; gap: var(--ui-space-3); padding-bottom: var(--ui-space-6); }
+    .catalog-title { font-size: var(--ui-text-xl); font-weight: var(--ui-weight-semibold); line-height: 1.4; color: var(--brand-heading); }
+    .block-section { border-top: 1px solid var(--ui-border); padding: var(--ui-space-6) 0 var(--ui-space-8); }
+    .block-title { display: flex; align-items: baseline; gap: var(--ui-space-2); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); line-height: 1.4; color: var(--brand-heading); }
+    .block-id { color: var(--ui-ink-muted); font-family: var(--ui-font-mono); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); }
+    .block-stage { position: relative; margin-top: var(--ui-space-4); }
+
+    /* === モック操作パネル（製品画面の DOM とは分離し、右下に1箇所だけ置く） === */
+    #demo-controls {
+      position: fixed; right: 16px; bottom: 16px; z-index: 1000; width: 240px;
+      background: var(--ui-surface); color: var(--ui-ink-secondary);
+      border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-lg);
+      font-size: var(--ui-text-xs);
+    }
+    #demo-controls summary { display: flex; align-items: center; gap: 6px; padding: 8px 12px; cursor: pointer; list-style: none; font-weight: var(--ui-weight-medium); }
+    #demo-controls summary::-webkit-details-marker { display: none; }
+    #demo-controls .demo-controls__body { display: grid; gap: 6px; padding: 8px 12px 12px; border-top: 1px solid var(--ui-border); }
+    #demo-controls button { height: 28px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-bg-subtle); font-size: var(--ui-text-xs); cursor: pointer; text-align: left; padding: 0 8px; }
+    #demo-controls button[aria-pressed="true"] { border-color: var(--brand-accent); color: var(--brand-accent); background: var(--brand-accent-subtle); }
+
+    /* === B01 / B02: 空状態 === */
+    .empty-state {
+      display: flex; flex-direction: column; align-items: center; gap: var(--ui-space-3);
+      padding: var(--ui-space-8) var(--ui-space-6); text-align: center;
+      background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg);
+    }
+    .empty-state__icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--ui-bg-subtle); color: var(--ui-ink-secondary); }
+    .empty-state__icon .lucide { width: 20px; height: 20px; }
+    .empty-state__title { font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); line-height: 1.5; color: var(--ui-ink); }
+    .empty-state__note { max-width: 42em; color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); }
+
+    /* === B03: インライン注意バナー（左太線を使わず 1px 枠線と淡色背景） === */
+    .inline-banner {
+      display: flex; align-items: center; gap: var(--ui-space-3);
+      padding: var(--ui-space-2) var(--ui-space-3);
+      background: var(--ui-warn-bg); border: 1px solid var(--ui-warn-border); border-radius: var(--ui-radius-md);
+      color: var(--ui-ink); font-size: var(--ui-text-sm);
+    }
+    .inline-banner > .lucide { color: var(--ui-warn-ink); }
+    .inline-banner__text { flex: 1; min-width: 0; }
+    .inline-banner__actions { display: flex; gap: var(--ui-space-1); margin-left: auto; }
+
+    /* === B04: 破壊的操作の確認ダイアログ === */
+    .confirm-dialog__body { display: grid; gap: var(--ui-space-2); padding: var(--ui-space-6) var(--ui-space-6) var(--ui-space-4); }
+    .confirm-dialog__title { display: flex; align-items: center; gap: var(--ui-space-2); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); line-height: 1.5; }
+    .confirm-dialog__title .lucide { color: var(--ui-danger-ink); width: 20px; height: 20px; }
+    .confirm-dialog__impact { color: var(--ui-ink-secondary); font-size: var(--ui-text-md); }
+    .confirm-dialog__actions { display: flex; justify-content: flex-end; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-6) var(--ui-space-4); border-top: 1px solid var(--ui-border); }
+
+    /* === B05: 読み込み中のスケルトン行 === */
+    .skeleton { display: block; height: 10px; border-radius: 999px; background: var(--ui-bg-subtle); animation: skeleton-pulse 1.6s ease-in-out infinite; }
+    .skeleton--w40 { width: 40%; } .skeleton--w60 { width: 60%; } .skeleton--w80 { width: 80%; } .skeleton--w100 { width: 100%; }
+    .skeleton--right { margin-left: auto; }
+    @keyframes skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+    @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
+    /* === B06: 部分取得失敗と再試行 === */
+    .partial-error {
+      display: flex; align-items: center; gap: var(--ui-space-3);
+      padding: var(--ui-space-4); background: var(--ui-surface);
+      border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg);
+      font-size: var(--ui-text-sm);
+    }
+    .partial-error > .lucide { color: var(--ui-danger-ink); }
+    .partial-error__text { flex: 1; min-width: 0; }
+    .partial-error__head { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+    .partial-error__reason { color: var(--ui-ink-secondary); }
+
+    /* === B07: 操作完了トースト（画面下中央に固定。部品集では段の中に置く） === */
+    .toast-region { position: fixed; left: 50%; bottom: var(--ui-space-6); z-index: 900; transform: translateX(-50%); }
+    .toast {
+      display: flex; align-items: center; gap: var(--ui-space-3); min-width: 320px;
+      padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-4);
+      background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg);
+      box-shadow: var(--ui-shadow-sm); font-size: var(--ui-text-sm);
+    }
+    .toast > .lucide { color: var(--ui-ok-ink); }
+    .toast__text { flex: 1; }
+    .block-stage .toast-region { position: static; transform: none; display: inline-block; }
+  </style>
+</head>
+<body>
+  <main class="catalog">
+    <header class="catalog-header">
+      <h1 class="catalog-title">部品集: 状態と通知</h1>
+      <span class="block-id">B01–B07</span>
+    </header>
+
+    <section class="block-section" aria-labelledby="b01-title">
+      <h2 class="block-title" id="b01-title"><span class="block-id">B01</span>初回データ 0 件の空状態</h2>
+      <div class="block-stage">
+<!-- BLOCK:B01:empty-initial:BEGIN -->
+        <div class="empty-state">
+          <span class="empty-state__icon"><i data-lucide="building-2"></i></span>
+          <h3 class="empty-state__title">取引先はまだ登録されていません</h3>
+          <button class="btn btn--primary" type="button"><i data-lucide="plus"></i>取引先を登録</button>
+        </div>
+<!-- BLOCK:B01:empty-initial:END -->
+      </div>
+    </section>
+
+    <section class="block-section" aria-labelledby="b02-title">
+      <h2 class="block-title" id="b02-title"><span class="block-id">B02</span>絞り込み一致 0 件の空状態</h2>
+      <div class="block-stage">
+<!-- BLOCK:B02:empty-filtered:BEGIN -->
+        <div class="empty-state">
+          <span class="empty-state__icon"><i data-lucide="search-x"></i></span>
+          <h3 class="empty-state__title">「北斗」に一致する請求書はありません</h3>
+          <button class="btn" type="button"><i data-lucide="filter-x"></i>絞り込みを解除</button>
+        </div>
+<!-- BLOCK:B02:empty-filtered:END -->
+      </div>
+    </section>
+
+    <section class="block-section" aria-labelledby="b03-title">
+      <h2 class="block-title" id="b03-title"><span class="block-id">B03</span>インライン注意バナー</h2>
+      <div class="block-stage">
+<!-- BLOCK:B03:inline-banner:BEGIN -->
+        <div class="inline-banner" role="note">
+          <i data-lucide="triangle-alert"></i>
+          <p class="inline-banner__text">今月の取り込み件数が上限 1,000 件のうち 940 件に達しました。上限を超えた分は翌月 1 日まで取り込めません。</p>
+          <div class="inline-banner__actions">
+            <button class="btn btn--sm" type="button">上限を引き上げる</button>
+            <button class="btn btn--ghost btn--sm btn--icon" type="button" aria-label="閉じる" title="閉じる"><i data-lucide="x"></i></button>
+          </div>
+        </div>
+<!-- BLOCK:B03:inline-banner:END -->
+      </div>
+    </section>
+
+    <section class="block-section" aria-labelledby="b04-title">
+      <h2 class="block-title" id="b04-title"><span class="block-id">B04</span>破壊的操作の確認ダイアログ</h2>
+      <div class="block-stage">
+<!-- BLOCK:B04:confirm-dialog:BEGIN -->
+        <button class="btn btn--danger" type="button" data-open-dialog="confirm-delete"><i data-lucide="trash-2"></i>取引先を削除</button>
+        <dialog class="modal" id="confirm-delete" aria-labelledby="confirm-delete-title" aria-describedby="confirm-delete-impact">
+          <form method="dialog">
+            <div class="confirm-dialog__body">
+              <h3 class="confirm-dialog__title" id="confirm-delete-title"><i data-lucide="triangle-alert"></i>株式会社北斗ロジスティクスを削除しますか</h3>
+              <p class="confirm-dialog__impact" id="confirm-delete-impact">紐づく請求書 24 件と入金記録も消え、元に戻せません。</p>
+            </div>
+            <div class="confirm-dialog__actions">
+              <button class="btn" type="submit" value="cancel" autofocus>キャンセル</button>
+              <button class="btn btn--danger-solid" type="submit" value="delete"><i data-lucide="trash-2"></i>削除する</button>
+            </div>
+          </form>
+        </dialog>
+<!-- BLOCK:B04:confirm-dialog:END -->
+      </div>
+    </section>
+
+    <section class="block-section" aria-labelledby="b05-title">
+      <h2 class="block-title" id="b05-title"><span class="block-id">B05</span>読み込み中のスケルトン行</h2>
+      <div class="block-stage">
+<!-- BLOCK:B05:skeleton-rows:BEGIN -->
+        <div class="table-wrap" aria-busy="true">
+          <table>
+            <caption class="sr-only">請求書を読み込んでいます</caption>
+            <thead>
+              <tr>
+                <th>請求番号</th>
+                <th>取引先 / 件名</th>
+                <th class="num">金額（税込）</th>
+                <th>支払期日</th>
+                <th>状態</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><span class="skeleton skeleton--w80"></span></td><td><span class="skeleton skeleton--w60"></span></td><td><span class="skeleton skeleton--w60 skeleton--right"></span></td><td><span class="skeleton skeleton--w80"></span></td><td><span class="skeleton skeleton--w40"></span></td></tr>
+              <tr><td><span class="skeleton skeleton--w80"></span></td><td><span class="skeleton skeleton--w100"></span></td><td><span class="skeleton skeleton--w40 skeleton--right"></span></td><td><span class="skeleton skeleton--w80"></span></td><td><span class="skeleton skeleton--w60"></span></td></tr>
+              <tr><td><span class="skeleton skeleton--w80"></span></td><td><span class="skeleton skeleton--w80"></span></td><td><span class="skeleton skeleton--w60 skeleton--right"></span></td><td><span class="skeleton skeleton--w80"></span></td><td><span class="skeleton skeleton--w40"></span></td></tr>
+              <tr><td><span class="skeleton skeleton--w80"></span></td><td><span class="skeleton skeleton--w60"></span></td><td><span class="skeleton skeleton--w80 skeleton--right"></span></td><td><span class="skeleton skeleton--w80"></span></td><td><span class="skeleton skeleton--w60"></span></td></tr>
+              <tr><td><span class="skeleton skeleton--w80"></span></td><td><span class="skeleton skeleton--w100"></span></td><td><span class="skeleton skeleton--w40 skeleton--right"></span></td><td><span class="skeleton skeleton--w80"></span></td><td><span class="skeleton skeleton--w40"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+<!-- BLOCK:B05:skeleton-rows:END -->
+      </div>
+    </section>
+
+    <section class="block-section" aria-labelledby="b06-title">
+      <h2 class="block-title" id="b06-title"><span class="block-id">B06</span>部分取得失敗と再試行</h2>
+      <div class="block-stage">
+<!-- BLOCK:B06:partial-error-retry:BEGIN -->
+        <div class="partial-error" role="alert">
+          <i data-lucide="cloud-off"></i>
+          <div class="partial-error__text">
+            <p class="partial-error__head">入金予定を取得できませんでした</p>
+            <p class="partial-error__reason">銀行連携の応答が 30 秒以内に返りませんでした（2026/12/08 09:14）。</p>
+          </div>
+          <button class="btn" type="button"><i data-lucide="refresh-cw"></i>再読み込み</button>
+        </div>
+<!-- BLOCK:B06:partial-error-retry:END -->
+      </div>
+    </section>
+
+    <section class="block-section" aria-labelledby="b07-title">
+      <h2 class="block-title" id="b07-title"><span class="block-id">B07</span>取り消し付きトースト通知</h2>
+      <div class="block-stage">
+<!-- BLOCK:B07:action-toast:BEGIN -->
+        <div class="toast-region" aria-live="polite">
+          <div class="toast" role="status" id="undo-toast">
+            <i data-lucide="circle-check"></i>
+            <span class="toast__text">請求書 3 件をアーカイブしました</span>
+            <button class="btn btn--sm" type="button" data-toast-undo>元に戻す</button>
+            <button class="btn btn--ghost btn--sm btn--icon" type="button" aria-label="閉じる" title="閉じる" data-toast-close><i data-lucide="x"></i></button>
+          </div>
+        </div>
+<!-- BLOCK:B07:action-toast:END -->
+      </div>
+    </section>
+  </main>
+
+  <details id="demo-controls" data-demo-controls>
+    <summary><i data-lucide="sliders-horizontal"></i>モック操作</summary>
+    <div class="demo-controls__body">
+      <button type="button" data-demo="confirm">確認ダイアログを開く</button>
+      <button type="button" data-demo="toast">トーストを出し直す</button>
+    </div>
+  </details>
+
+  <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.min.js" integrity="sha384-fwFZu/W4jQGjDm7nioPLVWVdT/j9eDRcHN7Otg9U/hRD60LEhWduz/qvBAT1A/Q2" crossorigin="anonymous"></script>
+  <script>
+    // Lucide の <i data-lucide> を SVG に置き換える。画面を書き換えたあとも呼び直す。
+    function renderIcons() { if (window.lucide) window.lucide.createIcons({ attrs: { 'stroke-width': 1.75 } }); }
+    renderIcons();
+  </script>
+  <script>
+    // B04: data-open-dialog の値と同じ id の <dialog> をモーダルで開く。閉じるのは form method="dialog" と Esc。
+    document.querySelectorAll('[data-open-dialog]').forEach((btn) => btn.addEventListener('click', () => {
+      document.getElementById(btn.dataset.openDialog).showModal();
+    }));
+    // B07: 「元に戻す」と閉じるボタンでトーストを隠す。
+    const toast = document.getElementById('undo-toast');
+    toast.querySelectorAll('[data-toast-undo], [data-toast-close]').forEach((btn) => btn.addEventListener('click', () => { toast.hidden = true; }));
+  </script>
+  <script>
+    // モック操作: ダイアログを開く、トーストを出し直す（製品の挙動ではない）。
+    document.querySelector('#demo-controls [data-demo="confirm"]').addEventListener('click', () => document.getElementById('confirm-delete').showModal());
+    document.querySelector('#demo-controls [data-demo="toast"]').addEventListener('click', () => { toast.hidden = false; });
+  </script>
+</body>
+</html>

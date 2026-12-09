@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ロールと権限 | 業務ポータル管理</title>
+  <!--
+    Archetype 10: permission-matrix
+    ロールと権限の対応表。機能の分類で絞り込むタブ＋行が権限・列がロールの表。
+    分類ごとに見出し行を入れ、システム管理者の列は固定して変更不可。チェックを変えると下端に未保存の帯が出る。
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* TOKENS:BEGIN — tokens/<系統>.css の :root で丸ごと置き換える区間 */
+    :root {
+      /* === 案件ごとに差し替え可能な3ノブ（既存ブランド指定がある場合もここだけ上書き） === */
+      --brand-accent: #0F62FE;
+      --brand-accent-hover: #0043CE;
+      --brand-accent-subtle: #EDF4FF;
+      --brand-heading: #0F172A;
+      --radius-base: 6px;         /* 高密度ツール: 4px / 標準B2B: 6px / 現場・タッチ: 8px */
+      --density-row-h: 40px;      /* 高密度ツール: 34px / 標準B2B: 42px / 現場・タッチ: 48px */
+    
+      /* === 背景と境界線（無彩色ベース2階層まで。暖色クリーム #F5F3EE 系への逃げ禁止） === */
+      --ui-bg: #F7F8FA;           /* アプリ全体のキャンバス（純白または低彩度クールオフホワイト） */
+      --ui-bg-subtle: #F1F4F8;    /* サイドバー・テーブルヘッダ・補助バー背景 */
+      --ui-surface: #FFFFFF;      /* 主コンテンツ面 */
+      --ui-border: #E2E8F0;       /* 1px 基本罫線 */
+      --ui-border-strong: #CBD5E1;/* ホバー・入力枠強調 */
+    
+      /* === 文字階層（背景に対するコントラスト比 4.5:1 以上必須） === */
+      --ui-ink: #0F172A;          /* 本文・主要データ */
+      --ui-ink-secondary: #475569;/* 補助ラベル・メタ情報（薄すぎるグレー禁止） */
+      --ui-ink-muted: #64748B;    /* タイムスタンプ・プレースホルダ */
+      --ui-on-accent: #FFFFFF;
+    
+      /* === サイドバー専用トークン（ライトサイドバー系統・ダークサイドバー系統の両方に対応） === */
+      --ui-sidebar-bg: #F1F4F8;
+      --ui-sidebar-ink: #1E293B;
+      --ui-sidebar-muted: #64748B;
+      --ui-sidebar-border: #E2E8F0;
+      --ui-sidebar-active-bg: #FFFFFF;
+      --ui-sidebar-active-ink: #0F172A;
+    
+      /* === 意味のある状態色（異常・要対応・完了などの状態表示専用。装飾バッジ乱用禁止） === */
+      --ui-danger-ink: #B91C1C;
+      --ui-danger-bg: #FEF2F2;
+      --ui-danger-border: #FECACA;
+      --ui-warn-ink: #B45309;
+      --ui-warn-bg: #FFFBEB;
+      --ui-warn-border: #FDE68A;
+      --ui-ok-ink: #15803D;
+      --ui-ok-bg: #F0FDF4;
+      --ui-ok-border: #BBF7D0;
+      --ui-info-ink: #1D4ED8;
+      --ui-info-bg: #EFF6FF;
+      --ui-info-border: #BFDBFE;
+    
+      /* === 角丸と微細シャドウ（しょぼさを消す多層シャドウ。色付きグロー影は禁止） === */
+      --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+      --ui-radius-md: var(--radius-base);
+      --ui-radius-lg: calc(var(--radius-base) + 4px);
+      --ui-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      --ui-shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --ui-shadow-lg: 0 20px 40px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+    
+      /* === 日本語 UI 組版スケール（12px 未満禁止、漢字潰れを防ぐため見出し太さ 600 上限） === */
+      --ui-font-sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --ui-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --ui-text-xs: 0.75rem;      /* 12px（下限） */
+      --ui-text-sm: 0.8125rem;    /* 13px（テーブル・ナビ・ボタン標準） */
+      --ui-text-md: 0.875rem;     /* 14px（本文・フォーム） */
+      --ui-text-lg: 1rem;         /* 16px（セクション見出し・ドロワー見出し） */
+      --ui-text-xl: 1.25rem;      /* 20px（画面タイトル） */
+      --ui-weight-normal: 400;
+      --ui-weight-medium: 500;
+      --ui-weight-semibold: 600;
+    
+      /* === 余白のリズム（団子にならない強弱スケール） === */
+      --ui-space-1: 4px;
+      --ui-space-2: 8px;
+      --ui-space-3: 12px;
+      --ui-space-4: 16px;
+      --ui-space-6: 24px;
+      --ui-space-8: 32px;
+    }
+    /* TOKENS:END */
+
+    /* === Base（トークン変数だけを参照する。色・寸法の直書きをしない） === */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: var(--ui-bg);
+      color: var(--ui-ink);
+      font-family: var(--ui-font-sans);
+      font-size: var(--ui-text-md);
+      font-weight: var(--ui-weight-normal);
+      line-height: 1.6;
+      line-break: strict;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    a { color: var(--brand-accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+    [tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
+    .lucide { width: 16px; height: 16px; stroke-width: 1.75; flex-shrink: 0; }
+    .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); }
+    .muted { color: var(--ui-ink-muted); }
+    .secondary { color: var(--ui-ink-secondary); }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* === Buttons / inputs === */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink);
+      font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium);
+      box-shadow: var(--ui-shadow-xs); cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover { background: var(--ui-bg-subtle); text-decoration: none; }
+    .btn--primary { background: var(--brand-accent); border-color: var(--brand-accent); color: var(--ui-on-accent); }
+    .btn--primary:hover { background: var(--brand-accent-hover); border-color: var(--brand-accent-hover); }
+    .btn--ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--ui-ink-secondary); }
+    .btn--ghost:hover { background: var(--ui-bg-subtle); color: var(--ui-ink); }
+    .btn--icon { width: 32px; padding: 0; }
+    .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+    .input, .select {
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink); font-size: var(--ui-text-sm);
+    }
+    .input::placeholder { color: var(--ui-ink-muted); }
+    .input:focus, .select:focus { outline: none; border-color: var(--brand-accent); box-shadow: 0 0 0 3px var(--brand-accent-subtle); }
+    .search { position: relative; display: inline-flex; align-items: center; }
+    .search .lucide { position: absolute; left: 10px; color: var(--ui-ink-muted); pointer-events: none; }
+    .search .input { padding-left: 32px; width: 260px; }
+
+    /* === 状態表示（背景付きピルは要対応の状態だけ。通常状態は点＋文字） === */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px;
+      border: 1px solid transparent; border-radius: 999px;
+      font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); line-height: 1; white-space: nowrap;
+    }
+    .badge .lucide { width: 12px; height: 12px; }
+    .badge--danger { color: var(--ui-danger-ink); background: var(--ui-danger-bg); border-color: var(--ui-danger-border); }
+    .badge--warn { color: var(--ui-warn-ink); background: var(--ui-warn-bg); border-color: var(--ui-warn-border); }
+    .badge--info { color: var(--ui-info-ink); background: var(--ui-info-bg); border-color: var(--ui-info-border); }
+    .status { display: inline-flex; align-items: center; gap: 6px; color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); white-space: nowrap; }
+    .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-border-strong); }
+    .status--ok::before { background: var(--ui-ok-ink); }
+    .status--warn::before { background: var(--ui-warn-ink); }
+    .status--info::before { background: var(--ui-info-ink); }
+
+    /* === App shell / sidebar === */
+    .app-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+      padding: var(--ui-space-3) var(--ui-space-2);
+      background: var(--ui-sidebar-bg); color: var(--ui-sidebar-ink);
+      border-right: 1px solid var(--ui-sidebar-border);
+    }
+    .sidebar__brand { display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-1) var(--ui-space-2); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
+    .brand-mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--ui-radius-sm); background: var(--brand-accent); color: var(--ui-on-accent); }
+    .brand-mark .lucide { width: 14px; height: 14px; }
+    .workspace-switch {
+      display: flex; align-items: center; gap: var(--ui-space-2); width: 100%; margin: var(--ui-space-2) 0 var(--ui-space-1);
+      padding: 6px var(--ui-space-2); border: 0; border-radius: var(--ui-radius-md); background: transparent;
+      color: var(--ui-sidebar-ink); font-size: var(--ui-text-sm); text-align: left; cursor: pointer;
+    }
+    .workspace-switch:hover { background: color-mix(in srgb, var(--ui-sidebar-ink) 7%, transparent); }
+    .workspace-switch span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .workspace-switch .lucide { color: var(--ui-sidebar-muted); }
+    .nav-label { padding: var(--ui-space-4) var(--ui-space-2) var(--ui-space-1); color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    .nav { display: grid; gap: 2px; list-style: none; padding: 0; }
+    .nav a {
+      display: flex; align-items: center; gap: var(--ui-space-2); height: 32px; padding: 0 var(--ui-space-2);
+      border-radius: var(--ui-radius-md); color: var(--ui-sidebar-ink); font-size: var(--ui-text-sm);
+    }
+    .nav a:hover { background: color-mix(in srgb, var(--ui-sidebar-ink) 7%, transparent); text-decoration: none; }
+    .nav a .lucide { color: var(--ui-sidebar-muted); }
+    .nav a[aria-current="page"] { background: var(--ui-sidebar-active-bg); color: var(--ui-sidebar-active-ink); font-weight: var(--ui-weight-medium); box-shadow: var(--ui-shadow-xs); }
+    .nav a[aria-current="page"] .lucide { color: var(--ui-sidebar-active-ink); }
+    .nav__count { margin-left: auto; color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; }
+    .sidebar__footer { margin-top: auto; display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-2) var(--ui-space-1); border-top: 1px solid var(--ui-sidebar-border); }
+    .avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-accent-subtle); color: var(--brand-accent); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-semibold); flex-shrink: 0; }
+    .sidebar__user { min-width: 0; line-height: 1.4; font-size: var(--ui-text-sm); }
+    .sidebar__user small { display: block; color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); }
+
+    /* === Page header（タイトル＋主ボタン1個の1行。見出し直下の説明文は置かない） === */
+    .main { min-width: 0; display: flex; flex-direction: column; }
+    .page-header { display: flex; align-items: center; gap: var(--ui-space-3); min-height: 64px; padding: var(--ui-space-4) var(--ui-space-8) var(--ui-space-2); }
+    .page-title { font-size: var(--ui-text-xl); font-weight: var(--ui-weight-semibold); line-height: 1.4; color: var(--brand-heading); }
+    .page-header__actions { display: flex; align-items: center; gap: var(--ui-space-2); margin-left: auto; }
+    .breadcrumb { display: flex; align-items: center; gap: 6px; color: var(--ui-ink-muted); font-size: var(--ui-text-sm); }
+    .breadcrumb .lucide { width: 14px; height: 14px; }
+
+    /* === モック操作パネル（製品画面の DOM とは分離し、右下に1箇所だけ置く） === */
+    #demo-controls {
+      position: fixed; right: 16px; bottom: 16px; z-index: 1000; width: 240px;
+      background: var(--ui-surface); color: var(--ui-ink-secondary);
+      border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-lg);
+      font-size: var(--ui-text-xs);
+    }
+    #demo-controls summary { display: flex; align-items: center; gap: 6px; padding: 8px 12px; cursor: pointer; list-style: none; font-weight: var(--ui-weight-medium); }
+    #demo-controls summary::-webkit-details-marker { display: none; }
+    #demo-controls .demo-controls__body { display: grid; gap: 6px; padding: 8px 12px 12px; border-top: 1px solid var(--ui-border); }
+    #demo-controls button { height: 28px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-bg-subtle); font-size: var(--ui-text-xs); cursor: pointer; text-align: left; padding: 0 8px; }
+    #demo-controls button[aria-pressed="true"] { border-color: var(--brand-accent); color: var(--brand-accent); background: var(--brand-accent-subtle); }
+
+    /* === 共通: 本文の余白、ツールバー、タブ、表 === */
+    .content { padding: 0 var(--ui-space-8) var(--ui-space-8); }
+    .toolbar { display: flex; align-items: center; gap: var(--ui-space-2); flex-wrap: wrap; padding: var(--ui-space-2) 0 var(--ui-space-3); }
+    .tabs { display: flex; gap: 2px; }
+    .tab {
+      display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 var(--ui-space-3);
+      border: 0; border-radius: var(--ui-radius-md); background: transparent;
+      color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); cursor: pointer;
+    }
+    .tab:hover { background: var(--ui-bg-subtle); color: var(--ui-ink); }
+    .tab[aria-selected="true"] { background: var(--ui-surface); color: var(--ui-ink); font-weight: var(--ui-weight-medium); box-shadow: var(--ui-shadow-xs), 0 0 0 1px var(--ui-border); }
+    .tab__count { color: var(--ui-ink-muted); font-variant-numeric: tabular-nums; }
+    .tab--alert .tab__count { color: var(--ui-danger-ink); font-weight: var(--ui-weight-medium); }
+    .table-wrap { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-xs); overflow: hidden; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); }
+    th, td { height: var(--density-row-h); padding: 0 var(--ui-space-3); border-bottom: 1px solid var(--ui-border); text-align: left; white-space: nowrap; }
+    th { background: var(--ui-bg-subtle); color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    th.num, td.num { text-align: right; }
+    tbody tr:hover { background: color-mix(in srgb, var(--ui-bg-subtle) 60%, transparent); }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr.is-alert { background: color-mix(in srgb, var(--ui-danger-bg) 55%, transparent); }
+    .cell-primary { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+    .empty-row td { height: 160px; text-align: center; color: var(--ui-ink-muted); white-space: normal; }
+
+    #demo-controls { bottom: 72px; }
+    /* === 10 固有: 権限マトリクス === */
+    .toolbar .tabs { margin-right: auto; }
+    .matrix th, .matrix td { height: var(--density-row-h); }
+    .matrix thead th { position: sticky; top: 0; z-index: 1; vertical-align: bottom; padding-top: var(--ui-space-2); padding-bottom: var(--ui-space-2); }
+    .matrix thead th.role { width: 150px; text-align: center; }
+    .role__name { display: block; color: var(--ui-ink); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
+    .role__meta { display: block; color: var(--ui-ink-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); font-variant-numeric: tabular-nums; }
+    .matrix td.cell { text-align: center; }
+    .matrix td.cell input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand-accent); cursor: pointer; vertical-align: middle; }
+    .matrix td.cell input:disabled { cursor: not-allowed; }
+    .matrix td.cell.is-changed { background: var(--brand-accent-subtle); }
+    .lock { display: inline-flex; vertical-align: middle; align-items: center; gap: 4px; color: var(--ui-ink-muted); }
+    .lock .lucide { width: 14px; height: 14px; }
+    /* 権限名の列は全行 1 行にそろえる。補足と注意は ? ボタンの吹き出しに入れる */
+    .matrix td.perm { white-space: nowrap; }
+    .perm__line { display: inline-flex; align-items: center; gap: var(--ui-space-1); }
+    .perm__name { color: var(--ui-ink); }
+    .perm-help {
+      position: relative; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0;
+      border: 0; border-radius: var(--ui-radius-sm); background: transparent; color: var(--ui-ink-muted); cursor: help;
+    }
+    .perm-help:hover, .perm-help:focus-visible { background: var(--ui-bg-subtle); color: var(--ui-ink); }
+    .perm-help--risk { color: var(--ui-warn-ink); }
+    .perm-help .lucide { width: 14px; height: 14px; }
+    .perm-tip {
+      position: absolute; left: calc(100% + 6px); top: 50%; z-index: 3; transform: translateY(-50%);
+      display: none; padding: 4px var(--ui-space-2); white-space: nowrap;
+      background: var(--ui-ink); color: var(--ui-surface); border-radius: var(--ui-radius-sm); box-shadow: var(--ui-shadow-sm);
+      font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); line-height: 1.5; text-align: left;
+    }
+    .perm-help:hover .perm-tip, .perm-help:focus-visible .perm-tip { display: block; }
+    .role__lock { display: inline-flex; vertical-align: -2px; margin-left: 4px; color: var(--ui-ink-muted); }
+    .role__lock .lucide { width: 13px; height: 13px; }
+    /* 分類の見出し行: 淡い背景と上下 1px の線だけ */
+    .group-row th { height: 32px; background: var(--ui-bg-subtle); border-top: 1px solid var(--ui-border); color: var(--ui-ink-secondary); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-semibold); }
+    .group-row th .tnum { margin-left: var(--ui-space-2); color: var(--ui-ink-muted); font-weight: var(--ui-weight-normal); }
+    /* 未保存の変更の帯（画面下端に貼り付く） */
+    .savebar {
+      position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: var(--ui-space-3);
+      margin: var(--ui-space-4) calc(var(--ui-space-8) * -1) 0; padding: var(--ui-space-3) var(--ui-space-8);
+      background: var(--ui-surface); border-top: 1px solid var(--ui-border); box-shadow: var(--ui-shadow-sm);
+      font-size: var(--ui-text-sm);
+    }
+    .savebar__msg { display: inline-flex; align-items: center; gap: var(--ui-space-2); margin-right: auto; }
+    .savebar__msg strong { font-weight: var(--ui-weight-semibold); font-variant-numeric: tabular-nums; }
+    .savebar__err { display: inline-flex; align-items: center; gap: 6px; color: var(--ui-danger-ink); }
+    .toast { position: fixed; left: 50%; bottom: 24px; z-index: 70; transform: translateX(-50%); display: inline-flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-2) var(--ui-space-4); border-radius: var(--ui-radius-md); background: var(--ui-ink); color: var(--ui-surface); font-size: var(--ui-text-sm); box-shadow: var(--ui-shadow-lg); }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="メインナビゲーション">
+      <div class="sidebar__brand">
+        <span class="brand-mark"><i data-lucide="shield-check"></i></span>
+        業務ポータル管理
+      </div>
+      <button class="workspace-switch" type="button" aria-label="事業所を切り替える">
+        <span>北辰電機株式会社</span>
+        <i data-lucide="chevrons-up-down"></i>
+      </button>
+      <nav>
+        <ul class="nav">
+          <li><a href="#"><i data-lucide="house"></i>ホーム</a></li>
+        </ul>
+        <div class="nav-label">組織</div>
+        <ul class="nav">
+          <li><a href="#"><i data-lucide="users-round"></i>メンバー<span class="nav__count">86</span></a></li>
+          <li><a href="#" aria-current="page"><i data-lucide="key-round"></i>ロールと権限</a></li>
+          <li><a href="#"><i data-lucide="network"></i>部署</a></li>
+        </ul>
+        <div class="nav-label">記録</div>
+        <ul class="nav">
+          <li><a href="#"><i data-lucide="scroll-text"></i>監査ログ</a></li>
+          <li><a href="#"><i data-lucide="settings"></i>設定</a></li>
+        </ul>
+      </nav>
+      <div class="sidebar__footer">
+        <span class="avatar">小</span>
+        <div class="sidebar__user">小林 健太<small>情報システム課・管理者</small></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="page-header">
+        <h1 class="page-title">ロールと権限</h1>
+        <div class="page-header__actions">
+          <button class="btn" type="button"><i data-lucide="history"></i>変更履歴</button>
+          <button class="btn btn--primary" type="button"><i data-lucide="plus"></i>ロールを追加</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="toolbar">
+          <div class="tabs" role="tablist" aria-label="機能の分類" id="cat-tabs"></div>
+          <label class="search">
+            <i data-lucide="search"></i>
+            <span class="sr-only">検索</span>
+            <input class="input" type="search" id="q" placeholder="権限の名前で検索" />
+          </label>
+        </div>
+
+        <div class="table-wrap">
+          <div class="table-scroll">
+            <table class="matrix">
+              <thead>
+                <tr>
+                  <th>権限</th>
+                  <th class="role"><span class="role__name">システム管理者<span class="role__lock" title="システム管理者は全権限固定"><i data-lucide="lock"></i></span></span><span class="role__meta">2名・変更不可</span></th>
+                  <th class="role"><span class="role__name">部門責任者</span><span class="role__meta">14名</span></th>
+                  <th class="role"><span class="role__name">一般担当者</span><span class="role__meta">63名</span></th>
+                  <th class="role"><span class="role__name">監査閲覧のみ</span><span class="role__meta">7名</span></th>
+                </tr>
+              </thead>
+              <tbody id="matrix-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="savebar" id="savebar" role="region" aria-label="未保存の変更" hidden>
+          <span class="savebar__msg"><i data-lucide="pencil-line"></i>未保存の変更 <strong id="dirty-count">0</strong>件</span>
+          <span class="savebar__err" id="save-err" hidden><i data-lucide="circle-alert"></i>保存できませんでした。通信を確かめてもう一度保存してください。</span>
+          <button class="btn" type="button" id="discard">変更を取り消す</button>
+          <button class="btn btn--primary" type="button" id="save">保存する</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden><i data-lucide="check"></i>権限の変更を保存しました</div>
+
+  <details id="demo-controls" data-demo-controls>
+    <summary><i data-lucide="sliders-horizontal"></i>モック操作</summary>
+    <div class="demo-controls__body">
+      <button type="button" data-demo="clean" aria-pressed="true">変更なし</button>
+      <button type="button" data-demo="dirty" aria-pressed="false">未保存の変更あり</button>
+      <button type="button" data-demo="error" aria-pressed="false">保存に失敗</button>
+    </div>
+  </details>
+
+  <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.min.js" integrity="sha384-fwFZu/W4jQGjDm7nioPLVWVdT/j9eDRcHN7Otg9U/hRD60LEhWduz/qvBAT1A/Q2" crossorigin="anonymous"></script>
+  <script>
+    // Lucide の <i data-lucide> を SVG に置き換える。画面を書き換えたあとも呼び直す。
+    function renderIcons() { if (window.lucide) window.lucide.createIcons({ attrs: { 'stroke-width': 1.75 } }); }
+  </script>
+  <script>
+    const ROLES = ['システム管理者', '部門責任者', '一般担当者', '監査閲覧のみ'];
+    // [権限名, 補足, 危険な操作か, [部門責任者, 一般担当者, 監査閲覧のみ]]（システム管理者は常に許可）
+    const CATS = [
+      { key: 'client', label: '取引先', perms: [
+        ['取引先の閲覧', '', false, [1, 1, 1]],
+        ['取引先の登録・編集', '', false, [1, 1, 0]],
+        ['取引先の削除', '関連する請求書は残ります', true, [1, 0, 0]],
+        ['取引先の一括取り込み', 'CSV で 5,000 件まで', false, [1, 0, 0]],
+        ['与信枠の変更', '', true, [1, 0, 0]],
+        ['取引先データの出力', '', false, [1, 0, 1]],
+      ] },
+      { key: 'billing', label: '請求・入金', perms: [
+        ['請求書の閲覧', '', false, [1, 1, 1]],
+        ['請求書の作成', '', false, [1, 1, 0]],
+        ['請求書の承認', '自分が作った請求書は承認できません', false, [1, 0, 0]],
+        ['入金消込', '', false, [1, 1, 0]],
+        ['発行済み請求書の取消', '', true, [1, 0, 0]],
+        ['支払条件の変更', '', false, [1, 0, 0]],
+      ] },
+      { key: 'hr', label: '人事・勤怠', perms: [
+        ['勤怠の閲覧', '自部署のみ', false, [1, 1, 1]],
+        ['勤怠の修正', '', false, [1, 0, 0]],
+        ['休暇の承認', '', false, [1, 0, 0]],
+        ['給与明細の閲覧', '本人分は全員が閲覧可', true, [0, 0, 0]],
+        ['人事情報の編集', '', true, [0, 0, 0]],
+      ] },
+      { key: 'system', label: 'システム', perms: [
+        ['メンバーの招待', '', false, [1, 0, 0]],
+        ['ロールの編集', '', true, [0, 0, 0]],
+        ['監査ログの閲覧', '', false, [0, 0, 1]],
+        ['外部サービスとの連携', '', true, [0, 0, 0]],
+        ['契約・お支払い情報の変更', '', true, [0, 0, 0]],
+      ] },
+    ];
+    // 初期値（保存済み）と編集中の値を分けて持つ
+    const saved = {};
+    CATS.forEach((c) => c.perms.forEach((p, i) => { saved[c.key + i] = p[3].slice(); }));
+    let current = JSON.parse(JSON.stringify(saved));
+    const state = { cat: 'all', q: '', failNext: false };
+
+    function dirtyCount() {
+      let n = 0;
+      Object.keys(saved).forEach((k) => saved[k].forEach((v, r) => { if (v !== current[k][r]) n++; }));
+      return n;
+    }
+
+    function renderTabs() {
+      const total = CATS.reduce((s, c) => s + c.perms.length, 0);
+      const tabs = [{ key: 'all', label: 'すべて', n: total }].concat(CATS.map((c) => ({ key: c.key, label: c.label, n: c.perms.length })));
+      document.getElementById('cat-tabs').innerHTML = tabs.map((t) =>
+        '<button class="tab" role="tab" type="button" data-cat="' + t.key + '" aria-selected="' + (state.cat === t.key) + '">' + t.label + '<span class="tab__count">' + t.n + '</span></button>').join('');
+    }
+
+    function renderMatrix() {
+      const q = state.q.trim();
+      let html = '';
+      CATS.forEach((c) => {
+        if (state.cat !== 'all' && state.cat !== c.key) return;
+        const rows = c.perms.map((p, i) => ({ p, k: c.key + i })).filter(({ p }) => !q || p[0].includes(q));
+        if (!rows.length) return;
+        html += '<tr class="group-row"><th colspan="5" scope="colgroup">' + c.label + '<span class="tnum">' + rows.length + '</span></th></tr>';
+        rows.forEach(({ p, k }) => {
+          const tip = [p[2] ? '取り消せない操作を含みます' : '', p[1]].filter(Boolean).join('。');
+          const help = tip ? '<button type="button" class="perm-help' + (p[2] ? ' perm-help--risk' : '') + '" aria-label="権限の補足"><i data-lucide="circle-help"></i><span class="perm-tip" role="tooltip">' + tip + '</span></button>' : '';
+          html += '<tr><td class="perm"><span class="perm__line"><span class="perm__name">' + p[0] + '</span>' + help + '</span></td>';
+          html += '<td class="cell"><span class="lock" title="システム管理者の権限は外せません"><input type="checkbox" checked disabled aria-label="システム管理者: ' + p[0] + '（変更不可）" /></span></td>';
+          ROLES.slice(1).forEach((role, r) => {
+            const on = current[k][r] === 1;
+            const changed = on !== (saved[k][r] === 1);
+            html += '<td class="cell' + (changed ? ' is-changed' : '') + '"><input type="checkbox" data-k="' + k + '" data-r="' + r + '"' + (on ? ' checked' : '') + ' aria-label="' + role + ': ' + p[0] + '" /></td>';
+          });
+          html += '</tr>';
+        });
+      });
+      document.getElementById('matrix-body').innerHTML = html || '<tr class="empty-row"><td colspan="5">「' + q + '」に一致する権限はありません。</td></tr>';
+      renderSavebar();
+    }
+
+    function renderSavebar(error) {
+      const n = dirtyCount();
+      document.getElementById('savebar').hidden = n === 0;
+      document.getElementById('dirty-count').textContent = n;
+      document.getElementById('save-err').hidden = !error;
+      renderIcons();
+    }
+
+    document.getElementById('matrix-body').addEventListener('change', (e) => {
+      const cb = e.target;
+      if (!cb.dataset.k) return;
+      current[cb.dataset.k][Number(cb.dataset.r)] = cb.checked ? 1 : 0;
+      cb.parentElement.classList.toggle('is-changed', (saved[cb.dataset.k][Number(cb.dataset.r)] === 1) !== cb.checked);
+      renderSavebar();
+    });
+    document.getElementById('cat-tabs').addEventListener('click', (e) => {
+      const t = e.target.closest('[data-cat]');
+      if (!t) return;
+      state.cat = t.dataset.cat; renderTabs(); renderMatrix();
+    });
+    document.getElementById('q').addEventListener('input', (e) => { state.q = e.target.value; renderMatrix(); });
+    document.getElementById('discard').addEventListener('click', () => { current = JSON.parse(JSON.stringify(saved)); renderMatrix(); });
+    document.getElementById('save').addEventListener('click', () => {
+      if (state.failNext) { renderSavebar(true); return; }
+      Object.keys(current).forEach((k) => { saved[k] = current[k].slice(); });
+      renderMatrix();
+      const toast = document.getElementById('toast');
+      toast.hidden = false;
+      setTimeout(() => { toast.hidden = true; }, 2400);
+    });
+
+    // モック操作: 未保存の変更がある状態と、保存に失敗する状態を切り替える。
+    (function () {
+      const buttons = document.querySelectorAll('#demo-controls [data-demo]');
+      buttons.forEach((btn) => btn.addEventListener('click', () => {
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        const mode = btn.dataset.demo;
+        current = JSON.parse(JSON.stringify(saved));
+        state.failNext = mode === 'error';
+        if (mode !== 'clean') {
+          current.billing2[1] = 1; // 一般担当者に請求書の承認
+          current.client1[2] = 1;  // 監査閲覧のみに取引先の編集
+          current.system2[0] = 1;  // 部門責任者に監査ログの閲覧
+        }
+        renderMatrix();
+        if (mode === 'error') renderSavebar(true);
+      }));
+    })();
+
+    renderTabs();
+    renderMatrix();
+  </script>
+</body>
+</html>

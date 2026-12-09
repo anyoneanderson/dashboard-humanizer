@@ -1,0 +1,82 @@
+/*
+ * stripe-fintech — 決済・請求・サブスクリプション・金融業務系
+ * 採寸元: getdesign.md の Stripe DESIGN.md（2026-12 取得）
+ *   canvas #ffffff / canvas soft #f6f9fc / hairline #e3e8ee / ink #0d253d, secondary #273951, mute #64748d
+ *   primary #533afd, deep #4434d4 / radius xs 4px, sm 6px, md 8px
+ *   shadow rgba(0,55,112,0.08) 0 1px 3px、rgba(0,55,112,0.08) 0 8px 24px + rgba(0,55,112,0.04) 0 2px 6px
+ * 翻訳: 公開値の canvas cream #f5e9d4 は使わない。見出しは濃紺 #0A2540、
+ *   影は 1px の輪郭線と青みの薄い影を重ねる。mute は背景 #EEF2F7 上でも 4.5:1 を超える #5B6B82 にした。
+ * 骨格 HTML の TOKENS:BEGIN〜TOKENS:END 区間を、この :root ブロックで丸ごと置き換えて使う。
+ */
+:root {
+  /* === 3ノブ === */
+  --brand-accent: #533AFD;            /* Stripe primary、白文字 6.2:1 */
+  --brand-accent-hover: #4136C9;
+  --brand-accent-subtle: #EEF0FF;
+  --brand-heading: #0A2540;
+  --radius-base: 6px;                 /* Stripe radius sm */
+  --density-row-h: 38px;
+
+  /* === 背景と境界線 === */
+  --ui-bg: #F7F9FC;                   /* Stripe canvas soft */
+  --ui-bg-subtle: #EEF2F7;
+  --ui-surface: #FFFFFF;
+  --ui-border: #E3E8EE;               /* Stripe hairline */
+  --ui-border-strong: #7C8BA1;        /* 入力枠。白上 3.5:1 */
+
+  /* === 文字階層 === */
+  --ui-ink: #0D253D;                  /* Stripe ink */
+  --ui-ink-secondary: #273951;        /* Stripe ink secondary */
+  --ui-ink-muted: #5B6B82;
+  --ui-on-accent: #FFFFFF;
+
+  /* === サイドバー（本文と同じ淡い青灰） === */
+  --ui-sidebar-bg: #F7F9FC;
+  --ui-sidebar-ink: #273951;
+  --ui-sidebar-muted: #5B6B82;
+  --ui-sidebar-border: #E3E8EE;
+  --ui-sidebar-active-bg: #EEF0FF;
+  --ui-sidebar-active-ink: #4434D4;   /* Stripe primary deep */
+
+  /* === 状態色 === */
+  --ui-danger-ink: #C0123C;
+  --ui-danger-bg: #FFF0F3;
+  --ui-danger-border: #FBC6D2;
+  --ui-warn-ink: #8F4A00;
+  --ui-warn-bg: #FFF4E5;
+  --ui-warn-border: #FBD38D;
+  --ui-ok-ink: #0E7A4E;
+  --ui-ok-bg: #E9F9F1;
+  --ui-ok-border: #A7E3C4;
+  --ui-info-ink: #4434D4;
+  --ui-info-bg: #EEF0FF;
+  --ui-info-border: #C7C9FB;
+
+  /* === 角丸とシャドウ（1px の輪郭線＋青みの薄い影を重ねる） === */
+  --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+  --ui-radius-md: var(--radius-base);
+  --ui-radius-lg: calc(var(--radius-base) + 2px);    /* Stripe radius md 8px */
+  --ui-shadow-xs: 0 0 0 1px rgba(50, 50, 93, 0.06), 0 1px 3px rgba(0, 55, 112, 0.08);
+  --ui-shadow-sm: 0 0 0 1px rgba(50, 50, 93, 0.05), 0 2px 6px rgba(0, 55, 112, 0.04), 0 8px 24px rgba(0, 55, 112, 0.08);
+  --ui-shadow-lg: 0 0 0 1px rgba(50, 50, 93, 0.05), 0 15px 35px rgba(50, 50, 93, 0.12), 0 5px 15px rgba(0, 0, 0, 0.08);
+
+  /* === 組版（sohne は配布されないため Inter で代える） === */
+  --ui-font-sans: "Inter", "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+  --ui-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --ui-text-xs: 0.75rem;
+  --ui-text-sm: 0.8125rem;
+  --ui-text-md: 0.875rem;
+  --ui-text-lg: 1rem;
+  --ui-text-xl: 1.25rem;
+  --ui-weight-normal: 400;
+  --ui-weight-medium: 500;
+  --ui-weight-semibold: 600;
+
+  /* === 余白 === */
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+}

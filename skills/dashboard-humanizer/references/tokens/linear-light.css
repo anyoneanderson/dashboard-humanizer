@@ -1,0 +1,81 @@
+/*
+ * linear-light — 課題管理・プロダクト開発・社内ツールのライト版
+ * 採寸元: getdesign.md の Linear DESIGN.md（2026-12 取得）
+ *   accent lavender-blue #5e6ad2 / radius xs 4px, sm 6px, md 8px / 影はほぼ使わず罫線で区切る
+ *   inverse canvas #ffffff, inverse surface #f5f6f6 / font Linear Text（代替 Inter）、Linear Mono
+ * 翻訳: 公開値はダーク基準のため、ライト側は白面と薄いクールグレーのサイドバーで組み直した。
+ *   accent は #5e6ad2 だと白文字 4.7:1 で余裕がないため、一段暗い #525EC4（白文字 5.6:1）にした。
+ * 骨格 HTML の TOKENS:BEGIN〜TOKENS:END 区間を、この :root ブロックで丸ごと置き換えて使う。
+ */
+:root {
+  /* === 3ノブ === */
+  --brand-accent: #525EC4;
+  --brand-accent-hover: #4450B5;
+  --brand-accent-subtle: #EEF0FB;
+  --brand-heading: #1A1B20;
+  --radius-base: 4px;                 /* Linear radius xs */
+  --density-row-h: 36px;
+
+  /* === 背景と境界線（白面＋1px の罫線） === */
+  --ui-bg: #F8F9FB;
+  --ui-bg-subtle: #F4F5F8;
+  --ui-surface: #FFFFFF;
+  --ui-border: #E4E6EB;
+  --ui-border-strong: #8A8F9C;        /* 入力枠。白上 3.2:1 */
+
+  /* === 文字階層 === */
+  --ui-ink: #1A1B20;
+  --ui-ink-secondary: #3C3F4A;
+  --ui-ink-muted: #62666F;            /* Linear ink subtle を白面用に暗くした */
+  --ui-on-accent: #FFFFFF;
+
+  /* === サイドバー（ごく薄いクールグレー） === */
+  --ui-sidebar-bg: #F4F5F8;
+  --ui-sidebar-ink: #2A2C33;
+  --ui-sidebar-muted: #5E626C;
+  --ui-sidebar-border: #E4E6EB;
+  --ui-sidebar-active-bg: #E8EAF4;
+  --ui-sidebar-active-ink: #3D47A8;
+
+  /* === 状態色 === */
+  --ui-danger-ink: #C42B3A;
+  --ui-danger-bg: #FDF0F1;
+  --ui-danger-border: #F5C6CB;
+  --ui-warn-ink: #8A5300;
+  --ui-warn-bg: #FFF6E0;
+  --ui-warn-border: #F7D99A;
+  --ui-ok-ink: #18794E;
+  --ui-ok-bg: #EAF7EF;
+  --ui-ok-border: #B7E1C8;
+  --ui-info-ink: #3D47A8;
+  --ui-info-bg: #EEF0FB;
+  --ui-info-border: #C9CEF2;
+
+  /* === 角丸とシャドウ（影は浮かせる層だけに使う） === */
+  --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+  --ui-radius-md: var(--radius-base);
+  --ui-radius-lg: calc(var(--radius-base) + 2px);    /* Linear radius sm 6px */
+  --ui-shadow-xs: 0 1px 1px rgba(16, 17, 26, 0.05);
+  --ui-shadow-sm: 0 0 0 1px rgba(16, 17, 26, 0.04), 0 2px 6px rgba(16, 17, 26, 0.06);
+  --ui-shadow-lg: 0 8px 28px rgba(16, 17, 26, 0.14), 0 2px 6px rgba(16, 17, 26, 0.06);
+
+  /* === 組版（Inter を HTML の head で読み込む。オフラインでは OS フォントに落ちる） === */
+  --ui-font-sans: "Inter", "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+  --ui-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --ui-text-xs: 0.75rem;
+  --ui-text-sm: 0.8125rem;
+  --ui-text-md: 0.875rem;
+  --ui-text-lg: 1rem;
+  --ui-text-xl: 1.25rem;
+  --ui-weight-normal: 400;
+  --ui-weight-medium: 500;
+  --ui-weight-semibold: 600;
+
+  /* === 余白 === */
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+}

@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>api-gateway 本番ビルド検証 | 運用コンソール</title>
+  <!--
+    Archetype 03: stream-progress
+    見出し行に対象名と状態＋細いステップ進行バー（横に開始・経過時刻だけ）＋右列に対象の定義リスト＋ダークの等幅ログビューア（画面の主役）。
+    進行を動かすボタンは製品画面に置かず、右下の #demo-controls にだけ置く。
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* TOKENS:BEGIN — tokens/<系統>.css の :root で丸ごと置き換える区間 */
+    :root {
+      /* === 案件ごとに差し替え可能な3ノブ（既存ブランド指定がある場合もここだけ上書き） === */
+      --brand-accent: #0F62FE;
+      --brand-accent-hover: #0043CE;
+      --brand-accent-subtle: #EDF4FF;
+      --brand-heading: #0F172A;
+      --radius-base: 6px;         /* 高密度ツール: 4px / 標準B2B: 6px / 現場・タッチ: 8px */
+      --density-row-h: 40px;      /* 高密度ツール: 34px / 標準B2B: 42px / 現場・タッチ: 48px */
+    
+      /* === 背景と境界線（無彩色ベース2階層まで。暖色クリーム #F5F3EE 系への逃げ禁止） === */
+      --ui-bg: #F7F8FA;           /* アプリ全体のキャンバス（純白または低彩度クールオフホワイト） */
+      --ui-bg-subtle: #F1F4F8;    /* サイドバー・テーブルヘッダ・補助バー背景 */
+      --ui-surface: #FFFFFF;      /* 主コンテンツ面 */
+      --ui-border: #E2E8F0;       /* 1px 基本罫線 */
+      --ui-border-strong: #CBD5E1;/* ホバー・入力枠強調 */
+    
+      /* === 文字階層（背景に対するコントラスト比 4.5:1 以上必須） === */
+      --ui-ink: #0F172A;          /* 本文・主要データ */
+      --ui-ink-secondary: #475569;/* 補助ラベル・メタ情報（薄すぎるグレー禁止） */
+      --ui-ink-muted: #64748B;    /* タイムスタンプ・プレースホルダ */
+      --ui-on-accent: #FFFFFF;
+    
+      /* === サイドバー専用トークン（ライトサイドバー系統・ダークサイドバー系統の両方に対応） === */
+      --ui-sidebar-bg: #F1F4F8;
+      --ui-sidebar-ink: #1E293B;
+      --ui-sidebar-muted: #64748B;
+      --ui-sidebar-border: #E2E8F0;
+      --ui-sidebar-active-bg: #FFFFFF;
+      --ui-sidebar-active-ink: #0F172A;
+    
+      /* === 意味のある状態色（異常・要対応・完了などの状態表示専用。装飾バッジ乱用禁止） === */
+      --ui-danger-ink: #B91C1C;
+      --ui-danger-bg: #FEF2F2;
+      --ui-danger-border: #FECACA;
+      --ui-warn-ink: #B45309;
+      --ui-warn-bg: #FFFBEB;
+      --ui-warn-border: #FDE68A;
+      --ui-ok-ink: #15803D;
+      --ui-ok-bg: #F0FDF4;
+      --ui-ok-border: #BBF7D0;
+      --ui-info-ink: #1D4ED8;
+      --ui-info-bg: #EFF6FF;
+      --ui-info-border: #BFDBFE;
+    
+      /* === 角丸と微細シャドウ（しょぼさを消す多層シャドウ。色付きグロー影は禁止） === */
+      --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+      --ui-radius-md: var(--radius-base);
+      --ui-radius-lg: calc(var(--radius-base) + 4px);
+      --ui-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      --ui-shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --ui-shadow-lg: 0 20px 40px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+    
+      /* === 日本語 UI 組版スケール（12px 未満禁止、漢字潰れを防ぐため見出し太さ 600 上限） === */
+      --ui-font-sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --ui-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --ui-text-xs: 0.75rem;      /* 12px（下限） */
+      --ui-text-sm: 0.8125rem;    /* 13px（テーブル・ナビ・ボタン標準） */
+      --ui-text-md: 0.875rem;     /* 14px（本文・フォーム） */
+      --ui-text-lg: 1rem;         /* 16px（セクション見出し・ドロワー見出し） */
+      --ui-text-xl: 1.25rem;      /* 20px（画面タイトル） */
+      --ui-weight-normal: 400;
+      --ui-weight-medium: 500;
+      --ui-weight-semibold: 600;
+    
+      /* === 余白のリズム（団子にならない強弱スケール） === */
+      --ui-space-1: 4px;
+      --ui-space-2: 8px;
+      --ui-space-3: 12px;
+      --ui-space-4: 16px;
+      --ui-space-6: 24px;
+      --ui-space-8: 32px;
+    }
+    /* TOKENS:END */
+
+    /* === Base（トークン変数だけを参照する。色・寸法の直書きをしない） === */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: var(--ui-bg);
+      color: var(--ui-ink);
+      font-family: var(--ui-font-sans);
+      font-size: var(--ui-text-md);
+      font-weight: var(--ui-weight-normal);
+      line-height: 1.6;
+      line-break: strict;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    a { color: var(--brand-accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+    [tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
+    .lucide { width: 16px; height: 16px; stroke-width: 1.75; flex-shrink: 0; }
+    .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); }
+    .muted { color: var(--ui-ink-muted); }
+    .secondary { color: var(--ui-ink-secondary); }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* === Buttons / inputs === */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink);
+      font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium);
+      box-shadow: var(--ui-shadow-xs); cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover { background: var(--ui-bg-subtle); text-decoration: none; }
+    .btn--primary { background: var(--brand-accent); border-color: var(--brand-accent); color: var(--ui-on-accent); }
+    .btn--primary:hover { background: var(--brand-accent-hover); border-color: var(--brand-accent-hover); }
+    .btn--ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--ui-ink-secondary); }
+    .btn--ghost:hover { background: var(--ui-bg-subtle); color: var(--ui-ink); }
+    .btn--icon { width: 32px; padding: 0; }
+    .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+    .input, .select {
+      height: 32px; padding: 0 var(--ui-space-3);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
+      background: var(--ui-surface); color: var(--ui-ink); font-size: var(--ui-text-sm);
+    }
+    .input::placeholder { color: var(--ui-ink-muted); }
+    .input:focus, .select:focus { outline: none; border-color: var(--brand-accent); box-shadow: 0 0 0 3px var(--brand-accent-subtle); }
+    .search { position: relative; display: inline-flex; align-items: center; }
+    .search .lucide { position: absolute; left: 10px; color: var(--ui-ink-muted); pointer-events: none; }
+    .search .input { padding-left: 32px; width: 260px; }
+
+    /* === 状態表示（背景付きピルは要対応の状態だけ。通常状態は点＋文字） === */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px;
+      border: 1px solid transparent; border-radius: 999px;
+      font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); line-height: 1; white-space: nowrap;
+    }
+    .badge .lucide { width: 12px; height: 12px; }
+    .badge--danger { color: var(--ui-danger-ink); background: var(--ui-danger-bg); border-color: var(--ui-danger-border); }
+    .badge--warn { color: var(--ui-warn-ink); background: var(--ui-warn-bg); border-color: var(--ui-warn-border); }
+    .badge--info { color: var(--ui-info-ink); background: var(--ui-info-bg); border-color: var(--ui-info-border); }
+    .status { display: inline-flex; align-items: center; gap: 6px; color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); white-space: nowrap; }
+    .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-border-strong); }
+    .status--ok::before { background: var(--ui-ok-ink); }
+    .status--warn::before { background: var(--ui-warn-ink); }
+    .status--info::before { background: var(--ui-info-ink); }
+
+    /* === App shell / sidebar === */
+    .app-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+      padding: var(--ui-space-3) var(--ui-space-2);
+      background: var(--ui-sidebar-bg); color: var(--ui-sidebar-ink);
+      border-right: 1px solid var(--ui-sidebar-border);
+    }
+    .sidebar__brand { display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-1) var(--ui-space-2); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
+    .brand-mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--ui-radius-sm); background: var(--brand-accent); color: var(--ui-on-accent); }
+    .brand-mark .lucide { width: 14px; height: 14px; }
+    .workspace-switch {
+      display: flex; align-items: center; gap: var(--ui-space-2); width: 100%; margin: var(--ui-space-2) 0 var(--ui-space-1);
+      padding: 6px var(--ui-space-2); border: 0; border-radius: var(--ui-radius-md); background: transparent;
+      color: var(--ui-sidebar-ink); font-size: var(--ui-text-sm); text-align: left; cursor: pointer;
+    }
+    .workspace-switch:hover { background: color-mix(in srgb, var(--ui-sidebar-ink) 7%, transparent); }
+    .workspace-switch span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .workspace-switch .lucide { color: var(--ui-sidebar-muted); }
+    .nav-label { padding: var(--ui-space-4) var(--ui-space-2) var(--ui-space-1); color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+    .nav { display: grid; gap: 2px; list-style: none; padding: 0; }
+    .nav a {
+      display: flex; align-items: center; gap: var(--ui-space-2); height: 32px; padding: 0 var(--ui-space-2);
+      border-radius: var(--ui-radius-md); color: var(--ui-sidebar-ink); font-size: var(--ui-text-sm);
+    }
+    .nav a:hover { background: color-mix(in srgb, var(--ui-sidebar-ink) 7%, transparent); text-decoration: none; }
+    .nav a .lucide { color: var(--ui-sidebar-muted); }
+    .nav a[aria-current="page"] { background: var(--ui-sidebar-active-bg); color: var(--ui-sidebar-active-ink); font-weight: var(--ui-weight-medium); box-shadow: var(--ui-shadow-xs); }
+    .nav a[aria-current="page"] .lucide { color: var(--ui-sidebar-active-ink); }
+    .nav__count { margin-left: auto; color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; }
+    .sidebar__footer { margin-top: auto; display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-2) var(--ui-space-1); border-top: 1px solid var(--ui-sidebar-border); }
+    .avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-accent-subtle); color: var(--brand-accent); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-semibold); flex-shrink: 0; }
+    .sidebar__user { min-width: 0; line-height: 1.4; font-size: var(--ui-text-sm); }
+    .sidebar__user small { display: block; color: var(--ui-sidebar-muted); font-size: var(--ui-text-xs); }
+
+    /* === Page header（タイトル＋主ボタン1個の1行。見出し直下の説明文は置かない） === */
+    .main { min-width: 0; display: flex; flex-direction: column; }
+    .page-header { display: flex; align-items: center; gap: var(--ui-space-3); min-height: 64px; padding: var(--ui-space-4) var(--ui-space-8) var(--ui-space-2); }
+    .page-title { font-size: var(--ui-text-xl); font-weight: var(--ui-weight-semibold); line-height: 1.4; color: var(--brand-heading); }
+    .page-header__actions { display: flex; align-items: center; gap: var(--ui-space-2); margin-left: auto; }
+    .breadcrumb { display: flex; align-items: center; gap: 6px; color: var(--ui-ink-muted); font-size: var(--ui-text-sm); }
+    .breadcrumb .lucide { width: 14px; height: 14px; }
+
+    /* === モック操作パネル（製品画面の DOM とは分離し、右下に1箇所だけ置く） === */
+    #demo-controls {
+      position: fixed; right: 16px; bottom: 16px; z-index: 1000; width: 240px;
+      background: var(--ui-surface); color: var(--ui-ink-secondary);
+      border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-lg);
+      font-size: var(--ui-text-xs);
+    }
+    #demo-controls summary { display: flex; align-items: center; gap: 6px; padding: 8px 12px; cursor: pointer; list-style: none; font-weight: var(--ui-weight-medium); }
+    #demo-controls summary::-webkit-details-marker { display: none; }
+    #demo-controls .demo-controls__body { display: grid; gap: 6px; padding: 8px 12px 12px; border-top: 1px solid var(--ui-border); }
+    #demo-controls button { height: 28px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-bg-subtle); font-size: var(--ui-text-xs); cursor: pointer; text-align: left; padding: 0 8px; }
+    #demo-controls button[aria-pressed="true"] { border-color: var(--brand-accent); color: var(--brand-accent); background: var(--brand-accent-subtle); }
+
+    /* === 03 固有: 見出し行・進行バー・ログ・右列 === */
+    .content { display: flex; flex-direction: column; gap: var(--ui-space-4); padding: 0 var(--ui-space-8) var(--ui-space-8); }
+    .title-row { display: flex; align-items: center; gap: var(--ui-space-3); }
+    .progress-row { display: flex; align-items: center; gap: var(--ui-space-4); }
+    .progress-row .progress { flex: 1; }
+    .timing { color: var(--ui-ink-secondary); font-size: var(--ui-text-sm); white-space: nowrap; }
+    .timing strong { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+
+    .progress { height: 4px; border-radius: 999px; background: var(--ui-border); overflow: hidden; }
+    .progress__bar { height: 100%; width: 40%; background: var(--brand-accent); border-radius: inherit; transition: width 0.4s ease; }
+    .progress[data-state="failed"] .progress__bar { background: var(--ui-danger-ink); }
+    .progress[data-state="done"] .progress__bar { background: var(--ui-ok-ink); }
+    .steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--ui-space-2); list-style: none; padding: 0; margin-top: var(--ui-space-2); font-size: var(--ui-text-sm); }
+    .step { display: flex; align-items: center; gap: 6px; color: var(--ui-ink-muted); white-space: nowrap; }
+    .step .lucide { width: 16px; height: 16px; }
+    .step[data-state="done"] { color: var(--ui-ink-secondary); }
+    .step[data-state="done"] .lucide { color: var(--ui-ok-ink); }
+    .step[data-state="current"] { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+    .step[data-state="current"] .lucide { color: var(--brand-accent); animation: spin 1.2s linear infinite; }
+    .step[data-state="failed"] { color: var(--ui-danger-ink); font-weight: var(--ui-weight-medium); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .run-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--ui-space-6); align-items: start; }
+    .log {
+      --log-bg: var(--ui-ink);
+      --log-fg: color-mix(in srgb, var(--ui-surface) 86%, var(--ui-ink));
+      --log-dim: color-mix(in srgb, var(--ui-surface) 52%, var(--ui-ink));
+      background: var(--log-bg); color: var(--log-fg);
+      border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-sm); overflow: hidden;
+    }
+    .log__bar { display: flex; align-items: center; gap: var(--ui-space-2); height: 40px; padding: 0 var(--ui-space-2) 0 var(--ui-space-4); border-bottom: 1px solid color-mix(in srgb, var(--log-fg) 14%, transparent); font-size: var(--ui-text-xs); color: var(--log-dim); }
+    .log__bar .live { display: inline-flex; align-items: center; gap: 6px; color: var(--log-fg); }
+    .log__bar .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-ok-border); }
+    .log__bar .spacer { flex: 1; }
+    .log__btn { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 var(--ui-space-2); border: 0; border-radius: var(--ui-radius-sm); background: transparent; color: var(--log-dim); font-size: var(--ui-text-xs); cursor: pointer; }
+    .log__btn:hover { background: color-mix(in srgb, var(--log-fg) 10%, transparent); color: var(--log-fg); }
+    .log__btn .lucide { width: 14px; height: 14px; }
+    .log pre { height: 460px; margin: 0; padding: var(--ui-space-3) var(--ui-space-4); overflow: auto; font-family: var(--ui-font-mono); font-size: var(--ui-text-xs); line-height: 1.75; white-space: pre-wrap; word-break: break-all; }
+    .log .t { color: var(--log-dim); }
+    .log .ok { color: var(--ui-ok-border); }
+    .log .warn { color: var(--ui-warn-border); }
+    .log .err { color: var(--ui-danger-border); }
+    .log .info { color: var(--ui-info-border); }
+
+    .side { display: grid; gap: var(--ui-space-6); }
+    .job-meta { display: grid; font-size: var(--ui-text-sm); }
+    .job-meta div { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: var(--ui-space-3); padding: var(--ui-space-2) 0; border-top: 1px solid var(--ui-border); }
+    .job-meta div:last-child { border-bottom: 1px solid var(--ui-border); }
+    .job-meta dt { color: var(--ui-ink-secondary); }
+    .job-meta dd { color: var(--ui-ink); min-width: 0; overflow-wrap: anywhere; }
+    .issues h2 { display: flex; align-items: center; gap: var(--ui-space-2); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); color: var(--brand-heading); }
+    .issues h2 .count { color: var(--ui-warn-ink); font-variant-numeric: tabular-nums; }
+    .issues ul { list-style: none; padding: 0; margin-top: var(--ui-space-2); }
+    .issues li { padding: var(--ui-space-3) 0; border-top: 1px solid var(--ui-border); font-size: var(--ui-text-sm); }
+    .issues li:last-child { border-bottom: 1px solid var(--ui-border); }
+    .issues .row { color: var(--ui-ink-muted); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; }
+    .issues .what { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+    .issues .fix { margin-top: var(--ui-space-1); color: var(--ui-ink-secondary); }
+    .issues .btn { margin-top: var(--ui-space-3); width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="メインナビゲーション">
+      <div class="sidebar__brand">
+        <span class="brand-mark"><i data-lucide="layers"></i></span>
+        運用コンソール
+      </div>
+      <button class="workspace-switch" type="button" aria-label="環境を切り替える">
+        <span>本番環境</span>
+        <i data-lucide="chevrons-up-down"></i>
+      </button>
+      <nav>
+        <ul class="nav">
+          <li><a href="#"><i data-lucide="house"></i>ホーム</a></li>
+        </ul>
+        <div class="nav-label">実行</div>
+        <ul class="nav">
+          <li><a href="#" aria-current="page"><i data-lucide="play"></i>ジョブ<span class="nav__count">2</span></a></li>
+          <li><a href="#"><i data-lucide="rocket"></i>デプロイ</a></li>
+          <li><a href="#"><i data-lucide="calendar-clock"></i>定期実行</a></li>
+          <li><a href="#"><i data-lucide="bell"></i>アラート<span class="nav__count">5</span></a></li>
+        </ul>
+        <div class="nav-label">管理</div>
+        <ul class="nav">
+          <li><a href="#"><i data-lucide="server"></i>サービス</a></li>
+          <li><a href="#"><i data-lucide="settings"></i>設定</a></li>
+        </ul>
+      </nav>
+      <div class="sidebar__footer">
+        <span class="avatar">佐</span>
+        <div class="sidebar__user">佐藤 真由<small>基盤チーム</small></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="page-header">
+        <div>
+          <nav class="breadcrumb" aria-label="パンくず"><a href="#">ジョブ</a><i data-lucide="chevron-right"></i><span class="mono">build-20261208-04</span></nav>
+          <div class="title-row">
+            <h1 class="page-title">api-gateway 本番ビルド検証</h1>
+            <span id="run-badge" class="badge badge--info"><i data-lucide="loader-circle"></i>実行中</span>
+          </div>
+        </div>
+        <div class="page-header__actions">
+          <button class="btn" type="button" id="cancel"><i data-lucide="circle-stop"></i>ジョブを中止</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <div>
+          <div class="progress-row">
+            <div class="progress" id="progress"><div class="progress__bar" id="progress-bar"></div></div>
+            <span class="timing">開始 <span class="tnum">10:42:15</span></span>
+            <span class="timing">経過 <strong class="tnum" id="elapsed">02:31</strong></span>
+          </div>
+          <ol class="steps" id="steps">
+            <li class="step" data-state="done"><i data-lucide="circle-check"></i>ソース取得</li>
+            <li class="step" data-state="done"><i data-lucide="circle-check"></i>依存の解決</li>
+            <li class="step" data-state="current"><i data-lucide="loader-circle"></i>テスト</li>
+            <li class="step" data-state="pending"><i data-lucide="circle"></i>イメージ作成</li>
+            <li class="step" data-state="pending"><i data-lucide="circle"></i>完了</li>
+          </ol>
+        </div>
+
+        <div class="run-body">
+          <section class="log" aria-label="実行ログ">
+            <div class="log__bar">
+              <span class="live">受信中</span>
+              <span class="tnum" id="line-count">14 行</span>
+              <span class="spacer"></span>
+              <button class="log__btn" type="button"><i data-lucide="arrow-down-to-line"></i>自動スクロール</button>
+              <button class="log__btn" type="button"><i data-lucide="copy"></i>コピー</button>
+              <button class="log__btn" type="button"><i data-lucide="download"></i>保存</button>
+            </div>
+<pre role="log" aria-live="polite" id="log"><span class="t">10:42:15</span> <span class="info">開始</span>  build-20261208-04 を開始しました（main @ 3f9c2a1）
+<span class="t">10:42:16</span> <span class="info">取得</span>  git fetch origin main --depth=1
+<span class="t">10:42:19</span> <span class="ok">完了</span>  ソース取得 — 2,184 ファイル
+<span class="t">10:42:20</span> <span class="info">依存</span>  pnpm install --frozen-lockfile
+<span class="t">10:42:41</span> <span class="warn">警告</span>  node-fetch@2.7.0 は非推奨です（packages/auth が参照）
+<span class="t">10:42:58</span> <span class="ok">完了</span>  依存の解決 — 1,412 パッケージ、キャッシュ一致 96%
+<span class="t">10:43:20</span> <span class="info">テスト</span>  pnpm vitest run --reporter=dot
+<span class="t">10:43:52</span> <span class="info">テスト</span>  120 / 486 件
+<span class="t">10:44:10</span> <span class="info">テスト</span>  240 / 486 件
+<span class="t">10:44:21</span> <span class="warn">警告</span>  rate-limit.spec.ts: 1 回目失敗、再試行で成功
+<span class="t">10:44:29</span> <span class="info">テスト</span>  360 / 486 件
+<span class="t">10:44:38</span> <span class="info">テスト</span>  440 / 486 件
+<span class="t">10:44:46</span> <span class="info">テスト</span>  480 / 486 件
+<span class="t">10:44:47</span> <span class="info">テスト</span>  所要時間 1分27秒</pre>
+          </section>
+
+          <aside class="side" aria-label="ジョブの情報">
+            <dl class="job-meta">
+              <div><dt>対象</dt><dd class="mono">api-gateway</dd></div>
+              <div><dt>ブランチ</dt><dd class="mono">main @ 3f9c2a1</dd></div>
+              <div><dt>実行者</dt><dd>佐藤 真由</dd></div>
+              <div><dt>環境</dt><dd>本番</dd></div>
+            </dl>
+
+            <section class="issues" aria-labelledby="h-issues">
+              <h2 id="h-issues">検出した異常<span class="count">2</span></h2>
+              <ul>
+                <li>
+                  <div class="row mono">rate-limit.spec.ts</div>
+                  <div class="what">再試行で通ったテスト</div>
+                  <div class="fix">時刻に依存した判定があり、実行ごとに結果が変わります。</div>
+                </li>
+                <li>
+                  <div class="row mono">packages/auth</div>
+                  <div class="what">非推奨の依存 node-fetch@2.7.0</div>
+                  <div class="fix">標準の fetch へ置き換えると解消します。</div>
+                </li>
+              </ul>
+              <button class="btn" type="button"><i data-lucide="git-pull-request"></i>修正 Issue を作成</button>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <details id="demo-controls" data-demo-controls>
+    <summary><i data-lucide="sliders-horizontal"></i>モック操作</summary>
+    <div class="demo-controls__body">
+      <button type="button" data-demo="next">次の段階へ進める</button>
+      <button type="button" data-demo="fail">失敗の状態にする</button>
+      <button type="button" data-demo="reset">最初の状態に戻す</button>
+    </div>
+  </details>
+
+  <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.min.js" integrity="sha384-fwFZu/W4jQGjDm7nioPLVWVdT/j9eDRcHN7Otg9U/hRD60LEhWduz/qvBAT1A/Q2" crossorigin="anonymous"></script>
+  <script>
+    // Lucide の <i data-lucide> を SVG に置き換える。画面を書き換えたあとも呼び直す。
+    function renderIcons() { if (window.lucide) window.lucide.createIcons({ attrs: { 'stroke-width': 1.75 } }); }
+    renderIcons();
+  </script>
+  <script>
+    // モック操作: ステップ・ログ・状態表示を進める（製品の挙動ではない）。
+    (function () {
+      const steps = [...document.querySelectorAll('#steps .step')];
+      const log = document.getElementById('log');
+      const bar = document.getElementById('progress-bar');
+      const progress = document.getElementById('progress');
+      const badge = document.getElementById('run-badge');
+      const lineCount = document.getElementById('line-count');
+      const icons = { done: 'circle-check', current: 'loader-circle', pending: 'circle', failed: 'circle-x' };
+      // 各ステップが終わったときにログへ足す行（キーはステップの番号）。
+      const doneLines = {
+        2: 'テスト — 486 件成功、再試行 1 件',
+        3: 'イメージ作成 — api-gateway:3f9c2a1（148 MB）',
+      };
+      let current = steps.findIndex((s) => s.dataset.state === 'current');
+
+      const now = () => new Date().toTimeString().slice(0, 8);
+      const append = (cls, label, text) => {
+        log.insertAdjacentHTML('beforeend', `\n<span class="t">${now()}</span> <span class="${cls}">${label}</span>  ${text}`);
+        log.scrollTop = log.scrollHeight;
+        lineCount.textContent = `${log.textContent.split('\n').length} 行`;
+      };
+      const setStep = (i, state) => {
+        const icon = document.createElement('i');
+        icon.setAttribute('data-lucide', icons[state]);
+        steps[i].dataset.state = state;
+        steps[i].querySelector('svg, i').replaceWith(icon);
+      };
+      const setBadge = (cls, icon, text) => {
+        badge.className = `badge ${cls}`;
+        badge.innerHTML = `<i data-lucide="${icon}"></i>${text}`;
+      };
+      const render = () => {
+        const done = steps.filter((s) => s.dataset.state === 'done').length;
+        bar.style.width = `${(done / steps.length) * 100}%`;
+        renderIcons();
+      };
+
+      const actions = {
+        next() {
+          if (current < 0 || progress.dataset.state === 'failed') return;
+          setStep(current, 'done');
+          append('ok', '完了', doneLines[current] ?? `${steps[current].textContent.trim()}`);
+          current++;
+          if (current === steps.length - 1) {
+            setStep(current, 'done');
+            current = -1;
+            progress.dataset.state = 'done';
+            setBadge('badge--info', 'circle-check', '完了');
+            append('ok', '完了', 'build-20261208-04 が完了しました');
+          } else {
+            setStep(current, 'current');
+          }
+        },
+        fail() {
+          if (current < 0 || progress.dataset.state === 'failed') return;
+          setStep(current, 'failed');
+          progress.dataset.state = 'failed';
+          setBadge('badge--danger', 'circle-x', '失敗');
+          append('err', '失敗', `${steps[current].textContent.trim()}で処理を中断しました。本番環境へは反映していません。`);
+        },
+        reset() { location.reload(); },
+      };
+
+      document.querySelectorAll('#demo-controls [data-demo]').forEach((btn) => btn.addEventListener('click', () => {
+        actions[btn.dataset.demo]();
+        render();
+      }));
+      render();
+    })();
+  </script>
+</body>
+</html>

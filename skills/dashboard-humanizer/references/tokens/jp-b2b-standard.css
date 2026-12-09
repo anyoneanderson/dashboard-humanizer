@@ -1,0 +1,81 @@
+/*
+ * jp-b2b-standard — 国内標準 B2B 業務管理系
+ * 採寸元: smarthr-ui 105.1.0（lib/themes/createColor.js, createRadius.js, createShadow/defaultShadow.js, createFontSize.js）
+ *   MAIN #0077c7 / TEXT_BLACK #23221e / TEXT_GREY #706d65 / BORDER #d6d3d0 / BACKGROUND #f8f7f6 / HEAD #edebe8
+ *   radius m 6px / font S 6/7rem (13.7px), M 1rem, L 1.2rem / shadow LAYER1 0 1px 2px rgba(3,3,2,.3)
+ * 翻訳: SmartHR のグレーは色相 31〜52 度のわずかに暖かい灰色。この辞書では同じ明度のまま
+ *   クール側（色相 215 度前後）へ移し、暖色クリームへ寄る余地を消している。
+ * 骨格 HTML の TOKENS:BEGIN〜TOKENS:END 区間を、この :root ブロックで丸ごと置き換えて使う。
+ */
+:root {
+  /* === 案件ごとに差し替え可能な3ノブ === */
+  --brand-accent: #0077C7;            /* SmartHR MAIN */
+  --brand-accent-hover: #0068AE;      /* SmartHR hoverColor = darken(0.05, MAIN) */
+  --brand-accent-subtle: #E8F3FB;
+  --brand-heading: #1E2329;           /* TEXT_BLACK #23221e をクール側へ */
+  --radius-base: 6px;                 /* SmartHR radius.m */
+  --density-row-h: 42px;
+
+  /* === 背景と境界線 === */
+  --ui-bg: #F7F8FA;                   /* BACKGROUND #f8f7f6 → クール */
+  --ui-bg-subtle: #EEF1F5;            /* HEAD #edebe8 → クール（テーブルヘッダ） */
+  --ui-surface: #FFFFFF;
+  --ui-border: #D5DAE1;               /* BORDER #d6d3d0 → クール */
+  --ui-border-strong: #848D9A;        /* 入力枠。#F7F8FA 上でも 3:1 以上（SmartHR は BORDER と共通） */
+
+  /* === 文字階層 === */
+  --ui-ink: #1E2329;
+  --ui-ink-secondary: #4A525C;
+  --ui-ink-muted: #5E6670;            /* TEXT_GREY #706d65 → クール、#F7F8FA 上で 5.5:1 */
+  --ui-on-accent: #FFFFFF;
+
+  /* === サイドバー（ライト） === */
+  --ui-sidebar-bg: #FFFFFF;
+  --ui-sidebar-ink: #2B323B;
+  --ui-sidebar-muted: #5E6670;
+  --ui-sidebar-border: #D5DAE1;
+  --ui-sidebar-active-bg: #E8F3FB;
+  --ui-sidebar-active-ink: #005C99;
+
+  /* === 状態色 === */
+  --ui-danger-ink: #C2134B;           /* SmartHR DANGER #e01e5a を本文用に暗く */
+  --ui-danger-bg: #FDEEF3;
+  --ui-danger-border: #F6C2D3;
+  --ui-warn-ink: #8A5A00;             /* WARNING_YELLOW #ffcc17 は塗り専用のため文字色は別に置く */
+  --ui-warn-bg: #FFF8DB;
+  --ui-warn-border: #FFE38A;
+  --ui-ok-ink: #0F7A4A;
+  --ui-ok-bg: #EAF7F0;
+  --ui-ok-border: #B4E2C9;
+  --ui-info-ink: #005C99;
+  --ui-info-bg: #E8F3FB;
+  --ui-info-border: #B5D9F2;
+
+  /* === 角丸とシャドウ（SmartHR LAYER1/2 の形を、色をスレートに替えて薄めた） === */
+  --ui-radius-sm: max(0px, calc(var(--radius-base) - 2px));
+  --ui-radius-md: var(--radius-base);
+  --ui-radius-lg: calc(var(--radius-base) + 2px);    /* SmartHR radius.l 8px */
+  --ui-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.08);
+  --ui-shadow-sm: 0 2px 4px rgba(15, 23, 42, 0.08), 0 0 4px rgba(15, 23, 42, 0.06);
+  --ui-shadow-lg: 0 4px 10px rgba(15, 23, 42, 0.16), 0 8px 24px rgba(15, 23, 42, 0.10);
+
+  /* === 組版 === */
+  --ui-font-sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --ui-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --ui-text-xs: 0.75rem;              /* SmartHR XS 12px */
+  --ui-text-sm: 0.8571rem;            /* SmartHR S 13.7px */
+  --ui-text-md: 0.875rem;
+  --ui-text-lg: 1rem;                 /* SmartHR M 16px */
+  --ui-text-xl: 1.2rem;               /* SmartHR L 19.2px */
+  --ui-weight-normal: 400;
+  --ui-weight-medium: 500;
+  --ui-weight-semibold: 600;
+
+  /* === 余白（SmartHR は 8px 基準の 0.25/0.5/1/1.5/2/3 文字） === */
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+}
