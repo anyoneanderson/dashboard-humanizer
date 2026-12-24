@@ -81,12 +81,18 @@ Rather than dumping 30+ full screens into a flat folder, patterns are split into
 | `data-and-actions.html` | `B08` bulk-action-bar, `B09` filter-popover, `B10` top `1px` inline-summary-strip (screen-level primary metrics), `B11` vertical audit-timeline, `B12` code-markdown-preview, `B13` command-palette-dialog, `B21` right-edge `<tfoot>` table-total-footer (table-scoped secondary sums) |
 | `forms-and-settings.html` | `B14` file-dropzone, `B15` 7-column api-key-row-list table, `B16` slim-step-header, `B17` member-role-list, `B18` top-ruled danger-zone-section, `B19` bottom-right `#demo-controls` panel, `B20` file-attach right-docked `ai-chat-panel` |
 
-## Static Anti-Slop Checker (`dashboard-humanizer-check.mjs`)
+## Static & Multi-State Browser Verification (`FAIL 0`)
 
-`SKILL.md` requires running the zero-dependency Node.js checker and fixing every `FAIL` before presenting the HTML mock.
+`SKILL.md` supports four entry modes (`full` HTML spec + Stage-2 framework porting to React / Next.js / Astro / Vue, `subpage` screen composition under existing `--ui-*` tokens, `polish` in-place de-slopping of live URLs or `.tsx`/`.module.css` routes, and read-only `audit`) and requires fixing every `FAIL` before delivery:
 
 ```bash
+# Static check on HTML mocks or React / Next.js / Astro / CSS-Module routes
 node skills/dashboard-humanizer/references/scripts/dashboard-humanizer-check.mjs path/to/mock.html
+node skills/dashboard-humanizer/references/scripts/dashboard-humanizer-check.mjs --follow-imports app/(admin)/invoices/page.tsx
+
+# Multi-state headless Chromium check (?view=&state= via #demo-controls) and wiring preservation
+node skills/dashboard-humanizer/references/scripts/render-check.mjs http://127.0.0.1:3000/admin/invoices --contact-sheet ./sheet.png
+node skills/dashboard-humanizer/references/scripts/wiring-check.mjs compare --before ./before.json --after app/(admin)/invoices
 
 # Explicitly waive a rule only when the user specifically requested that pattern
 node skills/dashboard-humanizer/references/scripts/dashboard-humanizer-check.mjs --allow kpi-card-grid path/to/mock.html
@@ -96,19 +102,21 @@ node skills/dashboard-humanizer/references/scripts/dashboard-humanizer-check.mjs
 | --- | --- |
 | Color & Decorative Restraint | `cream-background` (warm paper hex on web canvases), `side-stripe-border` (`>=2px` left/right accent stripes), `gradient-text`, `decorative-gradient` (multi-hue gradients outside charts), `glow-shadow` (colored neon shadows), `hand-drawn-svg-icon` (inline `<svg>` without `data-brand-logo` or `data-chart`) |
 | Layout & Operational Density | `kpi-card-grid` (3–5 boxed top KPI cards), `nested-boxed-cards` (3+ levels of bordered containers), `two-line-table-cell` (stacked `.cell-sub` lines inside `<td>`), `overloaded-meta-bar` (5+ horizontal metadata items), `inline-metric-dump` (3+ figures dumped in one sentence or heading/toolbar count captions) |
-| Typography, Controls & Symbols | `tiny-jp-text` (`<12px` text), `heavy-jp-heading` (overuse of `font-weight >= 700`), `invisible-ghost-button` (borderless ghost buttons carrying text labels), `verbose-action-button` (`>18` full-width units), `arrow-suffix` (trailing `→` on buttons/links), `emoji-in-ui` (pictographic emojis in product UI) |
-| Anti-Narration & Vocabulary | `redundant-heading-caption` (restated heading descriptions), `heading-caption-habit` (repeated `<p>` subtitles under headings), `ui-tutorial-copy` (click tutorials, omitted-row excuses, AI report narration, chat greetings), `leaked-backend-jargon` (env vars, HTTP routes, and demo toggles outside `#demo-controls`) |
+| Typography, Controls & Symbols | `tiny-jp-text` (`<12px` text), `heavy-jp-heading` (overuse of `font-weight >= 700`), `invisible-ghost-button` (borderless ghost buttons carrying text labels), `verbose-action-button` (`>18` full-width units), `arrow-suffix` (trailing `→` or decorative arrow icons on buttons/links), `parenthetical-count-cta` (button labels stuffed with `(残りN件)`), `emoji-in-ui` |
+| Anti-Narration & Vocabulary | `redundant-heading-caption` (restated heading descriptions), `heading-caption-habit` (repeated `<p>` subtitles under headings), `duplicate-metric-summary-callout` (prose restating adjacent `<dl>`/`<table>` figures), `ui-tutorial-copy`, `leaked-backend-jargon` (env vars, HTTP routes, and demo toggles outside `#demo-controls`) |
 
 ## Testing the Skill
 
-Verify all 11 token sets × 12 archetypes + 21 blocks, negative fixtures, waiver flags, and bilingual documentation parity in under a second:
+Verify all 11 token sets × 12 archetypes + 21 blocks, `.tsx`/`.module.css` checks, browser render harness, wiring checks, and bilingual documentation parity:
 
 ```bash
 bash skills/dashboard-humanizer/references/scripts/tests/run_tests.sh
 ```
 
-## Related Skills & License
+## Related Skills (`humanizer` Series) & License
 
-For removing AI tells from Japanese technical prose, PR/Issue bodies, specifications, and business mail, see the sibling skill `ja-humanizer` in [anyoneanderson/agent-skills](https://github.com/anyoneanderson/agent-skills).
+- [landing-humanizer](https://github.com/anyoneanderson/landing-humanizer) ([Live Catalog](https://anyoneanderson.github.io/landing-humanizer/)) — 101 spatial/visual parts and 10 token sets for Japanese landing pages, brand sites, and corporate sites
+- [video-humanizer](https://github.com/anyoneanderson/video-humanizer) ([Live Catalog](https://anyoneanderson.github.io/video-humanizer/)) — 14 Hero Cinema & Living-Still (`静中動`) web video styles, zero-credit `<canvas>` moving storyboard gate, and Kling / Veo integration
+- `copywriting-humanizer` & `ja-humanizer` in [anyoneanderson/agent-skills](https://github.com/anyoneanderson/agent-skills) — Japanese & English landing-page copywriting and technical prose de-slopping
 
 Released under the [MIT License](LICENSE).

@@ -81,12 +81,18 @@ $skill-installer install https://github.com/anyoneanderson/dashboard-humanizer/t
 | `data-and-actions.html` | `B08` 複数選択の一括操作バー、`B09` 複合絞り込みポップオーバー、`B10` 画面上部の 1px 縦罫線サマリー帯（主役指標用）、`B11` 縦線の監査タイムライン、`B12` コード・Markdown 表示枠、`B13` キーボード検索モーダル、`B21` 右端金額列＋直前右寄せラベルの `<tfoot>` 合計行（個別表の小計・合計用） |
 | `forms-and-settings.html` | `B14` ファイル投入枠、`B15` API キー・Webhook 管理テーブル（7 列）、`B16` 1 行ステップ進行ヘッダ、`B17` メンバー招待・ロール割当行、`B18` 上罫線分離の危険操作セクション、`B19` 右下固定の折りたたみモック操作パネル（`#demo-controls`）、`B20` ファイル添付対応の右ドック型 AI 照会パネル |
 
-## 静的チェッカー（`dashboard-humanizer-check.mjs`）
+## 静的チェッカーと実ブラウザ多状態検査（`FAIL 0`）
 
-モックを提示する前に必ず静的チェッカーを実行し、終了コード `0`（`FAIL 0`）になるまで修正する運用を `SKILL.md` で強制しています。外部パッケージに依存しないため、Node.js 18 以上があれば単体でも CI でも 1 秒未満で終わります。
+`SKILL.md` は 4 つの実行モード（HTML 仕様確定から React / Next.js / Astro / Vue 本番移植まで通す `full`、既存 `--ui-*` トークン下で新規画面を組む `subpage`、稼働中 URL や `.tsx`・`.module.css` のスロップを配線維持のまま手直しする `polish`、読み取り専用の `audit`）を備えており、提示前に違反 0 件（`FAIL 0`）を確認します。
 
 ```bash
+# 単体 HTML モック、または React / Next.js / Astro / CSS Modules ルートの静的検査
 node skills/dashboard-humanizer/references/scripts/dashboard-humanizer-check.mjs path/to/mock.html
+node skills/dashboard-humanizer/references/scripts/dashboard-humanizer-check.mjs --follow-imports app/(admin)/invoices/page.tsx
+
+# 実ブラウザ多状態検査（#demo-controls の ?view=&state= 巡回）とリンク・フォーム配線照合
+node skills/dashboard-humanizer/references/scripts/render-check.mjs http://127.0.0.1:3000/admin/invoices --contact-sheet ./sheet.png
+node skills/dashboard-humanizer/references/scripts/wiring-check.mjs compare --before ./before.json --after app/(admin)/invoices
 
 # 依頼者自身が KPI カード等を明示指定した場合のみ、規則 ID を指定して除外（WAIV）
 node skills/dashboard-humanizer/references/scripts/dashboard-humanizer-check.mjs --allow kpi-card-grid path/to/mock.html
@@ -96,17 +102,21 @@ node skills/dashboard-humanizer/references/scripts/dashboard-humanizer-check.mjs
 | --- | --- |
 | 配色と装飾の抑制 | `cream-background`（暖色クリーム背景）、`side-stripe-border`（左右 2px 以上の色線）、`gradient-text`（グラデーション文字）、`decorative-gradient`（グラフ外の多色グラデーション）、`glow-shadow`（有彩色の発光影）、`hand-drawn-svg-icon`（`data-brand-logo` と `data-chart` 以外の手描き SVG） |
 | 構造と情報密度 | `kpi-card-grid`（冒頭の KPI カード並び）、`nested-boxed-cards`（枠線ボックスの 3 階層入れ子）、`two-line-table-cell`（表セル内の `.cell-sub` 2 行積み）、`overloaded-meta-bar`（横一列への 5 項目以上のメタ情報詰め込み）、`inline-metric-dump`（1 文への 3 指標詰め込みや見出し横・ツールバー端の件数注記） |
-| 文字・ボタン・文言 | `tiny-jp-text`（12px 未満の文字）、`heavy-jp-heading`（太さ 700 以上の多用）、`invisible-ghost-button`（文字ラベルを持つ枠なし透明ボタン）、`verbose-action-button`（全角 18 字幅を超える長文ボタン）、`arrow-suffix`（末尾に `→` を付けたボタン・リンク）、`emoji-in-ui`（製品画面内の絵文字） |
-| 説明過多と内部語露出 | `redundant-heading-caption`（見出しの言い換え説明文）、`heading-caption-habit`（複数の見出し直下に説明段落をぶら下げる癖）、`ui-tutorial-copy`（クリック操作の説明、省いた行の言い訳、AI レポート実況文、チャットの挨拶）、`leaked-backend-jargon`（環境変数・API パス・デモ切替ボタンの製品画面への露出。`#demo-controls` 内は除外） |
+| 文字・ボタン・文言 | `tiny-jp-text`（12px 未満の文字）、`heavy-jp-heading`（太さ 700 以上の多用）、`invisible-ghost-button`（文字ラベルを持つ枠なし透明ボタン）、`verbose-action-button`（全角 18 字幅を超える長文ボタン）、`arrow-suffix`（ボタンやリンクの矢印記号・矢印アイコン乱用）、`parenthetical-count-cta`（ボタン文言への括弧付き残件数混入）、`emoji-in-ui`（製品画面内の絵文字） |
+| 説明過多と内部語露出 | `redundant-heading-caption`（見出しの言い換え説明文）、`heading-caption-habit`（複数の見出し直下に説明段落をぶら下げる癖）、`duplicate-metric-summary-callout`（直後の定義リストや表の数値を繰り返す要約箱）、`ui-tutorial-copy`（操作説明や実況文）、`leaked-backend-jargon`（`#demo-controls` 外の環境変数・API パス・デモ切替露出） |
 
 ## リポジトリ自身のテスト
 
-トークン、骨格、部品、チェッカーを編集したときは、次のスクリプトで全 12 骨格×11 トークン系統と全ブロックの組み合わせ検査および日英ドキュメント整合を一括検証できます。
+トークン、骨格、部品、チェッカーを編集したときは、次のスクリプトで全 12 骨格×11 トークン系統、`.tsx`・`.module.css` 検査、実ブラウザ検査、配線照合、日英ドキュメント整合を一括検証できます。
 
 ```bash
 bash skills/dashboard-humanizer/references/scripts/tests/run_tests.sh
 ```
 
-## 関連スキルとライセンス
+## 関連スキル（`humanizer` シリーズ）とライセンス
 
-日本語の文章（PR や Issue の本文、設計書、解説記事、業務メール）から生成 AI 特有の語彙と文体癖を取り除く姉妹スキル `ja-humanizer` は [anyoneanderson/agent-skills](https://github.com/anyoneanderson/agent-skills) で公開しており、ライセンスはどちらも [MIT License](LICENSE) です。
+- [landing-humanizer](https://github.com/anyoneanderson/landing-humanizer)（[ライブカタログ](https://anyoneanderson.github.io/landing-humanizer/)）: 日本語のランディングページ・コーポレートサイト・採用ページ向け 101 パーツ＋10 トークン系統
+- [video-humanizer](https://github.com/anyoneanderson/video-humanizer)（[ライブカタログ](https://anyoneanderson.github.io/video-humanizer/)）: ヒーロー映像 10 種＋下層「静中動」4 種の Web 映像カタログ、0 クレジット動く絵コンテ合意ゲート、Kling / Veo 連携
+- `copywriting-humanizer`・`ja-humanizer`（[anyoneanderson/agent-skills](https://github.com/anyoneanderson/agent-skills)）: LP・Web サイトの章別コピー執筆・添削と、日本語の技術文書・PR/Issue 本文の AI 臭除去
+
+ライセンスはいずれも [MIT License](LICENSE) です。
