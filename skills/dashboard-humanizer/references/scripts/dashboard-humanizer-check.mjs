@@ -2206,7 +2206,14 @@ function collectTargetFiles(targetPath, { followImports = false } = {}) {
   if (!existsSync(full)) throw new Error(`Cannot read ${full}: file or directory does not exist`);
   const st = statSync(full);
   if (st.isFile()) {
-    const files = followImports ? expandFollowedImports([full]) : [full];
+    const seeds = [full];
+    if (followImports && /^page\.(?:tsx|jsx)$/i.test(basename(full))) {
+      for (const sibName of ['layout.tsx', 'layout.jsx']) {
+        const sibPath = join(dirname(full), sibName);
+        if (existsSync(sibPath) && statSync(sibPath).isFile()) seeds.push(sibPath);
+      }
+    }
+    const files = followImports ? expandFollowedImports(seeds) : [full];
     return { isDir: false, root: full, files };
   }
   const files = [];

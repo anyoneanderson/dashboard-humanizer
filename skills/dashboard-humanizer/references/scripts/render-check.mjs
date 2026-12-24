@@ -270,10 +270,30 @@ function inspectLayoutAndContrast(viewportLabel) {
 
   // 3. Text & badge contrast (< 3.5:1) on primary viewport.
   if (viewportLabel === '1440x900') {
+    let colorProbeCtx = null;
     const parseRgba = (str) => {
-      const m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?\s*\)/.exec(str || '');
-      if (!m) return null;
-      return { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] };
+      if (!str || str === 'transparent') return null;
+      const m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?\s*\)/.exec(str);
+      if (m) return { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] };
+      try {
+        if (!colorProbeCtx) {
+          const cv = document.createElement('canvas');
+          cv.width = 1;
+          cv.height = 1;
+          colorProbeCtx = cv.getContext('2d', { willReadFrequently: true });
+        }
+        if (colorProbeCtx) {
+          colorProbeCtx.clearRect(0, 0, 1, 1);
+          colorProbeCtx.fillStyle = 'rgba(0, 0, 0, 0)';
+          colorProbeCtx.fillStyle = str;
+          colorProbeCtx.fillRect(0, 0, 1, 1);
+          const d = colorProbeCtx.getImageData(0, 0, 1, 1).data;
+          return { r: d[0], g: d[1], b: d[2], a: d[3] / 255 };
+        }
+      } catch {
+        // Ignore unsupported color strings
+      }
+      return null;
     };
     const blend = (fg, bg) => {
       const a = fg.a + bg.a * (1 - fg.a);
