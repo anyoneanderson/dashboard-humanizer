@@ -68,9 +68,10 @@
      --before <scratch>/wiring-before.json \
      --after <route-dir> [shared-components-dir ...]
    ```
-3. 開発サーバーまたは HTML 仕様を描画できる環境では、`render-check.mjs` に状態一覧と `--contact-sheet`（非同期データ取得がある場合は `--settle-ms <ms>` も併用）を渡して実行し、`1440×900` と `1024×768` での横はみ出しゼロ、`3.5:1` 以上のコントラスト、Tab 12 回分の `:focus-visible` リング表示、HTTP `400` 以上の失敗 URL を含むコンソールエラーゼロ、および各状態（通常、空、絞り込み 0 件、読み込み中、エラー、ダイアログ）の合成画像を一括で確認する。
+3. 開発サーバーまたは HTML 仕様を描画できる環境では、`render-check.mjs` に状態一覧、`--slices-dir`（`1440×900` 実寸の等倍 PNG スライス出力）、`--contact-sheet`（非同期データ取得がある場合は `--settle-ms <ms>` も併用）を渡して実行する。`1440×900` と `1024×768` での横はみ出しゼロ、`3.5:1` 以上のコントラスト、Tab 12 回分の `:focus-visible` リング表示、HTTP `400` 以上の失敗 URL を含むコンソールエラーゼロを確認し、目視検収は縮小された一覧シートだけで済ませず `--slices-dir` の実寸 `1440×900` 画像で行う。
    ```bash
    node <skill-dir>/references/scripts/render-check.mjs <url-or-html> \
      --states default,empty,filtered,loading,error,dialog \
+     --slices-dir <scratch>/slices \
      --contact-sheet <scratch>/states-after.png
    ```

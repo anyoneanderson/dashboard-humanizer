@@ -80,9 +80,10 @@ When an application already has its `:root` `--ui-*` / `--brand-*` custom proper
      --after <route-dir> [shared-components-dir ...]
    ```
    Pass `--allow-drop <category:item>` (for example `--allow-drop testIds:kpi-summary-card,headings:概要カード`) only when removing a flagged slop element intentionally retired that specific identifier.
-3. When a local dev server or HTML spec is available, verify desktop (`1440×900`) and narrow (`1024×768`) rendering across states and save the labelled contact sheet (pass `--settle-ms <ms>` if client data hooks settle asynchronously):
+3. When a local dev server or HTML spec is available, verify desktop (`1440×900`) and narrow (`1024×768`) rendering across states, save both the overview contact sheet and native `1:1` (`1440×900`) viewport slices via `--slices-dir`, and perform visual sign-off on the native `1440×900` slice PNGs rather than the downscaled contact sheet alone (pass `--settle-ms <ms>` if client data hooks settle asynchronously):
    ```bash
    node <skill-dir>/references/scripts/render-check.mjs <url-or-html> \
      --states default,empty,filtered,loading,error,dialog \
+     --slices-dir <scratch>/slices \
      --contact-sheet <scratch>/states-after.png
    ```

@@ -35,6 +35,7 @@ Options:
                             (e.g. default,empty,filtered,loading,error,dialog).
   --settle-ms <ms>          Extra settle delay in ms forwarded to --render (default: 180).
   --contact-sheet <out.png> Composite all rendered states into one labelled PNG sheet.
+  --slices-dir <dir>        Write native 1:1 1440x900 & 1024x768 PNG slices for visual critique.
   -h, --help                Show this help.`;
 
 function parseArgs(argv) {
@@ -47,6 +48,7 @@ function parseArgs(argv) {
     states: null,
     settleMs: 180,
     contactSheet: null,
+    slicesDir: null,
   };
   const addAllow = (value) => {
     if (!value || value.startsWith('-')) throw new Error('--allow needs a rule ID list.');
@@ -80,6 +82,14 @@ function parseArgs(argv) {
       opts.render = true;
     } else if (arg.startsWith('--contact-sheet=')) {
       opts.contactSheet = arg.slice('--contact-sheet='.length);
+      opts.render = true;
+    } else if (arg === '--slices-dir') {
+      const v = argv[++i];
+      if (!v || v.startsWith('-')) throw new Error('--slices-dir needs an output directory path.');
+      opts.slicesDir = v;
+      opts.render = true;
+    } else if (arg.startsWith('--slices-dir=')) {
+      opts.slicesDir = arg.slice('--slices-dir='.length);
       opts.render = true;
     } else if (arg === '-h' || arg === '--help') opts.help = true;
     else if (arg === '--allow') addAllow(argv[++i]);
@@ -2304,6 +2314,7 @@ async function main() {
         states: opts.states,
         view: null,
         contactSheet: opts.contactSheet,
+        slicesDir: opts.slicesDir,
         settleMs: opts.settleMs,
         wait: opts.settleMs,
         allow: opts.allow,

@@ -8,7 +8,7 @@
 // Exit codes: 0 = no FAIL, 1 = render FAIL found, 2 = usage/read/SSRF error, 3 = Playwright unavailable, 4 = page load error.
 
 import { createServer } from 'node:http';
-import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join, normalize, resolve } from 'node:path';
 import { loadPlaywright, validateSafeHttpUrl } from './playwright-loader.mjs';
 
@@ -19,6 +19,7 @@ Options:
                            (e.g. default,empty,filtered,loading,error,dialog).
   --view <id>              Optional ?view=<id> query parameter for multi-view mocks.
   --contact-sheet <png>    Composite all checked states into one labelled PNG contact sheet.
+  --slices-dir <dir>       Write native 1:1 1440x900 viewport PNG slices per state for readability.
   --settle-ms <ms>         Settle delay per state in ms (default: 180; alias: --wait).
   --wait <ms>              Alias for --settle-ms.
   --allow <check-ids>      Comma-separated render rule IDs to waive.
@@ -47,6 +48,7 @@ export function parseRenderArgs(argv) {
     states: null,
     view: null,
     contactSheet: null,
+    slicesDir: null,
     settleMs: 180,
     wait: 180,
     allow: new Set(),
@@ -72,6 +74,8 @@ export function parseRenderArgs(argv) {
     else if (a.startsWith('--view=')) opts.view = a.slice('--view='.length);
     else if (a === '--contact-sheet') opts.contactSheet = argv[++i];
     else if (a.startsWith('--contact-sheet=')) opts.contactSheet = a.slice('--contact-sheet='.length);
+    else if (a === '--slices-dir') opts.slicesDir = argv[++i];
+    else if (a.startsWith('--slices-dir=')) opts.slicesDir = a.slice('--slices-dir='.length);
     else if (a === '--settle-ms') setDelay(argv[++i], '--settle-ms');
     else if (a.startsWith('--settle-ms=')) setDelay(a.slice('--settle-ms='.length), '--settle-ms');
     else if (a === '--wait') setDelay(argv[++i], '--wait');
@@ -642,13 +646,42 @@ export async function runRenderCheck(opts) {
         }
 
         let pngBase64 = null;
-        if (opts.contactSheet) {
+        const sliceFiles = [];
+        if (opts.contactSheet || opts.slicesDir) {
           await page.evaluate(() => {
             const dc = document.getElementById('demo-controls');
             if (dc) dc.open = false;
           });
           const buf = await page.screenshot({ type: 'png', fullPage: false });
-          pngBase64 = buf.toString('base64');
+          if (opts.contactSheet) pngBase64 = buf.toString('base64');
+          if (opts.slicesDir) {
+            const absSlices = resolve(opts.slicesDir);
+            mkdirSync(absSlices, { recursive: true });
+            const safeState = String(state).replace(/[^A-Za-z0-9_-]/g, '_');
+            const firstPath = join(absSlices, `desktop-${safeState}-01-fold.png`);
+            writeFileSync(firstPath, buf);
+            sliceFiles.push(firstPath);
+            const scrollH = await page.evaluate(() => document.documentElement.scrollHeight);
+            const maxScroll = Math.max(0, scrollH - 900);
+            if (maxScroll > 48) {
+              const stride = Math.round(900 * 0.85);
+              let lastY = 0;
+              for (let idx = 2; idx <= 8; idx++) {
+                const nextY = Math.min(maxScroll, (idx - 1) * stride);
+                if (nextY <= lastY + 24) break;
+                lastY = nextY;
+                await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), nextY);
+                await page.waitForTimeout(60);
+                const sBuf = await page.screenshot({ type: 'png', fullPage: false });
+                const sPath = join(absSlices, `desktop-${safeState}-${String(idx).padStart(2, '0')}.png`);
+                writeFileSync(sPath, sBuf);
+                sliceFiles.push(sPath);
+                if (nextY >= maxScroll) break;
+              }
+              await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+              await page.waitForTimeout(40);
+            }
+          }
         }
 
         // Narrow/tablet admin viewport check (1024x768) on primary state.
@@ -657,10 +690,16 @@ export async function runRenderCheck(opts) {
           await page.waitForTimeout(60);
           const narrowIssues = await page.evaluate(inspectLayoutAndContrast, '1024x768');
           for (const iss of narrowIssues) stateFindings.push({ ...iss, state, line: 1 });
+          if (opts.slicesDir) {
+            const absSlices = resolve(opts.slicesDir);
+            const narrowPath = join(absSlices, 'narrow-1024-01-fold.png');
+            writeFileSync(narrowPath, await page.screenshot({ type: 'png', fullPage: false }));
+            sliceFiles.push(narrowPath);
+          }
         }
 
         const failCount = stateFindings.filter((f) => f.severity === 'FAIL' && !opts.allow.has(f.rule)).length;
-        return { state, findings: stateFindings, failCount, pngBase64 };
+        return { state, findings: stateFindings, failCount, pngBase64, sliceFiles };
       } catch (navErr) {
         const err = new Error(`Failed to render state "${state}" on ${targetLabel}: ${navErr.message.split('\n')[0]}`);
         err.exitCode = 4;
@@ -684,6 +723,7 @@ export async function runRenderCheck(opts) {
     if (opts.contactSheet) {
       contactSheetPath = await compositeContactSheet(browser, stateResults, basename(targetLabel) || targetLabel, opts.contactSheet);
     }
+    const slices = stateResults.flatMap((sr) => sr.sliceFiles || []);
 
     const fail = findings.filter((f) => f.severity === 'FAIL').length;
     const warn = findings.filter((f) => f.severity === 'WARN').length;
@@ -693,6 +733,7 @@ export async function runRenderCheck(opts) {
       target: targetLabel,
       states,
       contactSheet: contactSheetPath,
+      slices,
       summary: { fail, warn, waived },
       findings,
     };
@@ -735,6 +776,7 @@ async function main() {
       if (f.excerpt) console.log(`     ${f.excerpt}`);
     }
     if (result.contactSheet) console.log(`Contact sheet: ${result.contactSheet}`);
+    if (result.slices?.length) console.log(`Native slices (${result.slices.length}): ${resolve(opts.slicesDir)}`);
     const { fail, warn, waived } = result.summary;
     console.log(`\n${result.target} (render: ${result.states.join(', ')})\nFAIL ${fail} / WARN ${warn}${waived ? ` / WAIV ${waived}` : ''}`);
   }
