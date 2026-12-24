@@ -565,10 +565,87 @@
   <details id="demo-controls" data-demo-controls>
     <summary><i data-lucide="sliders-horizontal"></i>モック操作</summary>
     <div class="demo-controls__body">
-      <button type="button" data-demo="dragover" aria-pressed="false">ファイルをドロップ中の見た目にする</button>
-      <button type="button" data-demo="step-next">ステップを1つ進める</button>
-      <button type="button" data-demo="step-reset">ステップを最初に戻す</button>
+      <button type="button" data-demo="dragover" data-demo-state="dragover" aria-pressed="false">ファイルをドロップ中の見た目にする</button>
+      <button type="button" data-demo="step-next" data-demo-state="step-next">ステップを1つ進める</button>
+      <button type="button" data-demo="step-reset" data-demo-state="default">ステップを最初に戻す</button>
     </div>
+    <script data-demo-url-boot>
+      // URL query harness (?view=<id>&state=<state>): triggers matching #demo-controls or [data-view] after page scripts bind.
+      (function () {
+        const params = new URLSearchParams(location.search);
+        const view = params.get('view');
+        const state = params.get('state');
+        if (!view && !state) return;
+        const ALIASES = {
+          default: ['default', 'rows', 'normal', 'data', 'clean', 'active', 'selected'],
+          empty: ['empty', 'filtered-empty', 'none'],
+          filtered: ['filtered', 'empty-filtered', 'filter'],
+          loading: ['loading', 'pending', 'skeleton'],
+          error: ['error', 'errors', 'fail', 'invalid', 'conflict', 'alert'],
+          dialog: ['dialog', 'confirm', 'modal', 'palette', 'drawer', 'open'],
+          bulk: ['bulk', 'selected', 'reselect', 'dirty'],
+        };
+        const fire = (el) => {
+          if (!el) return false;
+          if (el.tagName === 'OPTION' && el.parentElement) {
+            el.parentElement.value = el.value;
+            el.parentElement.dispatchEvent(new Event('input', { bubbles: true }));
+            el.parentElement.dispatchEvent(new Event('change', { bubbles: true }));
+            return true;
+          }
+          if (el.tagName === 'INPUT' && (el.type === 'checkbox' || el.type === 'radio')) {
+            if (!el.checked) el.click();
+            if (!el.checked) {
+              el.checked = true;
+              el.dispatchEvent(new Event('input', { bubbles: true }));
+              el.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            return true;
+          }
+          if (typeof el.click === 'function') { el.click(); return true; }
+          return false;
+        };
+        const esc = (v) => (window.CSS && CSS.escape ? CSS.escape(v) : v.replace(/(["\\])/g, '\\$1'));
+        const apply = () => {
+          const root = document.getElementById('demo-controls') || document;
+          if (view) {
+            const q = esc(view);
+            const ctrl = root.querySelector(`[data-demo-view="${q}"], [data-view="${q}"], [data-demo="${q}"]`)
+              || document.querySelector(`button[data-view="${q}"], a[data-view="${q}"], [role="tab"][data-view="${q}"]`);
+            if (ctrl) fire(ctrl);
+            const panels = [...document.querySelectorAll('[data-view]')].filter((el) => !['BUTTON', 'A', 'INPUT', 'OPTION'].includes(el.tagName));
+            if (panels.some((el) => el.getAttribute('data-view') === view)) {
+              panels.forEach((el) => { el.hidden = el.getAttribute('data-view') !== view; });
+            }
+            document.documentElement.dataset.demoView = view;
+          }
+          if (state) {
+            const candidates = [state, ...(ALIASES[state] || [])];
+            let matched = false;
+            for (const key of candidates) {
+              const q = esc(key);
+              const el = document.querySelector(`#demo-controls [data-demo-state="${q}"], [data-demo-state="${q}"], #demo-controls [data-demo="${q}"], #demo-controls input[value="${q}"], #demo-controls option[value="${q}"]`);
+              if (el && fire(el)) { matched = true; break; }
+            }
+            if (!matched && state === 'dialog') {
+              const dlg = document.querySelector('dialog.modal, dialog');
+              if (dlg && !dlg.open && typeof dlg.showModal === 'function') { dlg.showModal(); matched = true; }
+            }
+            const statePanels = [...document.querySelectorAll('[data-state-panel]')];
+            if (statePanels.some((el) => el.getAttribute('data-state-panel') === state)) {
+              statePanels.forEach((el) => { el.hidden = el.getAttribute('data-state-panel') !== state; });
+              matched = true;
+            }
+            document.documentElement.dataset.demoState = state;
+            document.documentElement.dataset.demoStateMatched = matched ? '1' : '0';
+          }
+          document.documentElement.dataset.demoBooted = '1';
+        };
+        const schedule = () => setTimeout(apply, 0);
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', schedule, { once: true });
+        else schedule();
+      })();
+    </script>
   </details>
 <!-- BLOCK:B19:demo-controls-panel:END -->
 

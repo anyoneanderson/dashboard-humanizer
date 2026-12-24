@@ -44,6 +44,8 @@ Treat all of them as functional requirements the mock must reproduce, and transl
 
 Hand-drawn `<svg>` icons have inconsistent stroke widths and proportions and make the whole screen look cheap. Load Lucide at a pinned version and set the stroke width to 1.75.
 
+- Do not place an introductory summary callout `<p>` or `<div>` right above a metric strip, `<dl>` or `<table>` that repeats 2 or more numeric or ratio figures (`970 件`, `1/3`, `+12.4%`) already shown immediately below. Delete the summary block and let the structured strip, `<dl>` or table carry the figures once.
+
 ```html
 <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.min.js" integrity="sha384-fwFZu/W4jQGjDm7nioPLVWVdT/j9eDRcHN7Otg9U/hRD60LEhWduz/qvBAT1A/Q2" crossorigin="anonymous"></script>
 <i data-lucide="search"></i>
@@ -103,6 +105,8 @@ Detected by: `redundant-heading-caption` and `heading-caption-habit` (second and
 
 A row of identical cards such as 「総件数 128」「処理中 12」「完了 98」「エラー 3」 is typical of AI-generated screens and pushes the main region (table, detail, log), which should take 70% of the screen, further down. Put counts inside tabs.
 
+- Do not place an introductory summary callout `<p>` or `<div>` right above a metric strip, `<dl>` or `<table>` that repeats 2 or more numeric or ratio figures (`970 件`, `1/3`, `+12.4%`) already shown immediately below. Delete the summary block and let the structured strip, `<dl>` or table carry the figures once.
+
 ```html
 <div role="tablist">
   <button role="tab" aria-selected="true">すべて <span class="count">128</span></button>
@@ -128,7 +132,7 @@ When every attribute becomes a colored pill badge, the rows that really need att
 - Outline-only labels, or plain text: plain attributes such as plan, department, type or mode.
 - Solid accent fills (primary button, selected tab, badges) cover 5% of the screen area or less in total.
 
-Do not draw a colored line of 2px or more on the left or right edge to show state either. Show state with a badge or text color.
+Do not draw a line of 2px or more (`border-left`, `border-inline-start` in `.css` / `.module.css`, or Tailwind `border-l-2`, `border-l-4`, `border-l-[2..8px]`) on the left or right edge of cards, callouts or rows to show state either (only `blockquote`, `:focus-visible`, and flat 2px active nav/tab indicators without a card box are exempt). Show state with a badge or text color.
 When placing count badges or status text on a dark sidebar (`dev-dense-tool` and similar), `--ui-warn-ink` and `--ui-danger-ink` are tuned for light backgrounds; using them as bare text color gives insufficient contrast (around 2.3:1). Always place them with the matching light pill background (`--ui-warn-bg` and similar), or use `--ui-sidebar-muted` / `--ui-sidebar-active-ink`.
 
 Detected by: `side-stripe-border` (colored left or right lines)
@@ -137,15 +141,20 @@ Detected by: `side-stripe-border` (colored left or right lines)
 
 Buttons that exist only to review the mock, such as screen switching, error state reproduction or progress simulation, must not be placed inside the product screen. Gather them in one collapsible panel fixed at the bottom right of the screen.
 
+- Do not place an introductory summary callout `<p>` or `<div>` right above a metric strip, `<dl>` or `<table>` that repeats 2 or more numeric or ratio figures (`970 件`, `1/3`, `+12.4%`) already shown immediately below. Delete the summary block and let the structured strip, `<dl>` or table carry the figures once.
+
 ```html
 <details id="demo-controls" data-demo-controls>
   <summary>モック操作</summary>
-  <button type="button" data-demo="error">エラー状態にする</button>
-  <button type="button" data-demo="progress">進行を進める</button>
+  <button type="button" data-demo="default" data-demo-state="default" aria-pressed="true">通常表示</button>
+  <button type="button" data-demo="empty" data-demo-state="empty" aria-pressed="false">該当 0 件</button>
+  <button type="button" data-demo="error" data-demo-state="error" aria-pressed="false">取得失敗</button>
 </details>
 ```
 
 The inside of this panel is excluded from the checks. Writing 「プレビュー」, 「シミュレート」 or 「モック確認用」 outside the panel fails `leaked-backend-jargon`.
+
+Every mock that includes block `B19` also honors URL query parameters on load: `?view=<id>` activates the matching `[data-view="<id>"]` control or view container, and `?state=<state>` (such as `default`, `empty`, `filtered`, `loading`, `error`, `dialog`, `bulk`) clicks or selects the matching `[data-demo-state="<state>"]` or `#demo-controls [data-demo="<state>"]` control after page scripts finish binding. Keep `data-demo-state` and `data-view` values in lowercase kebab-case so `render-check.mjs --contact-sheet` can open every state in parallel tabs without bespoke click scripts.
 
 ## 4. Japanese Typesetting
 
@@ -183,6 +192,8 @@ A sentence or heading-side span that strings figures together, such as `<p>128 �
 - Screen-level primary summary (`07`, `B10`): when the numbers are the main takeaway of the view or tab (analytics, diagnosis report breakdown, account-wide credit and contract scale), place `B10` at the top. Each metric is two rows, a 12px label on top and a 20–24px `tabular-nums` value below, divided by 1px vertical hairlines.
 - Table-scoped secondary sum (`06`, `B21`): when a sum belongs to one child or line-item table rather than the whole screen, place the summed currency/amount column at the **right edge** of the table and put a `<tfoot>` row with a right-aligned label in the immediately preceding `colspan` cell (`tabular-nums`). Never strand a `<tfoot>` total in a middle column with empty cells to its right, and never repeat the exact same total in both `B10` and `B21`.
 
+- Do not place an introductory summary callout `<p>` or `<div>` right above a metric strip, `<dl>` or `<table>` that repeats 2 or more numeric or ratio figures (`970 件`, `1/3`, `+12.4%`) already shown immediately below. Delete the summary block and let the structured strip, `<dl>` or table carry the figures once.
+
 ```html
 <div class="metric-header">
   <div class="metric"><span class="metric-label">売上合計</span><span class="metric-value">¥4,820,000</span></div>
@@ -214,8 +225,10 @@ In a permission or settings matrix (`10`), each row label and column header fits
 
 A button label states the action and its object only, in 18 characters or fewer. Conditions and exceptions go in the surrounding text or the confirmation dialog.
 
-- Write: 「125 件を取り込む」
-- Do not write: 「要修正の 3 件を除いて 125 件を取り込む」
+- Write: 「125 件を取り込む」, 「さらに表示」
+- Do not write: 「要修正の 3 件を除いて 125 件を取り込む」, 「さらに表示（残り 64 件）」, `Load more (64 remaining)`
+
+Do not stuff parenthetical remaining counts (`（残り 64 件）`, `（残り {remaining} 件）`, `(残り12件)`, `(64 remaining)`) into load-more or action buttons; keep the button to `"さらに表示"` and leave total counts in the pager or tab count.
 
 For a yes/no decision placed in each row (validation rows in `08`), give both buttons a visible border, and make the negative choice (「除外」「スキップ」) one size smaller and quieter (secondary text color, no fill) than the positive one.
 
@@ -273,9 +286,10 @@ Detected by: `ui-tutorial-copy` (greetings and robot or sparkle emojis)
 - No colored gradients on surfaces, buttons or banners (purple-to-pink, rainbow). A neutral gray skeleton shimmer is fine, and charts may use gradients inside chart selectors or `<svg data-chart>`.
 - No colored glow (`box-shadow: 0 0 16px` with an accent color). Elevation uses the token set's neutral `--ui-shadow-*`; focus uses a solid ring such as `0 0 0 3px var(--brand-accent-subtle)`.
 - No emoji in product UI text (📄, 🚀, ✅, 👋). Use a Lucide icon or plain words. Text symbols such as `↑`, `↓`, `©`, `™` and `⌘` are allowed.
-- No arrow at the end of link or button text (「詳細を見る →」, `View all ->`). Name the destination or action, and use a Lucide `chevron-right` icon only where the layout needs a direction cue.
+- No arrow character or arrow icon inside text-bearing links or buttons (「詳細を見る →」, `View all ->`, `<ArrowRight />`, `<ArrowUpRight />`, `<MoveRight />`, `<MoveUpRight />`, `data-lucide="arrow-right|arrow-up-right|move-right"`, `.lucide-arrow-right`). Name the destination or action without the arrow; icon-only `.btn--icon` buttons with `aria-label` and no visible text are exempt, and a Lucide `chevron-right` is used only where the layout needs a disclosure or breadcrumb cue.
+- No hover-scale card bounce (`transition-all hover:scale-*`, `animate-bounce`) or continuous `animate-pulse` outside loading skeletons and live status dots. In framework components, avoid arbitrary hex utilities (`bg-[#...]`) and odd off-grid pixel utilities (`mt-[13px]`, `h-[31px]`) that bypass `--ui-*` tokens.
 
-Detected by: `gradient-text`, `decorative-gradient`, `glow-shadow`, `emoji-in-ui`, `arrow-suffix`
+Detected by: `gradient-text`, `decorative-gradient`, `glow-shadow`, `emoji-in-ui`, `arrow-suffix`, `excessive-motion`, `hardcoded-hex-outside-tokens` (WARN)
 
 ### 6.13 Wording for Deltas, Completion Messages and Status
 
@@ -284,3 +298,7 @@ Detected by: `gradient-text`, `decorative-gradient`, `glow-shadow`, `emoji-in-ui
 - Never use exclamation marks (`!` or `！`) in product UI headings, labels or status copy.
 
 Not machine-checked; reread the mock for these three before presenting it.
+
+## 7. Adding or Rebuilding a Subpage Inside a Tokenized App (`subpage` Mode)
+
+When an application already defines its `:root` `--ui-*` / `--brand-*` tokens and shared admin shell (`.adminRoot`), use `subpage` mode (`references/unslop-audit.md` section 5): inherit the existing tokens and shell verbatim without re-running token selection, map the new or rebuilt child route's 70% main region to one archetype (`01`–`12`) and needed blocks (`B01`–`B21`) in framework components + `*.module.css`, and pass `dashboard-humanizer-check.mjs --follow-imports` (`FAIL 0`, scanning both components and `.module.css`/`.css`) before presenting.

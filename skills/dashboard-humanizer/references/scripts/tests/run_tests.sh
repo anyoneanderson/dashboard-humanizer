@@ -248,7 +248,16 @@ expect_fail decorative-gradient "$(fixture gradbg '.banner { background: linear-
 expect_fail glow-shadow "$(fixture glow '.btn-primary { box-shadow: 0 0 16px rgba(124, 58, 237, 0.6); }' '<h1>請求書</h1><button type="button" class="btn-primary">発行する</button>')"
 expect_fail emoji-in-ui "$(fixture emoji '' '<h1>請求書 📄</h1>')"
 expect_fail arrow-suffix "$(fixture arrow '' '<h1>請求書</h1><a href="#detail">詳細を見る →</a>')"
+expect_fail arrow-suffix "$(fixture arrowspan '' '<h1>請求書</h1><a href="#detail">詳細を見る <span aria-hidden="true">→</span></a>')" 'arrow-suffix (HTML <span aria-hidden="true">→</span>)'
+expect_fail arrow-suffix "$(fixture arrowne '' '<h1>外部連携</h1><a href="https://example.com">仕様書 <span aria-hidden="true">↗</span></a>')" 'arrow-suffix (HTML <span aria-hidden="true">↗</span>)'
 expect_fail arrow-suffix "$(fixture arrowascii '' '<h1>Invoices</h1><button type="button" class="btn">View all -></button>')" 'arrow-suffix (ASCII ->)'
+expect_fail arrow-suffix "$(fixture arrowlucide '' '<h1>請求書</h1><a href="#detail">詳細を見る <i data-lucide="arrow-right"></i></a>')" 'arrow-suffix (data-lucide="arrow-right" in text link)'
+expect_fail arrow-suffix "$(fixture arrowsvgcls '' '<h1>外部連携</h1><button type="button" class="btn">仕様書を開く <svg class="lucide lucide-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17L17 7"/></svg></button>')" 'arrow-suffix (.lucide-arrow-up-right in text button)'
+expect_fail inline-metric-dump "$(fixture calloutstrip '' '<h1>監査結果</h1><p class="summary-lead">全 970 件のうち要対応は 12 件（1.2%）です。</p><div class="summary-strip"><div><span>総件数</span><span>970 件</span></div><div><span>要対応</span><span>12 件</span></div><div><span>要対応率</span><span>1.2%</span></div></div>')" 'inline-metric-dump (summary <p> repeating figures above summary-strip)'
+expect_fail inline-metric-dump "$(fixture calloutdl '' '<h1>導入効果</h1><div class="callout">確認工数を 1/3、差し戻し率を 1/2 に削減しました。</div><dl><dt>確認工数</dt><dd>1/3</dd><dt>差し戻し率</dt><dd>1/2</dd></dl>')" 'inline-metric-dump (summary <div> repeating ratios above <dl>)'
+expect_fail verbose-action-button "$(fixture btnrem1 '' '<h1>監査ログ</h1><button type="button" class="btn">さらに表示（残り 64 件）</button>')" 'verbose-action-button (さらに表示（残り 64 件）)'
+expect_fail verbose-action-button "$(fixture btnrem2 '' '<h1>監査ログ</h1><button type="button" class="btn">もっと見る (残り12件)</button>')" 'verbose-action-button (もっと見る (残り12件))'
+expect_fail verbose-action-button "$(fixture btnrem3 '' '<h1>Audit Logs</h1><button type="button" class="btn">Load more (64 remaining)</button>')" 'verbose-action-button (Load more (64 remaining))'
 row warns "placeholder-name warns on a cliché dummy name (exit 0)" "$(fixture dummyname '' '<h1>取引先</h1><table><tbody><tr><td>山田太郎</td><td>サンプル株式会社</td></tr></tbody></table>')" placeholder-name
 row waived "--allow kpi-card-grid waives the KPI grid (WAIV, exit 0)" "$(fixture kpiallow '' '<h1>概況</h1><div class="stats"><div class="kpi-card">総件数 128</div><div class="kpi-card">処理中 12</div><div class="kpi-card">完了 98</div><div class="kpi-card">エラー 3</div></div>')" kpi-card-grid
 
@@ -263,7 +272,9 @@ row clean0 "content inside #demo-controls is exempt (exit 0)" "$(fixture demo '#
   <button type="button" class="btn btn--ghost">状態を戻す</button>
 </details>')"
 row clean0 'icon-only ghost button with aria-label passes invisible-ghost-button (exit 0)' "$(fixture ghosticon '' '<h1>取引先</h1>
-<button class="btn btn--ghost btn--icon" aria-label="閉じる"><i data-lucide="x"></i></button>')"
+<button class="btn btn--ghost btn--icon" aria-label="閉じる"><i data-lucide="x"></i></button>
+<button class="btn btn--ghost btn--icon" aria-label="別タブで開く"><i data-lucide="arrow-up-right"></i></button>')"
+row clean0 'blockquote, :focus-visible, active 2px nav indicator and clean load-more button pass (exit 0)' "$(fixture stripeexempt 'blockquote { border-left: 3px solid #94A3B8; padding-left: 12px; } .row:focus-visible { border-left: 2px solid #0077C7; } .nav a[aria-current="page"] { border-left: 2px solid #0077C7; }' '<h1>監査ログ</h1><nav class="nav"><a href="/logs" aria-current="page">ログ一覧</a></nav><blockquote>監査メモの引用</blockquote><button type="button" class="btn">さらに表示</button>')"
 row clean0 'one-line table cells and a heading without side captions pass (exit 0)' "$(fixture oneline '' '<div class="block-head"><h2>請求履歴</h2><button class="btn" type="button">CSV を出力</button></div>
 <table><tbody><tr><td><span class="cell-primary">株式会社青葉ロジスティクス</span></td><td>東京都品川区</td></tr></tbody></table>')"
 row clean0 '<svg data-brand-logo="google"> on a provider button passes through (exit 0)' "$(fixture brandlogo '.provider { border: 1px solid #D5DAE1; }' '<h1>ログイン</h1>
@@ -273,6 +284,78 @@ row clean0 'neutral skeleton shimmer, a 0 0 0 3px focus ring, one heading captio
 <table><tbody><tr><td>株式会社青葉ロジスティクス</td><td>前年比 +12.4% ↑</td><td>© ™ ⌘K #1024 *</td></tr></tbody></table><div class="skeleton"></div>')"
 row clean0 'multi-sentence prose mentioning one count per sentence passes inline-metric-dump (exit 0)' "$(fixture multiprose '' '<h1>診断レポート</h1>
 <p>権限確認を欠く経路が 1 件見つかりました。実行ファイルは 1,200 行を超えています。確信度が低い 2 件は担当者確認に残しました。</p>')"
+
+# --- 4c. Direct .tsx Tailwind / JSX admin slop scanning ---------------------
+tsx_fixture() {
+  local name="$1" body="$2"
+  cat > "$TMP_DIR/fixture-$name.tsx" <<EOF
+import React, { useState } from 'react';
+import { Search, Download, X, ArrowRight, ArrowUpRight, MoveRight, MoveUpRight } from 'lucide-react';
+
+interface InvoiceRow { id: string; client: string; amount: number; }
+
+export function Screen({ rows, remaining = 64 }: { rows: Array<InvoiceRow>; remaining?: number }) {
+  const [selected, setSelected] = useState<string[]>([]);
+  const MAX_RETRY_COUNT = 3;
+  return (
+$body
+  );
+}
+EOF
+  printf '%s\n' "$TMP_DIR/fixture-$name.tsx"
+}
+
+row section "# 4c. Direct .tsx Tailwind + JSX admin slop rules"
+expect_fail kpi-card-grid "$(tsx_fixture tsx-kpi '    <main className="p-6"><div className="grid grid-cols-4 gap-4"><div className="border rounded-xl p-4">総件数 128</div><div className="border rounded-xl p-4">未承認 12</div><div className="border rounded-xl p-4">承認済 98</div><div className="border rounded-xl p-4">差戻し 3</div></div></main>')" 'TSX kpi-card-grid (4 cards in grid-cols-4)'
+expect_fail kpi-card-grid "$(tsx_fixture tsx-kpimap '    <main className="p-6"><div className="grid md:grid-cols-4 gap-4">{stats.map((s) => (<Card key={s.id} className="p-4"><span>{s.value}</span></Card>))}</div></main>')" 'TSX kpi-card-grid (stats.map in md:grid-cols-4)'
+expect_fail side-stripe-border "$(tsx_fixture tsx-stripe '    <main className="p-6"><div className="border-l-4 border-blue-500 pl-3">支払期限超過</div></main>')" 'TSX side-stripe-border (border-l-4)'
+expect_fail side-stripe-border "$(tsx_fixture tsx-stripe2 '    <main className="p-6"><div className="border-l-[3px] border-slate-700 pl-3">要確認</div></main>')" 'TSX side-stripe-border (border-l-[3px])'
+expect_fail nested-boxed-cards "$(tsx_fixture tsx-nested '    <main className="p-6"><div className="border rounded-xl bg-white p-6"><div className="border rounded-xl bg-slate-50 p-4">内側のカード</div></div></main>')" 'TSX nested-boxed-cards (with radius mismatch)'
+expect_fail heavy-jp-heading "$(tsx_fixture tsx-heavy '    <main className="p-6"><h1 className="text-xl font-bold">請求書一覧</h1></main>')" 'TSX heavy-jp-heading (font-bold on JP h1)'
+expect_fail tiny-jp-text "$(tsx_fixture tsx-tiny '    <main className="p-6"><h1>請求書</h1><span className="text-[10px]">締め日 25 日</span></main>')" 'TSX tiny-jp-text (text-[10px] on JP label)'
+expect_fail arrow-suffix "$(tsx_fixture tsx-arrow '    <main className="p-6"><h1>請求書</h1><Button className="border px-3">詳細を見る →</Button></main>')" 'TSX arrow-suffix (trailing → on Button)'
+expect_fail arrow-suffix "$(tsx_fixture tsx-arrowspan '    <main className="p-6"><h1>請求書</h1><a href="/admin/invoices">詳細を見る <span aria-hidden="true">→</span></a></main>')" 'TSX arrow-suffix (<span aria-hidden="true">→</span>)'
+expect_fail arrow-suffix "$(tsx_fixture tsx-arrowne '    <main className="p-6"><h1>外部連携</h1><a href="https://example.com">仕様書 <span aria-hidden="true">↗</span></a></main>')" 'TSX arrow-suffix (<span aria-hidden="true">↗</span>)'
+expect_fail arrow-suffix "$(tsx_fixture tsx-arrowicon1 '    <main className="p-6"><h1>請求書</h1><a href="/admin/invoices">一覧を見る <ArrowRight className="w-4 h-4" /></a></main>')" 'TSX arrow-suffix (<ArrowRight /> inside text <a>)'
+expect_fail arrow-suffix "$(tsx_fixture tsx-arrowicon2 '    <main className="p-6"><h1>外部連携</h1><Button className="border px-3">仕様書を開く <ArrowUpRight className="w-4 h-4" /></Button></main>')" 'TSX arrow-suffix (<ArrowUpRight /> inside text <Button>)'
+expect_fail arrow-suffix "$(tsx_fixture tsx-moveright '    <main className="p-6"><h1>監査</h1><button type="button" className="btn border px-3">次へ進む <MoveRight className="w-4 h-4" /></button></main>')" 'TSX arrow-suffix (<MoveRight /> inside text <button>)'
+expect_fail inline-metric-dump "$(tsx_fixture tsx-dupmetric '    <main className="p-6"><h1>月次売上</h1><div className="mb-3 text-sm">売上合計 ¥4,820,000、前年比 +12.4% の実績です。</div><table><thead><tr><th>売上合計</th><th>前年比</th></tr></thead><tbody><tr><td>¥4,820,000</td><td>+12.4%</td></tr></tbody></table></main>')" 'TSX inline-metric-dump (summary <div> repeating 2+ figures above <table>)'
+expect_fail verbose-action-button "$(tsx_fixture tsx-btnrem '    <main className="p-6"><h1>監査ログ</h1><button type="button" className="btn border px-3">さらに表示（残り {remaining} 件）</button></main>')" 'TSX verbose-action-button (さらに表示（残り {remaining} 件）)'
+expect_fail glow-shadow "$(tsx_fixture tsx-glow '    <main className="p-6"><h1>請求書</h1><button type="button" className="px-3 py-1 shadow-lg shadow-purple-500/40">発行する</button></main>')" 'TSX glow-shadow (shadow-purple-500/40)'
+expect_fail glow-shadow "$(tsx_fixture tsx-hexglow '    <main className="p-6"><h1>請求書</h1><button type="button" className="px-3 py-1 shadow-[0_0_20px_#7D4AEA]">発行する</button></main>')" 'TSX glow-shadow (arbitrary hex shadow-[0_0_20px_#7D4AEA])'
+expect_fail gradient-text "$(tsx_fixture tsx-gradtxt '    <main className="p-6"><h1 className="bg-gradient-to-r from-indigo-500 to-pink-500 bg-clip-text text-transparent">売上レポート</h1></main>')" 'TSX gradient-text (bg-clip-text text-transparent)'
+expect_fail decorative-gradient "$(tsx_fixture tsx-gradbg '    <main className="p-6"><h1>請求書</h1><div className="bg-gradient-to-r from-indigo-600 to-purple-600 p-4 text-white">締め処理</div></main>')" 'TSX decorative-gradient (bg-gradient-to-r)'
+expect_fail decorative-gradient "$(tsx_fixture tsx-hexgrad '    <main className="p-6"><div className="loading-shell"><div className="bg-gradient-to-r from-[#2563EB] to-[#7D4AEA] p-4 text-white">AI 集計</div></div></main>')" 'TSX decorative-gradient (arbitrary purple hex from-[#2563EB] to-[#7D4AEA])'
+expect_fail decorative-gradient "$(tsx_fixture tsx-arbgrad '    <main className="p-6"><h1>請求書</h1><div className="bg-[linear-gradient(135deg,#2563EB,#7D4AEA)] p-4 text-white">締め処理</div></main>')" 'TSX decorative-gradient (arbitrary bg-[linear-gradient(...)])'
+expect_fail emoji-in-ui "$(tsx_fixture tsx-emoji '    <main className="p-6"><h1>請求管理 🚀</h1></main>')" 'TSX emoji-in-ui'
+expect_fail excessive-motion "$(tsx_fixture tsx-motion '    <main className="p-6"><h1>請求管理</h1><div className="transition-all hover:scale-105 p-4">取引先</div></main>')" 'TSX excessive-motion (transition-all hover:scale-105)'
+expect_fail excessive-motion "$(tsx_fixture tsx-splitmotion '    <main className="p-6"><h1>請求管理</h1><div className="group transition-all border p-4"><span className="inline-block group-hover:scale-105">取引先</span></div></main>')" 'TSX excessive-motion (split parent group transition-all + child group-hover:scale-105)'
+expect_fail invisible-ghost-button "$(tsx_fixture tsx-ghost '    <main className="p-6"><h1>請求設定</h1><Button variant="ghost">変更を取り消す</Button></main>')" 'TSX invisible-ghost-button (variant="ghost" with text)'
+row warns "TSX hardcoded-hex-outside-tokens warns on arbitrary hex and odd px (exit 0)" "$(tsx_fixture tsx-hex '    <main className="p-6"><h1>請求一覧</h1><div className="bg-[#123456] mt-[13px] h-[31px] text-white">集計</div></main>')" hardcoded-hex-outside-tokens
+row clean0 "TSX clean token-mapped admin screen passes with FAIL 0 / WARN 0" "$(tsx_fixture tsx-clean '    <main className="min-h-screen bg-[var(--ui-bg)] text-[var(--ui-ink)]">
+      <header className="flex items-center justify-between border-b border-[var(--ui-border)] px-8 py-4">
+        <h1 className="text-[length:var(--ui-text-xl)] font-semibold text-[var(--brand-heading)]">請求一覧</h1>
+        <div className="flex items-center gap-2">
+          <button type="button" className="btn inline-flex items-center gap-1.5 border border-[var(--ui-border-strong)] px-3 h-8">
+            <Download className="w-4 h-4" />
+            CSV を出力
+          </button>
+          <Button variant="ghost" aria-label="閉じる"><X className="w-4 h-4" /></Button>
+          <Button variant="ghost" className="btn--icon" aria-label="詳細へ移動"><ArrowRight className="w-4 h-4" /></Button>
+        </div>
+      </header>
+      <div className="skeleton animate-pulse h-8 bg-[var(--ui-bg-subtle)]" aria-busy="true" />
+      <div className="table-wrap border border-[var(--ui-border)] bg-[var(--ui-surface)]">
+        <table>
+          <thead><tr><th>取引先</th><th className="num">請求額</th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id}><td>{r.client}</td><td className="num">{r.amount}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </main>')"
 
 # --- Run sections 2 to 4 in one Node.js process -----------------------------
 RUNNER="$TMP_DIR/runner.mjs"
@@ -415,9 +498,9 @@ else
 fi
 
 # --- 5. Bilingual references, pattern index and SKILL.md --------------------
-printf '\n# 5. Bilingual references, the 32-pattern index and SKILL.md\n'
+printf '\n# 5. Bilingual references, the 33-pattern index and SKILL.md\n'
 heading_count() { grep -cE '^#{1,6} ' "$1"; }
-for base in tokens/catalog dashboard-rules parts-index; do
+for base in tokens/catalog dashboard-rules parts-index framework-porting unslop-audit; do
   en="$REFS_DIR/$base.md"
   ja="$REFS_DIR/$base.ja.md"
   if [ ! -s "$en" ] || [ ! -s "$ja" ]; then
@@ -447,7 +530,8 @@ for rule in tiny-jp-text cream-background side-stripe-border nested-boxed-cards 
   redundant-heading-caption leaked-backend-jargon heavy-jp-heading inline-metric-dump \
   overloaded-meta-bar verbose-action-button ui-tutorial-copy hand-drawn-svg-icon \
   invisible-ghost-button two-line-table-cell heading-caption-habit gradient-text \
-  decorative-gradient glow-shadow emoji-in-ui arrow-suffix placeholder-name; do
+  decorative-gradient glow-shadow emoji-in-ui arrow-suffix excessive-motion \
+  hardcoded-hex-outside-tokens placeholder-name; do
   grep -q "\`$rule\`" "$SKILL_DIR/SKILL.md" || fail "SKILL.md fix table names $rule"
 done
 skill_absent=""
@@ -456,7 +540,7 @@ for name in "${BLOCK_FILES[@]}"; do grep -qs "blocks/$name.html" "$SKILL_DIR/SKI
 if [ -z "$skill_absent" ]; then pass "SKILL.md names every archetype and block file"; else fail "SKILL.md names every archetype and block file" "missing:$skill_absent"; fi
 
 skill_lines="$(awk 'END { print NR }' "$SKILL_DIR/SKILL.md")"
-if [ "$skill_lines" -lt 500 ]; then pass "SKILL.md is under 500 lines ($skill_lines)"; else fail "SKILL.md is under 500 lines" "lines=$skill_lines"; fi
+if [ "$skill_lines" -lt 300 ]; then pass "SKILL.md is under 300 lines ($skill_lines)"; else fail "SKILL.md is under 300 lines" "lines=$skill_lines"; fi
 
 QUALITY="$REPO_ROOT/scripts/check_skill_quality.sh"
 if [ -f "$QUALITY" ]; then
@@ -464,6 +548,385 @@ if [ -f "$QUALITY" ]; then
   if [ $? -eq 0 ]; then pass "check_skill_quality.sh passes for SKILL.md"; else fail "check_skill_quality.sh passes for SKILL.md" "$quality_out"; fi
 else
   skip "check_skill_quality.sh (not found outside the repository)"
+fi
+
+# --- 6. Directory scan & wiring-check.mjs -----------------------------------
+printf '\n# 6. Directory scanning and wiring-check.mjs\n'
+WIRING="$REFS_DIR/scripts/wiring-check.mjs"
+DIR_SCAN="$TMP_DIR/dir-scan"
+mkdir -p "$DIR_SCAN/before" "$DIR_SCAN/after-ok" "$DIR_SCAN/after-broken"
+
+cat > "$DIR_SCAN/before/page.tsx" <<'EOF'
+import Link from 'next/link';
+export default function InvoicesPage({ register }: any) {
+  return (
+    <main>
+      <h1>請求一覧</h1>
+      <div data-testid="kpi-cards" className="grid grid-cols-3 gap-4">
+        <div className="border rounded-xl p-4">総件数 40</div>
+        <div className="border rounded-xl p-4">未入金 4</div>
+        <div className="border rounded-xl p-4">完了 36</div>
+      </div>
+      <Link href="/admin/invoices/new">新規作成</Link>
+      <form action="/api/invoices/filter" data-testid="filter-form">
+        <input name="keyword" aria-label="検索語" />
+        <input {...register('customerCode')} aria-label="取引先コード" />
+        <button type="submit" className="btn">絞り込む</button>
+      </form>
+      <table>
+        <thead><tr><th>請求番号</th><th>取引先</th><th>請求額</th></tr></thead>
+        <tbody><tr><td>INV-01</td><td>株式会社青葉ロジスティクス</td><td>¥120,000</td></tr></tbody>
+      </table>
+    </main>
+  );
+}
+EOF
+
+cat > "$DIR_SCAN/after-ok/page.tsx" <<'EOF'
+import Link from 'next/link';
+export default function InvoicesPage({ register }: any) {
+  return (
+    <main className="bg-[var(--ui-bg)] text-[var(--ui-ink)]">
+      <h1 className="font-semibold">請求一覧</h1>
+      <div role="tablist">
+        <button role="tab" aria-selected="true">すべて 40</button>
+        <button role="tab" aria-selected="false">未入金 4</button>
+      </div>
+      <Link href="/admin/invoices/new">新規作成</Link>
+      <form action="/api/invoices/filter" data-testid="filter-form">
+        <input name="keyword" aria-label="検索語" />
+        <input {...register('customerCode')} aria-label="取引先コード" />
+        <button type="submit" className="btn border border-[var(--ui-border-strong)]">絞り込む</button>
+      </form>
+      <table>
+        <thead><tr><th>請求番号</th><th>取引先</th><th>請求額</th></tr></thead>
+        <tbody><tr><td>INV-01</td><td>株式会社青葉ロジスティクス</td><td>¥120,000</td></tr></tbody>
+      </table>
+    </main>
+  );
+}
+EOF
+
+cat > "$DIR_SCAN/after-broken/page.tsx" <<'EOF'
+export default function InvoicesPage() {
+  return (
+    <main>
+      <h1>請求一覧</h1>
+      <form action="/api/invoices/filter">
+        <input name="keyword" aria-label="検索語" />
+      </form>
+      <table><thead><tr><th>請求番号</th></tr></thead></table>
+    </main>
+  );
+}
+EOF
+
+dir_fail_out="$("$NODE_BIN" "$CHECKER" "$DIR_SCAN/before" 2>&1)"
+if [ $? -eq 1 ] && printf '%s\n' "$dir_fail_out" | grep -q 'kpi-card-grid'; then
+  pass "directory scan catches .tsx kpi-card-grid inside a route folder"
+else
+  fail "directory scan catches .tsx kpi-card-grid inside a route folder" "$dir_fail_out"
+fi
+
+dir_ok_out="$("$NODE_BIN" "$CHECKER" "$DIR_SCAN/after-ok" 2>&1)"
+if [ $? -eq 0 ] && printf '%s\n' "$dir_ok_out" | grep -q '^FAIL 0 / WARN 0$'; then
+  pass "directory scan passes polished token-mapped route folder"
+else
+  fail "directory scan passes polished token-mapped route folder" "$dir_ok_out"
+fi
+
+"$NODE_BIN" "$WIRING" extract --json "$DIR_SCAN/before" > "$TMP_DIR/wiring-before.json"
+if [ $? -eq 0 ] && grep -q 'customerCode' "$TMP_DIR/wiring-before.json" && grep -q '/admin/invoices/new' "$TMP_DIR/wiring-before.json"; then
+  pass "wiring-check.mjs extract captures Link href, form action, input name, register() and data-testid"
+else
+  fail "wiring-check.mjs extract captures wiring items"
+fi
+
+wiring_drop_out="$("$NODE_BIN" "$WIRING" compare --before "$TMP_DIR/wiring-before.json" --after "$DIR_SCAN/after-broken" 2>&1)"
+if [ $? -eq 1 ] && printf '%s\n' "$wiring_drop_out" | grep -q 'customerCode' && printf '%s\n' "$wiring_drop_out" | grep -q '/admin/invoices/new'; then
+  pass "wiring-check.mjs compare fails with exit 1 when links, register() fields or data-testids are dropped"
+else
+  fail "wiring-check.mjs compare fails on dropped wiring" "$wiring_drop_out"
+fi
+
+wiring_waive_out="$("$NODE_BIN" "$WIRING" compare --before "$TMP_DIR/wiring-before.json" --after "$DIR_SCAN/after-ok" --allow-drop testIds:kpi-cards 2>&1)"
+if [ $? -eq 0 ] && printf '%s\n' "$wiring_waive_out" | grep -q 'WIRING PASS'; then
+  pass "wiring-check.mjs compare passes when preserved and retired KPI testid is waived via --allow-drop"
+else
+  fail "wiring-check.mjs compare passes with --allow-drop" "$wiring_waive_out"
+fi
+
+# Test --follow-imports across relative (../) and repo-root (@/, ~/) imports while skipping node_modules and .next
+FOLLOW_APP="$TMP_DIR/follow-app"
+mkdir -p "$FOLLOW_APP/app/admin/invoices" "$FOLLOW_APP/src/components/admin" "$FOLLOW_APP/components/shared" "$FOLLOW_APP/node_modules/fake-pkg" "$FOLLOW_APP/.next/server"
+cat > "$FOLLOW_APP/package.json" <<'EOF'
+{ "name": "follow-app-fixture", "private": true }
+EOF
+cat > "$FOLLOW_APP/app/admin/invoices/page.tsx" <<'EOF'
+import { SlopBanner } from '@/components/admin/SlopBanner';
+import { ActionRow } from '~/components/shared/ActionRow';
+import { RelWidget } from '../../../src/components/admin/RelWidget';
+import { IgnoredPkg } from 'fake-pkg';
+export default function Page() {
+  return <main className="bg-[var(--ui-bg)]"><h1 className="font-semibold">請求一覧</h1><SlopBanner /><ActionRow /><RelWidget /><IgnoredPkg /></main>;
+}
+EOF
+cat > "$FOLLOW_APP/src/components/admin/SlopBanner.tsx" <<'EOF'
+export function SlopBanner() {
+  return <div className="bg-gradient-to-r from-[#2563EB] to-[#7D4AEA] p-4 text-white">AI 要約</div>;
+}
+EOF
+cat > "$FOLLOW_APP/components/shared/ActionRow.tsx" <<'EOF'
+export function ActionRow() {
+  return <div className="group transition-all"><button type="button" className="border px-3 group-hover:scale-105">承認 <span aria-hidden="true">↗</span></button></div>;
+}
+EOF
+cat > "$FOLLOW_APP/src/components/admin/RelWidget.tsx" <<'EOF'
+import styles from './RelWidget.module.css';
+export function RelWidget() {
+  return <div className={styles.callout}>期限超過</div>;
+}
+EOF
+cat > "$FOLLOW_APP/src/components/admin/RelWidget.module.css" <<'EOF'
+:root {
+  --local-tiny: 10px;
+}
+.callout {
+  border-inline-start: 3px solid var(--brand-accent);
+  padding-left: 12px;
+}
+blockquote.quote {
+  border-left: 3px solid var(--ui-border-strong);
+}
+.navTab[aria-selected="true"] {
+  border-left: 2px solid var(--brand-accent);
+}
+EOF
+cat > "$FOLLOW_APP/node_modules/fake-pkg/index.tsx" <<'EOF'
+export function IgnoredPkg() {
+  return <h1>node_modules 内の絵文字 🚀</h1>;
+}
+EOF
+cat > "$FOLLOW_APP/node_modules/fake-pkg/slop.module.css" <<'EOF'
+.bad { font-size: 9px; border-left: 4px solid #ff0000; }
+EOF
+cat > "$FOLLOW_APP/.next/server/chunk.tsx" <<'EOF'
+export function NextChunk() {
+  return <h1>.next 内の絵文字 🤖</h1>;
+}
+EOF
+cat > "$FOLLOW_APP/.next/server/chunk.css" <<'EOF'
+.bad { font-size: 9px; border-left: 4px solid #ff0000; }
+EOF
+
+css_dir_out="$("$NODE_BIN" "$CHECKER" "$FOLLOW_APP/src/components/admin" 2>&1)"
+if [ $? -eq 1 ] \
+  && printf '%s\n' "$css_dir_out" | grep -q 'RelWidget\.module\.css' \
+  && printf '%s\n' "$css_dir_out" | grep -q 'side-stripe-border' \
+  && ! printf '%s\n' "$css_dir_out" | grep -q 'tiny-jp-text'; then
+  pass "directory scan checks .module.css files while skipping :root token blocks and blockquote/nav exemptions"
+else
+  fail "directory scan checks .module.css files while skipping :root token blocks" "$css_dir_out"
+fi
+
+no_follow_out="$("$NODE_BIN" "$CHECKER" "$FOLLOW_APP/app/admin/invoices" 2>&1)"
+if [ $? -eq 0 ] && printf '%s\n' "$no_follow_out" | grep -q '^FAIL 0 / WARN 0$'; then
+  pass "route scan without --follow-imports checks only files inside the route directory"
+else
+  fail "route scan without --follow-imports checks only files inside the route directory" "$no_follow_out"
+fi
+
+follow_out="$("$NODE_BIN" "$CHECKER" --follow-imports "$FOLLOW_APP/app/admin/invoices" 2>&1)"
+if [ $? -eq 1 ] \
+  && printf '%s\n' "$follow_out" | grep -q 'decorative-gradient' \
+  && printf '%s\n' "$follow_out" | grep -q 'excessive-motion' \
+  && printf '%s\n' "$follow_out" | grep -q 'arrow-suffix' \
+  && printf '%s\n' "$follow_out" | grep -q 'side-stripe-border' \
+  && ! printf '%s\n' "$follow_out" | grep -q 'emoji-in-ui'; then
+  pass "--follow-imports follows relative (../) and repo-root (@/, ~/) imports while skipping node_modules and .next"
+else
+  fail "--follow-imports follows relative and @/ ~/ imports while skipping node_modules and .next" "$follow_out"
+fi
+
+# Test multi-path wiring-check.mjs: { href } nav array, fetch('/api/...'), ${id} vs $%7Bid%7D normalization, and .map() heading exclusion
+MP_DIR="$TMP_DIR/multipath-wiring"
+mkdir -p "$MP_DIR/before-route" "$MP_DIR/before-nav" "$MP_DIR/after-route" "$MP_DIR/after-nav"
+cat > "$MP_DIR/before-nav/Sidebar.tsx" <<'EOF'
+const NAV_ITEMS = [
+  { label: '請求一覧', href: '/admin/invoices' },
+  { label: '監査ログ', href: '/admin/audit-logs' },
+];
+export function Sidebar() {
+  return <aside><h2>{NAV_ITEMS.map((item) => (<span key={item.href}>{item.label}</span>))}</h2></aside>;
+}
+EOF
+cat > "$MP_DIR/before-route/page.tsx" <<'EOF'
+export default function BeforeInvoiceDetail({ id }: { id: string }) {
+  async function onSubmit() {
+    await fetch('/api/invoices/approve', { method: 'POST' });
+    await fetch(`/api/invoices/${id}`, { method: 'PATCH' });
+  }
+  return (
+    <main>
+      <h1>請求詳細</h1>
+      <h2>{['基本情報', '明細'].map((tab) => (<span key={tab}>{tab}</span>))}</h2>
+      <a href="/admin/invoices/$%7Bid%7D/history">変更履歴</a>
+      <button type="button" onClick={onSubmit}>承認する</button>
+    </main>
+  );
+}
+EOF
+cat > "$MP_DIR/after-nav/Sidebar.tsx" <<'EOF'
+const NAV_ITEMS = [
+  { label: '請求一覧', href: '/admin/invoices' },
+  { label: '監査ログ', href: '/admin/audit-logs' },
+];
+export function Sidebar() {
+  return <nav aria-label="管理メニュー">{NAV_ITEMS.map((item) => (<span key={item.href}>{item.label}</span>))}</nav>;
+}
+EOF
+cat > "$MP_DIR/after-route/page.tsx" <<'EOF'
+import Link from 'next/link';
+export default function AfterInvoiceDetail({ invoice }: { invoice: { id: string } }) {
+  async function handleSave() {
+    await fetch('/api/invoices/approve', { method: 'POST' });
+    await fetch(`/api/invoices/${invoice.id}`, { method: 'PATCH' });
+  }
+  return (
+    <main>
+      <h1>請求詳細</h1>
+      <Link href={`/admin/invoices/${invoice.id}/history`} prefetch={false}>変更履歴</Link>
+      <button type="button" onClick={handleSave}>承認する</button>
+    </main>
+  );
+}
+EOF
+
+MP_MANIFEST="$TMP_DIR/multipath-before.json"
+mp_extract_out="$("$NODE_BIN" "$WIRING" extract "$MP_DIR/before-route" "$MP_DIR/before-nav" --out "$MP_MANIFEST" 2>&1)"
+if [ $? -eq 0 ] && [ -s "$MP_MANIFEST" ] \
+  && grep -q '"/admin/audit-logs"' "$MP_MANIFEST" \
+  && grep -q '"/api/invoices/approve"' "$MP_MANIFEST" \
+  && grep -q '"/admin/invoices/\${id}/history"' "$MP_MANIFEST" \
+  && ! grep -q '\.map(' "$MP_MANIFEST" \
+  && ! grep -q '\$%7B' "$MP_MANIFEST"; then
+  pass "wiring-check.mjs multi-path extract --out captures { href } arrays, fetch('/api/...'), normalized \${id}, and excludes .map() headings"
+else
+  fail "wiring-check.mjs multi-path extract --out precision check" "$mp_extract_out $(cat "$MP_MANIFEST" 2>/dev/null)"
+fi
+
+mp_compare_pos="$("$NODE_BIN" "$WIRING" compare --before "$MP_MANIFEST" --after "$MP_DIR/after-route" "$MP_DIR/after-nav" 2>&1)"
+mp_compare_rep="$("$NODE_BIN" "$WIRING" compare --before "$MP_MANIFEST" --after "$MP_DIR/after-route" --after "$MP_DIR/after-nav" 2>&1)"
+if [ $? -eq 0 ] && printf '%s\n' "$mp_compare_pos" | grep -q 'WIRING PASS' && printf '%s\n' "$mp_compare_rep" | grep -q 'WIRING PASS'; then
+  pass "wiring-check.mjs compare passes across multi-path and repeatable --after with normalized <a>/<Link> \${id} URLs"
+else
+  fail "wiring-check.mjs compare multi-path / repeatable --after" "pos=$mp_compare_pos rep=$mp_compare_rep"
+fi
+
+# --- 7. snapshot-url.mjs SSRF guard -----------------------------------------
+printf '\n# 7. snapshot-url.mjs SSRF guard\n'
+SNAPSHOT="$REFS_DIR/scripts/snapshot-url.mjs"
+for bad_url in \
+  "file:///etc/passwd" \
+  "data:text/html,<h1>hello</h1>" \
+  "http://169.254.169.254/latest/meta-data/" \
+  "http://[::ffff:169.254.169.254]/latest/meta-data/" \
+  "http://metadata.google.internal/computeMetadata/v1/"; do
+  ssrf_out="$("$NODE_BIN" "$SNAPSHOT" "$bad_url" "$TMP_DIR/blocked.html" 2>&1)"
+  ssrf_code=$?
+  if [ "$ssrf_code" -eq 2 ] && [ ! -e "$TMP_DIR/blocked.html" ]; then
+    pass "snapshot-url.mjs rejects $bad_url with exit 2"
+  else
+    fail "snapshot-url.mjs rejects $bad_url with exit 2" "exit=$ssrf_code out=$ssrf_out"
+  fi
+done
+
+# --- 8. render-check.mjs (?state= URL harness & --contact-sheet) ------------
+printf '\n# 8. render-check.mjs (?state= URL harness & multi-state contact sheet)\n'
+RENDER="$REFS_DIR/scripts/render-check.mjs"
+SHEET_PNG="$TMP_DIR/forms-contact-sheet.png"
+render_out="$("$NODE_BIN" "$RENDER" "$REFS_DIR/blocks/forms-and-settings.html" --states default,dragover,step-next --contact-sheet "$SHEET_PNG" 2>&1)"
+render_code=$?
+if [ "$render_code" -eq 3 ]; then
+  skip "render-check.mjs browser checks (Playwright unavailable on this runner)"
+else
+  if [ "$render_code" -eq 0 ] && [ -s "$SHEET_PNG" ] && printf '%s\n' "$render_out" | grep -q '^FAIL 0 / WARN 0$'; then
+    pass "render-check.mjs verifies forms-and-settings.html (?state=default,dragover,step-next) and writes PNG contact sheet"
+  else
+    fail "render-check.mjs verifies forms-and-settings.html and writes PNG contact sheet" "exit=$render_code out=$render_out"
+  fi
+
+  # Verify B19 URL query-parameter boot harness actually mutates DOM state on ?state=dragover
+  boot_verify="$("$NODE_BIN" -e '
+    import { createServer } from "node:http";
+    import { readFileSync } from "node:fs";
+    import { loadPlaywright } from "'"$REFS_DIR"'/scripts/playwright-loader.mjs";
+    const html = readFileSync("'"$REFS_DIR"'/blocks/forms-and-settings.html");
+    const srv = createServer((_, res) => { res.writeHead(200, {"Content-Type": "text/html; charset=utf-8"}); res.end(html); });
+    await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+    const port = srv.address().port;
+    const pw = await loadPlaywright();
+    const browser = await pw.chromium.launch({ headless: true });
+    const page = await browser.newPage();
+    await page.route("https://fonts.**/**", (r) => r.abort());
+    await page.goto(`http://127.0.0.1:${port}/?state=dragover`, { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(100);
+    const active = await page.evaluate(() => ({
+      booted: document.documentElement.dataset.demoBooted,
+      dragover: document.querySelector("[data-dropzone]")?.classList.contains("is-dragover"),
+      pressed: document.querySelector("#demo-controls [data-demo=\"dragover\"]")?.getAttribute("aria-pressed"),
+    }));
+    await browser.close();
+    srv.close();
+    if (active.booted === "1" && active.dragover === true && active.pressed === "true") console.log("BOOT_OK");
+    else { console.error("BOOT_FAIL", JSON.stringify(active)); process.exit(1); }
+  ' 2>&1)"
+  if [ $? -eq 0 ] && printf '%s\n' "$boot_verify" | grep -q 'BOOT_OK'; then
+    pass "B19 URL query harness (?state=dragover) activates #demo-controls state on load"
+  else
+    fail "B19 URL query harness (?state=dragover) activates #demo-controls state on load" "$boot_verify"
+  fi
+
+  # Verify dashboard-humanizer-check.mjs --render flag integration
+  integrated_out="$("$NODE_BIN" "$CHECKER" --render --states default,empty "$REFS_DIR/archetypes/01-table-list.html" 2>&1)"
+  if [ $? -eq 0 ] && printf '%s\n' "$integrated_out" | grep -q '^FAIL 0 / WARN 0$'; then
+    pass "dashboard-humanizer-check.mjs --render --states default,empty passes on 01-table-list.html"
+  else
+    fail "dashboard-humanizer-check.mjs --render --states default,empty passes on 01-table-list.html" "$integrated_out"
+  fi
+
+  # Verify render-check.mjs catches horizontal overflow outside .table-wrap
+  cat > "$TMP_DIR/overflow.html" <<'EOF'
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>overflow</title>
+<style>body { margin: 0; background: #F7F8FA; color: #1E2329; } .wide { width: 2200px; height: 40px; border: 1px solid #D5DAE1; }</style>
+</head><body><main><h1>請求一覧</h1><div class="wide">横はみ出し要素</div></main></body></html>
+EOF
+  overflow_out="$("$NODE_BIN" "$RENDER" "$TMP_DIR/overflow.html" 2>&1)"
+  if [ $? -eq 1 ] && printf '%s\n' "$overflow_out" | grep -q 'horizontal-overflow'; then
+    pass "render-check.mjs catches horizontal-overflow outside .table-wrap with exit 1"
+  else
+    fail "render-check.mjs catches horizontal-overflow outside .table-wrap with exit 1" "$overflow_out"
+  fi
+
+  # Verify render-check.mjs + dashboard-humanizer-check.mjs --settle-ms report exact failing 404 resource URLs
+  cat > "$TMP_DIR/delayed-404.html" <<'EOF'
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>404check</title>
+<style>body { margin: 0; background: #F7F8FA; color: #1E2329; }</style>
+</head><body><main><h1>請求一覧</h1>
+<script>
+  setTimeout(() => { fetch('/api/unbuilt-prefetch-endpoint'); }, 180);
+</script>
+</main></body></html>
+EOF
+  err404_out="$("$NODE_BIN" "$CHECKER" --render --settle-ms 420 "$TMP_DIR/delayed-404.html" 2>&1)"
+  if [ $? -eq 1 ] \
+    && printf '%s\n' "$err404_out" | grep -q 'runtime-error' \
+    && printf '%s\n' "$err404_out" | grep -q '404' \
+    && printf '%s\n' "$err404_out" | grep -q '/api/unbuilt-prefetch-endpoint'; then
+    pass "dashboard-humanizer-check.mjs --render --settle-ms forwards settle delay and reports exact failing 404 URL"
+  else
+    fail "dashboard-humanizer-check.mjs --render --settle-ms forwards settle delay and reports exact failing 404 URL" "$err404_out"
+  fi
 fi
 
 printf '\nRESULT  passed=%s failed=%s skipped=%s\n' "$passed" "$failed" "$skipped"

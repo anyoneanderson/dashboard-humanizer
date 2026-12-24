@@ -584,7 +584,7 @@
       const c = counts();
       document.getElementById('wizard-foot').hidden = state.step === 3;
       back.disabled = state.step === 1;
-      if (state.step === 1) next.innerHTML = '内容を確認する<i data-lucide="arrow-right"></i>';
+      if (state.step === 1) next.textContent = '内容を確認する';
       if (state.step === 2) next.textContent = c.ok + ' 件を取り込む';
     }
 

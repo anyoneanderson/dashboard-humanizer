@@ -1,20 +1,20 @@
 ---
 name: dashboard-humanizer
 description: |
-  Build a single-file HTML mock of a Japanese admin screen or dashboard that reads as a
-  real product on the first try. Pick one of 12 screen archetypes (including an AI data
-  assistant chat), add only the needed section blocks from a catalog of 21, apply one of 11 design-token sets measured from
-  public design systems and products, fill it with realistic Japanese data and Lucide icons, and pass a
-  static checker with FAIL 0 before the mock is shown.
+  Design, build, audit or polish a Japanese admin screen or dashboard without AI slop —
+  as a standalone HTML mock or inside a React, Next.js, Astro, Vue or Tailwind app. Pick
+  from 12 screen archetypes, 21 section blocks and 11 measured design-token sets, pass
+  static + multi-state browser checks with FAIL 0, audit or polish existing routes and
+  live URLs while preserving wiring, or port approved HTML specs without token drift.
 
-  English triggers: "mock up this admin screen", "make a dashboard mock", "HTML mock of the management UI", "build an admin UI mock from this spec"
-  日本語トリガー: 「管理画面のモックを作って」「ダッシュボードのモック」「この仕様で画面イメージを HTML で」「管理画面を一枚の HTML で」
+  English triggers: "mock up this admin screen", "make a dashboard", "build an admin UI from this spec", "implement this management screen in React/Next.js", "detect and fix AI slop on this admin screen"
+  日本語トリガー: 「管理画面のモックを作って」「管理画面を作って」「ダッシュボード画面を実装」「この仕様で管理画面 UI を」「React/Next.js の管理画面」「この管理画面のAI臭さを検出して修正して」「既存管理画面のスロップ手直し」
 license: MIT
 ---
 
-# dashboard-humanizer — Japanese admin screen mocks without AI slop
+# dashboard-humanizer — Japanese admin screens without AI slop
 
-Produce one self-contained HTML file per requested screen, or one multi-view HTML file when a flow across several screens is requested. Start from a screen archetype, compose section blocks into it, apply one token set, and pass `references/scripts/dashboard-humanizer-check.mjs` with FAIL 0.
+Build new admin screens (`full`), add or rebuild a child screen inside an already-tokenized app (`subpage`), polish existing framework routes in place (`polish`), or audit existing code and live URLs (`audit`). For greenfield builds and heavy rebuilds, lock one self-contained HTML file (or one multi-view HTML file) from an archetype + blocks + token set and pass `references/scripts/dashboard-humanizer-check.mjs` with `FAIL 0` before porting with `references/framework-porting.md`. For `subpage`, `polish`, and `audit` on `.tsx` / `.jsx` / `.astro` / `.vue` / `.module.css` routes or live URLs, follow `references/unslop-audit.md`.
 
 ## Language Rules
 
@@ -23,9 +23,7 @@ Produce one self-contained HTML file per requested screen, or one multi-view HTM
 3. English input → English output, use `references/*.md`
 4. Explicit override takes priority (e.g., "in English", "日本語で")
 
-The language rules above govern conversation and reports. Text inside the mock is Japanese unless the user asks for another language, because the rules and the checker target Japanese admin screens.
-
-`<skill-dir>` below means the directory that contains this `SKILL.md`.
+The language rules govern conversation and reports. Text inside the UI is Japanese unless the user asks for another language. `<skill-dir>` means the directory containing this `SKILL.md`.
 
 ## Files
 
@@ -33,15 +31,20 @@ The language rules above govern conversation and reports. Text inside the mock i
 | --- | --- |
 | `references/tokens/catalog.md` | Choose a token set; map brand colors onto the three knobs; web font link |
 | `references/tokens/*.css` | The 11 token sets below; each defines the same 55 custom properties |
-| `references/dashboard-rules.md` | Wording, sample data, subtraction, typesetting and focus rules |
-| `references/parts-index.md` | When to use each of the 33 patterns (12 archetypes and 21 blocks), and common combinations |
+| `references/dashboard-rules.md` | Wording, sample data, subtraction, typesetting, focus and URL harness rules |
+| `references/parts-index.md` | When to use each of the 33 patterns (12 archetypes and 21 blocks) |
 | `references/archetypes/*.html` | Tier 1: 12 screen archetypes (table below) |
 | `references/blocks/*.html` | Tier 2: 21 section blocks in three catalog files (table below) |
-| `references/scripts/extract-url-tokens.mjs` | Sample knob values from a reference URL (needs Playwright) |
-| `references/scripts/dashboard-humanizer-check.mjs` | Static checker; must exit 0 before you present |
-| `references/scripts/tests/run_tests.sh` | Contract tests for tokens, archetypes, blocks and checker rules |
+| `references/unslop-audit.md` | `audit` / `polish` / `subpage` / `full` routing, 3-tier triage, wiring preservation for existing apps |
+| `references/framework-porting.md` | Porting an approved HTML spec to React, Next.js, Astro, Tailwind and shadcn |
+| `references/scripts/extract-url-tokens.mjs` | Sample knob values from a reference URL (Playwright optional, exit 3 if missing) |
+| `references/scripts/snapshot-url.mjs` | SSRF-safe live URL DOM + CSS snapshotter for auditing running admin pages |
+| `references/scripts/wiring-check.mjs` | Extract & compare links/nav arrays, form/`fetch('/api/...')` actions, field names, `data-testid`s and headings across one or more paths |
+| `references/scripts/render-check.mjs` | Headless browser verifier (`1440×900` & `1024×768`, HTTP `>=400` URLs, `--settle-ms`) + parallel `?state=` contact sheet |
+| `references/scripts/dashboard-humanizer-check.mjs` | Static checker for `.html`, `.tsx`/`.jsx`/`.astro`/`.vue`, `.css`/`.module.css` & dirs (`--follow-imports`, `--render`) |
+| `references/scripts/tests/run_tests.sh` | Contract tests for tokens, archetypes, blocks, TSX scanner and scripts |
 
-Read `references/dashboard-rules.md` (or `.ja.md`) in full before Step 2 of every run.
+Read `references/dashboard-rules.md` (or `.ja.md`) in full before editing or generating UI.
 
 ### Token Sets
 
@@ -88,11 +91,18 @@ Each block is wrapped in `<!-- BLOCK:Bxx:slug:BEGIN -->` … `<!-- BLOCK:Bxx:slu
 
 ## Execution Flow
 
+### Step 0: Select Mode (`full`, `subpage`, `polish` or `audit`)
+
+- **`audit` (inspect only):** When asked to diagnose an existing `.tsx`/`.jsx`/`.astro`/`.vue` route or live URL without modifying files, read `references/unslop-audit.md` (or `.ja.md`). Snapshot live URLs via `snapshot-url.mjs`, run `dashboard-humanizer-check.mjs` (plus `render-check.mjs --contact-sheet` on URLs/HTML), and report findings + 3-tier triage (`No slop` / `Light–Medium polish` / `Heavy archetype rebuild`).
+- **`polish` (in-place cleanup):** When an existing route already has a sound 70% primary region (`Light–Medium polish`), read `references/unslop-audit.md`. Extract baseline wiring (`wiring-check.mjs extract`), lock a token set (Step 1), remove slop in place across components and `.module.css`/`.css`, pass `dashboard-humanizer-check.mjs --follow-imports` (`FAIL 0`), and verify zero dropped routes/fields/testids (`wiring-check.mjs compare`) plus `render-check.mjs --contact-sheet` when runnable. If triage is `Heavy archetype rebuild`, escalate to `subpage` (when `--ui-*` tokens and shell already exist) or `full`.
+- **`subpage` (add or rebuild a screen inside an app with locked `--ui-*` tokens and shell):** When the repository already defines `:root` `--ui-*` / `--brand-*` tokens (`globals.css` / `tokens.css`) and a shared admin shell (`.adminRoot`), read `references/unslop-audit.md` Section 5. Skip Step 1 token selection and outer shell recreation — inherit the existing `--ui-*` tokens and shell verbatim, pick the screen's archetype + blocks (Step 2), implement directly in framework components + CSS Modules using `--ui-*` tokens (Step 5 rules; extract baseline wiring first if replacing an existing route), and pass `dashboard-humanizer-check.mjs --follow-imports <route-dir>` (`FAIL 0`), `wiring-check.mjs compare` (when replacing a route or editing shared nav), and `render-check.mjs --contact-sheet` when runnable.
+- **`full` (greenfield screen or full app shell + token setup):** Proceed through Steps 1–5 below.
+
 ### Step 1: Choose the Token Set
 
-1. Look for a reference in the conversation: a site URL, a screenshot, a product the user named, or brand colors in a spec.
-2. External design system or brand lookup: if the user names a product or brand that none of the 11 token sets covers, or asks for outside visual inspiration, and design-system or UI-reference catalog tools are connected in this session, query them for that reference. Otherwise, with a URL, run `extract-url-tokens.mjs` (item 4). From either source, read only four things: the accent color, the surface polarity (light or dark ground), the corner radius and the font character (geometric sans, humanist sans, monospace-heavy). Discard marketing-only styling such as hero gradients, glow and warm cream paper backgrounds. Choose the closest built-in set with item 5, then apply the extracted values to the `--brand-*` knobs and `--radius-base` only. If no such tool is connected, skip this item without asking.
-3. If no reference exists and the user has not said to choose freely, ask one question with AskUserQuestion and nothing else at this step:
+1. Look for a reference in the conversation: a URL, screenshot, named product or brand colors.
+2. External lookup or URL sampling: if none of the 11 sets covers a named product and UI-reference catalog tools are connected, query them; otherwise with a URL run `node <skill-dir>/references/scripts/extract-url-tokens.mjs <url>` (exit 3 = Playwright missing, continue without it; exit 4 = load failed). Read only accent color, surface polarity, corner radius and font character; discard hero gradients, glow and warm cream (`#F5F3EE`, `#FAF8F5`). Apply extracted values only to `--brand-*`, `--radius-base` and `--density-row-h`.
+3. If no reference exists and the user has not said to choose freely, ask once with AskUserQuestion:
 
    ```
    question: "Is there a reference site or existing brand color to follow?" / "参考にしたいサイトや既存のブランド色はありますか？"
@@ -107,158 +117,106 @@ Each block is wrapped in `<!-- BLOCK:Bxx:slug:BEGIN -->` … `<!-- BLOCK:Bxx:slu
        description: "Payments, billing, commerce and numeric reports" / "決済、請求、コマース、数値レポート"
    ```
 
-   The user can also type a URL, a product name or brand colors as a free answer. Narrow the group to one set with `catalog.md` section 1.
-4. If the user gave a URL, run:
-
-   ```bash
-   node <skill-dir>/references/scripts/extract-url-tokens.mjs <url>
-   ```
-
-   Exit 0 prints a `:root` block. Copy only the knob variables from it: accent (`--brand-accent`, `--brand-accent-hover`, `--brand-accent-subtle`, `--brand-heading`), corner radius (`--radius-base`) and density (`--density-row-h`). Exit 3 means Playwright is missing; tell the user in one line and continue without it. Exit 4 means the page did not load; continue without it.
-5. Pick the token set with the decision order in `catalog.md` section 1 (field use first, then dark mode, developer content, payments and numbers, enterprise, modern product tools, warm operations, otherwise Japanese B2B). Keep the Google Fonts `<link>` from the archetype (`catalog.md` section 4); offline, the stacks fall back to OS fonts.
-6. If brand colors were given (including hex palettes copied from slide decks, `brand.json` or print guidelines), map only the brand accent and the dark heading or sidebar color onto the knobs with `catalog.md` section 3. Never copy a slide or paper warm cream (`#F5F3EE`, `#FAF8F5`, `#EBE7DF` and similar) into `--ui-bg`; keep the chosen set's cool off-white or white and note the translation in one line.
-
-Record the choice in one line for the final message, for example `Tokens: jp-b2b-standard (accent overridden to #0047AB)`.
+4. Pick the token set with `catalog.md` section 1, keep the Google Fonts `<link>` (`catalog.md` section 4), translate any brand/slide hex colors onto the knobs (`catalog.md` section 3), and record the choice in one line (e.g. `Tokens: jp-b2b-standard (accent #0047AB)`).
 
 ### Step 2: Clean the Vocabulary and Pick the Parts
 
-1. List every term from the conversation that may reach the screen: environment variables, HTTP paths, argument names, column names, internal status values and development-phase notes.
-2. Replace each with a business term using `dashboard-rules.md` sections 1.1 to 1.3. Even when the request names internal identifiers, phase notes, a top screen switcher or preview toggles, satisfy the functional requirement, translate visible labels into Japanese business terms, and place every preview or switcher control inside `#demo-controls`. Keep raw technical values only inside log viewers and values the user copies (section 1.2).
-3. Write what the screen is for in one sentence from the user's point of view (for example 「未承認の経費申請を見つけて承認する」).
-4. Choose the one region that serves that sentence and give it about 70% of the content area. Everything else is secondary.
-5. Tier 1: always lock the layout to one of the 12 archetypes first, using `parts-index.md` section 2. Two choices need care:
-   - A job or import followed while it progresses: `03-stream-progress.html` only for developer or ops tools; `08-batch-import-wizard.html` for non-engineer business batches (rules section 2.4).
-   - One record: `02-master-detail.html` when it is read next to its list; `06-entity-detail.html` when it needs its own page with tabs and child tables.
-   - AI questions about business data: `12-ai-assistant-chat.html` when the conversation is the screen; block `B20` when an existing screen gets a right-docked assistant panel.
-6. Tier 2: list the states and actions the sentence still needs (empty, loading, partial failure, destructive confirmation, bulk actions, filters and so on) and pick only the matching blocks from `parts-index.md` section 3. Do not add a block that does not serve the sentence from item 3.
-   - External component or pattern lookup: if the screen needs a domain-specific widget or interaction that none of `B01`–`B21` provides (a seat map, a Gantt bar, a signature pad and similar), and UI component registry or screen-reference catalog tools are connected in this session, query them for structural inspiration only. Rebuild the widget inside the chosen archetype and rewrite every color, font size, shadow and radius to `--ui-*` and `--brand-*` custom properties, so the final HTML still passes the checker with FAIL 0. Do not paste third-party styles, class frameworks or hand-drawn icons. If no such tool is connected, compose the widget from existing blocks and state the gap in the final message.
-7. For a screen that combines two archetypes (for example a list with an edit drawer), start from the archetype of the main region and copy only the needed region from the other one.
-8. For a multi-screen flow in one HTML file, keep one shared `:root` token block and one app shell (`<aside class="sidebar">`, hidden on the sign-in view), compose each view (`[data-view]` toggled with `hidden`) from its matching archetype, and put screen or state jumpers inside `#demo-controls`. Never add a mock-switcher banner above the product header.
+1. Replace every env var, HTTP path, argument name, DB column, enum value and schedule note with Japanese business terms (`dashboard-rules.md` 1.1–1.3). Move any preview/state switches into `#demo-controls`.
+2. Write the screen's user purpose in one sentence (e.g. 「未承認の経費申請を見つけて承認する」) and give the main region ~70% of the content area.
+3. Tier 1: pick one of the 12 archetypes (`parts-index.md` section 2). Use `03-stream-progress.html` only for dev/ops tools (`08-batch-import-wizard.html` for business batches); `02-master-detail.html` for inline reading vs `06-entity-detail.html` for full tabbed pages; `12-ai-assistant-chat.html` for full-screen AI queries vs `B20` for a right-docked panel.
+4. Tier 2: pick only needed state/action blocks from `B01`–`B21` (`parts-index.md` section 3). Rebuild any domain widget inside the archetype using `--ui-*` / `--brand-*` tokens only.
+5. For multi-screen flows in one HTML file, share one `:root` block and shell, toggle `[data-view]` with `hidden`, and drive views/states via `#demo-controls` (`?view=<id>&state=<state>`).
 
 ### Step 3: Build the Single HTML File
 
-1. Copy the chosen archetype to the output path (default: the current project's mock directory; ask once if none exists).
-2. Replace everything from `/* TOKENS:BEGIN` through `/* TOKENS:END */` with the `:root { … }` block of the chosen token file, then override only the knobs decided in Step 1. Do not rename or drop any variable; archetypes and blocks read all of them.
-3. Paste each chosen block: copy from its `BLOCK:Bxx:slug:BEGIN` comment through its `END` comment, plus the CSS rules in the same block file whose selectors that markup uses. Rename classes only when they clash with the archetype's classes.
-4. Style new elements only with the shared variables (`--ui-*`, `--brand-*`). Do not add hex colors, pixel font sizes or shadows outside the token block.
-5. Icons: keep the pinned Lucide script with SRI (`<script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.min.js" integrity="sha384-fwFZu/W4jQGjDm7nioPLVWVdT/j9eDRcHN7Otg9U/hRD60LEhWduz/qvBAT1A/Q2" crossorigin="anonymous"></script>`), write `<i data-lucide="name"></i>`, and keep `lucide.createIcons({ attrs: { "stroke-width": 1.75 } })`. Never hand-draw `<svg>` paths; the only exceptions are official provider logos marked `<svg data-brand-logo="google">` on sign-in buttons and data charts marked `<svg data-chart>`.
-6. Data: follow `dashboard-rules.md` section 2.2. Lists get 6 to 10 rows with names of varied length, right-aligned `tabular-nums` numbers, full dates, and one or two rows that need action. Never borrow real project, client or repository names from global user config files (`CLAUDE.md`, `AGENTS.md`, `MACHINE.md`) or unrelated local directories; invent clean synthetic names for the target domain.
-7. Subtract before you add (rules section 3):
-   - no explanatory `<p>` that restates an `h1` to `h3`;
-   - no row of three or four KPI cards; put counts in tabs or block `B10`;
-   - no bordered box inside a bordered box; separate with `border-top` and spacing;
-   - filled badges only for states that need action;
-   - no colored left or right stripe of 2px or more;
-   - no figures strung together in a `<p>` or heading-side span; use tab counts, `B10` at the top for primary screen summaries, or `B21` (rightmost numeric column + adjacent right-aligned `<tfoot>`) for secondary table-scoped sums, without duplicating the same figure in both (rules section 6.1);
-   - no horizontal metadata strip of more than 3 items; status goes in the `h1` row, the rest in a side `<dl>` (rules 6.2);
-   - records with several dates, owners or statuses go in a multi-column `<table>`, not two-line `<br>` list rows (rules 6.3);
-   - matrix labels stay on one line, caveats go behind a `?` tooltip, and no boilerplate notice sits at the page bottom (rules 6.4);
-   - button labels of 18 characters or fewer; paired row decisions are both bordered, with the negative one smaller and quieter (rules 6.5);
-   - no copy that explains clicking, and no restated filter chips in `B02` (rules 6.6);
-   - kanban lanes divided by 1px `border-right`; sign-in without legal footers and with bordered provider buttons carrying `<svg data-brand-logo="...">` logos (rules 6.7);
-   - text buttons always keep a 1px border (`.btn`, `.btn--sm`); borderless `.btn--ghost` is only for icon-only `.btn--icon` buttons with `aria-label` (rules 6.8);
-   - data tables keep 1 row = 1 line (no `.cell-sub` second line) and show omitted rows with a pager (`1–20 / 128 件` plus prev and next), not prose; form field notes go behind a `?` tooltip, not gray text between inputs (rules 6.9);
-   - no status, timestamp or count caption beside an `h1` or `h2` or at a toolbar end; a requested report overview is one factual line of 60 Japanese characters or fewer, without AI narration (rules 6.10);
-   - no gradient text, colored gradients, colored glow shadows, emoji, or trailing `→` on links and buttons (rules 6.12);
-   - percentage deltas always name their basis (「前年比 +12.4%」), completion toasts reuse the button verb (「承認する」 then 「承認しました」), and no `!` or `！` in UI copy (rules 6.13);
-   - chat screens (`12`, `B20`): no bubble tails, bright accent user bubbles, robot icons or emojis, greetings such as 「何でも聞いてください」 or four-card suggestion grids; ground answers with source chips and 1px tables, and support file attachment (button, drop, removable chips) in the `<textarea>` composer (rules 6.11).
-8. Put every mock-only control (state switching, error reproduction, progress simulation, opening a dialog for review) inside the `B19` panel, `<details id="demo-controls" data-demo-controls>`, fixed at the bottom right. Nothing mock-only may appear outside it.
-9. Keep the file self-contained: inline CSS and JavaScript, no build step, opens with a double-click.
+1. Copy the chosen archetype to the output path, swap `/* TOKENS:BEGIN` … `/* TOKENS:END */` with the chosen token `:root` block + knob overrides, and paste chosen `BLOCK:Bxx` markup and matching CSS.
+2. Style new elements only with `--ui-*` and `--brand-*`. Keep the pinned Lucide 1.77.0 SRI `<script>` and `lucide.createIcons({ attrs: { "stroke-width": 1.75 } })`; never hand-draw `<svg>` except `<svg data-brand-logo="...">` and `<svg data-chart>`.
+3. Populate 6–10 realistic synthetic Japanese rows (`tabular-nums` right-aligned numbers, full `YYYY/MM/DD` dates, 1–2 rows needing action; never reuse real client/repo names from `CLAUDE.md`/`AGENTS.md` or cliché 山田太郎/サンプル株式会社).
+4. Apply all subtraction rules (`dashboard-rules.md` sections 3–6): no restating `<p>` captions, no 3–4 KPI card rows (use tab counts, `B10` or rightmost `B21` `<tfoot>`), no nested bordered boxes, filled badges only for actionable states, no `>=2px` side stripes, `<=3` items in horizontal meta strips, `<=18`-unit button labels, 1px borders on all text buttons (`.btn--ghost` only on icon-only `.btn--icon`), 1-line table cells with a pager, `?` tooltips for field notes, no gradients/glow/emoji/`→`/`!`/hover-scale bounce, basis-named deltas (「前年比 +12.4%」), matching button/toast verbs, and grounded unboxed AI answers with file attachment in `12`/`B20`.
+5. Keep all mock switches inside `B19` (`<details id="demo-controls" data-demo-controls>`) with `data-demo-state` attributes and its `?view=&state=` URL boot script.
 
 ### Step 4: Check, Fix and Present
 
-1. Run the checker on the output:
+1. Run static (and browser render + multi-state contact sheet when Playwright is available) checks:
 
    ```bash
-   node <skill-dir>/references/scripts/dashboard-humanizer-check.mjs <output.html>
+   node <skill-dir>/references/scripts/dashboard-humanizer-check.mjs --render --contact-sheet <scratch>/states.png <output.html>
    ```
 
-   - Exit 0: no FAIL. Continue to item 3.
-   - Exit 1: at least one FAIL. Go to item 2.
-   - Exit 2: wrong arguments or unreadable file. Fix the command and rerun.
-2. For each FAIL, open the reported line, fix the cause using the rule named by the ID, and rerun until exit 0. Fix the markup; do not move product UI into `#demo-controls` to hide it from the checker.
+   If Playwright is unavailable (exit 3), run `dashboard-humanizer-check.mjs <output.html>` without `--render` and note it in one line. On `.tsx`/`.jsx`/`.astro`/`.vue` and `.module.css`/`.css` files or directories, pass `--follow-imports <path>` without `--render`.
+2. Fix every FAIL on the markup/styles (never hide product UI inside `#demo-controls`) and rerun until exit 0:
 
    | Rule ID | Fix |
    | --- | --- |
    | `tiny-jp-text` | Use `--ui-text-xs` (12px) or larger |
-   | `cream-background` | Restore the token set's `--ui-bg` |
-   | `side-stripe-border` | Remove the stripe; show state with a badge or text color |
-   | `nested-boxed-cards` | Drop inner borders; use `border-top` and spacing |
-   | `kpi-card-grid` | Move counts into tabs or block `B10` |
-   | `redundant-heading-caption` | Delete the caption, or keep one line about an irreversible constraint |
-   | `leaked-backend-jargon` | Replace with the business term, or move demo controls into `#demo-controls` |
-   | `heavy-jp-heading` | Lower to `--ui-weight-semibold` (600) |
-   | `inline-metric-dump` | Move figures into tab counts, a `<tfoot>` row, the pager or the two-row metric header; delete heading-side and toolbar-end captions |
-   | `overloaded-meta-bar` | Keep 3 items; move the rest into a side `<dl>` |
-   | `verbose-action-button` | Cut the label to action and object, 18 characters or fewer |
-   | `ui-tutorial-copy` | Delete click instructions, restated filters, omitted-row excuses, AI narration and chat greetings |
-   | `hand-drawn-svg-icon` | Use `<i data-lucide>`; mark official logos `data-brand-logo` and charts `data-chart` |
-   | `invisible-ghost-button` | Give the text button a 1px border (`.btn` or `.btn--sm`); keep ghost only on icon-only buttons |
-   | `two-line-table-cell` | Move the second line into its own column, parentheses on the same line, a drawer or a `?` tooltip |
-   | `heading-caption-habit` | Delete the subtitle under every heading but at most one; let tabs, column headers and controls speak |
-   | `gradient-text` | Remove `background-clip: text`; use a solid `--ui-text` or `--brand-heading` color |
-   | `decorative-gradient` | Replace the colored gradient with a flat `--ui-*` surface; keep gradients only in charts |
-   | `glow-shadow` | Use the token set's neutral `--ui-shadow-*` or a 1px border; keep focus rings at `0 0 0 3px` |
-   | `emoji-in-ui` | Replace the emoji with a Lucide icon or plain words |
-   | `arrow-suffix` | Drop the trailing `→` or `->`; name the destination or action |
-   | `placeholder-name` (WARN) | Replace 「山田太郎」, 「サンプル株式会社」, `Acme Corp` and similar with varied synthetic names |
+   | `cream-background` | Restore the token set's cool off-white or white `--ui-bg` |
+   | `side-stripe-border` | Remove `>=2px` `.css`/`.module.css` `border-left`/`border-inline-start` or Tailwind `border-l-2`/`4`; show state with a badge or text color |
+   | `nested-boxed-cards` | Drop inner card borders (`border-top` + spacing); keep `innerRadius <= max(4, outer - pad)` |
+   | `kpi-card-grid` | Move 3–4 KPI cards into tab counts or block `B10` |
+   | `redundant-heading-caption` | Delete captions restating `h1`–`h3` |
+   | `leaked-backend-jargon` | Translate to Japanese business terms, or move mock switches into `#demo-controls` |
+   | `heavy-jp-heading` | Cap Japanese headings/labels at `--ui-weight-semibold` (`600` / `font-semibold`) |
+   | `inline-metric-dump` | Delete summary callouts repeating figures above metric strips/`<dl>`/`<table>`, and move chained figures into tabs, `B10`, `B21` `<tfoot>` or pager |
+   | `overloaded-meta-bar` | Cap horizontal metadata at 3 items; move the rest to a side `<dl>` |
+   | `verbose-action-button` | Shorten button label to `<=18` units and strip parenthetical remaining counts (`さらに表示（残り 64 件）` -> `さらに表示`) |
+   | `ui-tutorial-copy` | Delete click instructions, restated filters, truncation excuses, AI narration and greetings |
+   | `hand-drawn-svg-icon` | Use Lucide icons; mark official SSO logos `data-brand-logo` and charts `data-chart` |
+   | `invisible-ghost-button` | Give text buttons a 1px border (`.btn` / `outline`); reserve ghost for icon-only buttons |
+   | `two-line-table-cell` | Keep 1 row = 1 line; move secondary values to a column, drawer or `?` tooltip |
+   | `heading-caption-habit` | Keep at most one heading subtitle per screen |
+   | `gradient-text` | Remove `background-clip: text` / `bg-clip-text`; use solid `--ui-ink` or `--brand-heading` |
+   | `decorative-gradient` | Replace vivid gradients with flat `--ui-*` surfaces (charts and neutral shimmer exempt) |
+   | `glow-shadow` | Replace colored glow (`shadow-indigo-500/...`, `shadow-[0_0_20px_#...]`) with neutral `--ui-shadow-*` or 1px border |
+   | `emoji-in-ui` | Replace emoji with a Lucide icon or plain words |
+   | `arrow-suffix` | Drop trailing `→`/`↗`/`->` and `<ArrowRight>`/`<ArrowUpRight>`/`<MoveRight>` (`data-lucide="arrow-right"`) from text links and buttons |
+   | `excessive-motion` | Remove `hover:scale-*`, `group-hover:scale-*`, `animate-bounce` and non-skeleton `animate-pulse` |
+   | `hardcoded-hex-outside-tokens` (WARN) | Replace `bg-[#...]` and odd `mt-[13px]` utilities with `--ui-*` / `--brand-*` tokens |
+   | `placeholder-name` (WARN) | Replace 山田太郎, サンプル株式会社, `Acme Corp` with varied synthetic names |
+   | `runtime-error` / `horizontal-overflow` / `clipped-grid-control` / `low-contrast-text` / `missing-focus-ring` | Fix JS errors, contain wide tables in `.table-wrap`, add `min-width: 0`, raise contrast `>=3.5:1`, restore `:focus-visible` ring |
 
-3. Read the mock once more against the items the checker cannot see:
-   - Every heading, column and button uses business words (rules section 1).
-   - The main region takes about 70% of the content area.
-   - Lists have 6 to 10 realistic rows including one or two that need action.
-   - Accent fills (primary button, selected tab, badges) cover 5% of the screen or less.
-   - Every block that was added serves the one-sentence purpose from Step 2.
-   - `:focus-visible` is visible on every interactive control, while programmatic focus targets (`[tabindex="-1"]`) suppress persistent outlines (rules section 5). On dark sidebars, never place `--ui-warn-ink` or `--ui-danger-ink` text without its light pill background.
-4. Present the file path and, in two or three lines: the token set and knob overrides, the archetype and blocks used, and the checker result (`FAIL 0 / WARN n`). If WARN remains, name each one and why it stays.
+3. Re-read for non-automated checks (business terms, 70% main region, `<=5%` accent area, `[tabindex="-1"]` outline suppression, dark-sidebar badge pill contrast) and report token set, archetype/blocks (or triage tier), and `FAIL 0 / WARN n`.
+
+### Step 5: Port to the App Framework (`full` Mode Inside Framework Repositories)
+
+1. Follow `references/framework-porting.md` (or `.ja.md`) after `mocks/<screen>.html` passes Step 4.
+2. Put only `:root` `--ui-*`/`--brand-*` and `@theme inline` mappings in `globals.css`; scope element rules to `.adminRoot` / CSS Modules, set explicit `border-color: var(--ui-border)` against shadcn `* { @apply border-border; }`, and place `next/font` variable classes on `<html>` (never only `<body>`).
+3. Bind modals/popovers/tabs/tooltips directly to `@radix-ui/*` primitives styled with `--ui-*`, strip `#demo-controls`, disable unbuilt actions honestly, set `prefetch={false}` on `<Link>` targets that are not built yet, reserve `min-height: 1lh` for field errors, and pass `dashboard-humanizer-check.mjs --follow-imports <route-dir>`, `wiring-check.mjs compare --compare-html mocks/<screen>.html --after <route-dir>`, and `render-check.mjs --contact-sheet`.
 
 ### Do Not
 
-- Do not start without an archetype, or write a dashboard layout from scratch.
-- Do not mix token sets, or edit token values other than the knobs.
-- Do not copy styles from external design or component tools as they are; translate them onto the shared custom properties.
-- Do not present a mock before the checker exits 0 without `--allow` on the first turn. Never pass `--allow` during an initial generation, even if the prompt marks a `brand.json` or hex palette as confirmed.
-- Do not add explanatory text, summary cards, decorative badges or unneeded blocks to fill space.
-- Do not show environment variables, HTTP paths, argument names or development notes in product UI.
+- Do not write a new dashboard from scratch without an archetype, mix token sets, or present before `FAIL 0` without `--allow` on the first turn.
+- Do not drop existing links, form field `name`s / `register(...)` bindings or `data-testid`s during `polish` or porting.
+- Do not leak env vars, HTTP paths, enum values, `#demo-controls` or fake `setTimeout` saves into production UI.
 
 ## Error Handling
 
 | Situation | Response |
 | --- | --- |
-| `node` is not available | Tell the user the checker needs Node.js 18 or later. Do not present the mock as checked; report that the check was skipped. |
-| `extract-url-tokens.mjs` exits 3 (Playwright missing) | Say so in one line and continue with the token set chosen from `catalog.md` section 1. |
-| `extract-url-tokens.mjs` exits 4 (page did not load) | Continue without sampled values; mention the URL could not be read. |
-| An external design or component tool fails or returns nothing useful | Continue with the closest built-in token set and blocks; mention in one line that the reference could not be used. |
-| Checker exits 1 after three fix rounds | Show the remaining FAIL lines and the rule IDs, explain what blocks the fix, and ask how to proceed with AskUserQuestion: `"Keep fixing or show the mock with known FAILs?" / "修正を続けますか、既知の FAIL を残したまま見ますか？"` with options `"Keep fixing" / "修正を続ける"` and `"Show as is" / "このまま見る"`. |
-| Checker exits 2 | Fix the path or arguments and rerun; do not treat it as a pass. |
-| The request needs a screen no archetype covers | Start from the archetype with the closest main region, compose blocks, and state the gap in the final message. Do not write a layout from scratch. |
-| On a follow-up turn, after seeing a clean mock and the explanation once, the user still insists on KPI cards, a warm cream background or another flagged pattern | Never use `--allow` on the first turn (an initial spec pasting `brand.json` cream hex values is always translated via Step 1 item 6). Only on a follow-up turn after the user explicitly overrides your explanation (`catalog.md` section 3, rules section 3.2), rerun with `--allow <rule-id>` (for example `--allow kpi-card-grid`), and name each `WAIV` rule in the final message. |
-| No output directory exists in the project | Ask once with AskUserQuestion: `"Where should the mock be saved?" / "モックをどこに保存しますか？"` with options `"Create ./mocks/" / "./mocks/ を作る"` and `"Current directory" / "現在のディレクトリ"`. |
+| `node` unavailable | Tell the user Node.js 18+ is required and report that checks were skipped. |
+| Playwright scripts exit 3 | State in one line that Playwright is unavailable and continue with static checks and `catalog.md`. |
+| URL scripts exit 4 (or `snapshot-url.mjs` exits 2 on unsafe URL) | Report that the URL could not be loaded (or was blocked by SSRF rules) and audit local source files instead. |
+| Checker exits 1 after three fix rounds | Show remaining FAILs and ask via AskUserQuestion: `"Keep fixing or show the mock with known FAILs?" / "修正を続けますか、既知の FAIL を残したまま見ますか？"` (`"Keep fixing" / "修正を続ける"`, `"Show as is" / "このまま見る"`). |
+| Checker or wiring-check exits 2 | Fix CLI arguments or paths and rerun. |
+| Follow-up turn user explicitly insists on a flagged pattern | Never use `--allow` on turn 1. Only after explaining once and receiving explicit user override, rerun with `--allow <rule-id>` and name each `WAIV` rule. |
+| No output directory exists for a mock | Ask once via AskUserQuestion: `"Where should the mock be saved?" / "モックをどこに保存しますか？"` (`"Create ./mocks/" / "./mocks/ を作る"`, `"Current directory" / "現在のディレクトリ"`). |
 
 ## Usage Examples
 
 ```text
 User: 経費申請の承認一覧のモックを作って。ブランド色は #0047AB。
-Agent: Tokens: jp-b2b-standard (accent #0047AB)
+Agent: Mode: full | Tokens: jp-b2b-standard (accent #0047AB)
        Archetype 01-table-list.html + blocks B08, B09, B02, B04, B07, B19
-       Checker: FAIL 0 / WARN 0 -> mocks/expense-approvals.html
+       Checker (--render): FAIL 0 / WARN 0 -> mocks/expense-approvals.html
 ```
 
 ```text
-User: Make a mock of the job run screen for our AI platform, with live logs.
-Agent: Tokens: supabase-emerald
-       Archetype 03-stream-progress.html + blocks B06, B12, B19
-       Checker: FAIL 0 / WARN 0 -> mocks/job-run.html
+User: この管理画面のAI臭さを検出して修正して (app/admin/invoices)
+Agent: Mode: polish | Triage: Light–Medium polish | Tokens: stripe-fintech
+       Removed 4-card KPI grid -> count tabs, dropped border-l-4 & font-bold JP headings
+       Checker: FAIL 0 / WARN 0 | Wiring: PASS (0 regressions)
 ```
 
-```text
-User: 店舗スタッフが CSV で商品を一括登録する画面を、タブレット前提で。
-Agent: Tokens: field-high-contrast
-       Archetype 08-batch-import-wizard.html + blocks B14, B16, B03, B19
-       Checker: FAIL 0 / WARN 0 -> mocks/product-import.html
-```
-
-To verify the skill itself after editing tokens, archetypes, blocks or the checker:
+Verify the skill contract tests after editing tokens, archetypes, blocks or scripts:
 
 ```bash
 bash <skill-dir>/references/scripts/tests/run_tests.sh

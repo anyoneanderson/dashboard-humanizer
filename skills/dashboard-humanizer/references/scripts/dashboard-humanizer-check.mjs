@@ -1,42 +1,91 @@
 #!/usr/bin/env node
 // dashboard-humanizer-check.mjs
-// Static checker for single-file HTML dashboard mocks.
-// Usage: node dashboard-humanizer-check.mjs [--json] [--allow <rule-id[,rule-id]>] <html-file>
-// Exit codes: 0 = no FAIL, 1 = at least one FAIL, 2 = usage or read error.
-// Uses Node.js standard modules only.
+// Static & optional browser render checker for HTML dashboard mocks and
+// React / Next.js / Astro / Vue / Tailwind admin screens.
+// Usage: node dashboard-humanizer-check.mjs [options] <file-or-dir-or-url>
+// Exit codes: 0 = no FAIL, 1 = at least one FAIL, 2 = usage or read error,
+//             3 = Playwright unavailable (with --render), 4 = page load error (with --render).
+// Uses Node.js standard modules only (Playwright loaded dynamically only when --render is used).
 
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, extname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // ---------------------------------------------------------------------------
 // CLI
 // ---------------------------------------------------------------------------
 
-const USAGE = `Usage: node dashboard-humanizer-check.mjs [--json] [--allow <rule-id[,rule-id]>] <html-file>
+const USAGE = `Usage: node dashboard-humanizer-check.mjs [options] <html-or-component-or-dir>
 
 Options:
-  --json                Print findings as JSON.
-  --allow <rule-ids>    Waive the listed rule IDs (comma-separated, repeatable).
-                        Waived findings print as WAIV and do not count toward FAIL,
-                        so the exit code is 0 when no other FAIL remains. Use only
-                        when the user explicitly asked for the flagged pattern
-                        (for example --allow kpi-card-grid,cream-background).
-  -h, --help            Show this help.`;
+  --json                    Print findings as JSON.
+  --follow-imports          Follow local relative (./, ../) and repo-root (@/, ~/)
+                            component and stylesheet (.css, .module.css) imports from
+                            scanned .tsx/.jsx/.astro/.vue/.css files (skipping
+                            node_modules and .next).
+  --allow <rule-ids>        Waive the listed rule IDs (comma-separated, repeatable).
+                            Waived findings print as WAIV and do not count toward FAIL,
+                            so the exit code is 0 when no other FAIL remains. Use only
+                            when the user explicitly asked for the flagged pattern
+                            (for example --allow kpi-card-grid,cream-background).
+  --render                  Also run headless browser checks (render-check.mjs) at
+                            1440x900 and 1024x768 (overflow, clipped controls, contrast,
+                            12-Tab :focus-visible rings, and runtime/HTTP >= 400 errors).
+  --states <list>           Comma-separated ?state=<name> list for --render
+                            (e.g. default,empty,filtered,loading,error,dialog).
+  --settle-ms <ms>          Extra settle delay in ms forwarded to --render (default: 180).
+  --contact-sheet <out.png> Composite all rendered states into one labelled PNG sheet.
+  -h, --help                Show this help.`;
 
 function parseArgs(argv) {
-  const opts = { json: false, file: null, allow: new Set() };
+  const opts = {
+    json: false,
+    file: null,
+    allow: new Set(),
+    followImports: false,
+    render: false,
+    states: null,
+    settleMs: 180,
+    contactSheet: null,
+  };
   const addAllow = (value) => {
     if (!value || value.startsWith('-')) throw new Error('--allow needs a rule ID list.');
     for (const id of value.split(',')) if (id.trim()) opts.allow.add(id.trim());
   };
+  const parseStates = (value) => {
+    if (!value || value.startsWith('-')) throw new Error('--states needs a comma-separated state list.');
+    opts.states = value.split(',').map((s) => s.trim()).filter(Boolean);
+    opts.render = true;
+  };
+  const parseSettle = (value) => {
+    const n = Number(value);
+    if (value === undefined || value === '' || !Number.isFinite(n) || n < 0) {
+      throw new Error('--settle-ms needs a non-negative number.');
+    }
+    opts.settleMs = n;
+  };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--json') opts.json = true;
-    else if (arg === '-h' || arg === '--help') opts.help = true;
+    else if (arg === '--follow-imports') opts.followImports = true;
+    else if (arg === '--render') opts.render = true;
+    else if (arg === '--states') parseStates(argv[++i]);
+    else if (arg.startsWith('--states=')) parseStates(arg.slice('--states='.length));
+    else if (arg === '--settle-ms') parseSettle(argv[++i]);
+    else if (arg.startsWith('--settle-ms=')) parseSettle(arg.slice('--settle-ms='.length));
+    else if (arg === '--contact-sheet') {
+      const v = argv[++i];
+      if (!v || v.startsWith('-')) throw new Error('--contact-sheet needs an output PNG path.');
+      opts.contactSheet = v;
+      opts.render = true;
+    } else if (arg.startsWith('--contact-sheet=')) {
+      opts.contactSheet = arg.slice('--contact-sheet='.length);
+      opts.render = true;
+    } else if (arg === '-h' || arg === '--help') opts.help = true;
     else if (arg === '--allow') addAllow(argv[++i]);
     else if (arg.startsWith('--allow=')) addAllow(arg.slice('--allow='.length));
     else if (arg.startsWith('-')) throw new Error(`Unknown option: ${arg}`);
-    else if (opts.file) throw new Error('Only one HTML file can be checked at a time.');
+    else if (opts.file) throw new Error('Only one target path or URL can be checked at a time.');
     else opts.file = arg;
   }
   return opts;
@@ -85,6 +134,8 @@ const IMPLIED_END = {
 function decodeEntities(s) {
   return s
     .replace(/&nbsp;/g, ' ')
+    .replace(/&rarr;/gi, '→')
+    .replace(/&nearr;/gi, '↗')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
@@ -361,6 +412,7 @@ function selectorIsDemoOnly(selector) {
 // ---------------------------------------------------------------------------
 
 const NAMED_COLORS = {
+  transparent: [0, 0, 0, 0],
   white: [255, 255, 255], black: [0, 0, 0], beige: [245, 245, 220], ivory: [255, 255, 240],
   linen: [250, 240, 230], oldlace: [253, 245, 230], floralwhite: [255, 250, 240],
   cornsilk: [255, 248, 220], seashell: [255, 245, 238], antiquewhite: [250, 235, 215],
@@ -390,8 +442,8 @@ function parseColor(token) {
     return { r: +m[1], g: +m[2], b: +m[3], a };
   }
   if (NAMED_COLORS[t]) {
-    const [r, g, b] = NAMED_COLORS[t];
-    return { r, g, b, a: 1 };
+    const [r, g, b, a = 1] = NAMED_COLORS[t];
+    return { r, g, b, a };
   }
   return null;
 }
@@ -437,6 +489,31 @@ function toPx(value) {
 // ---------------------------------------------------------------------------
 // Style collection with custom-property resolution
 // ---------------------------------------------------------------------------
+
+function isRootTokenSelector(selector) {
+  return selector.split(',').every((s) => /^(?::root|:host)(?:\[[^\]]+\])?$/.test(s.trim()));
+}
+
+function collectCssStyles(cssText, lineOf) {
+  const rules = parseCss(cssText, 0).map((r) => ({
+    ...r,
+    line: lineOf(r.offset),
+    decls: r.decls.map((d) => ({ ...d, line: lineOf(d.offset) })),
+    demo: selectorIsDemoOnly(r.selector) || isRootTokenSelector(r.selector),
+    source: 'style',
+  }));
+  const vars = new Map();
+  for (const r of rules) for (const d of r.decls) if (d.prop.startsWith('--')) vars.set(d.prop, d.value);
+  const resolveVars = (value, depth = 0) => {
+    if (depth > 8 || !value.includes('var(')) return value;
+    return resolveVars(
+      value.replace(/var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*(?:\([^()]*\))?[^()]*))?\)/g, (_, name, fallback) =>
+        vars.has(name) ? vars.get(name) : (fallback ?? '')),
+      depth + 1,
+    );
+  };
+  return { rules, vars, resolveVars };
+}
 
 function collectStyles(dom, lineOf) {
   const rules = [];
@@ -530,6 +607,27 @@ function checkCream(styles) {
   }
 }
 
+const NAV_TAB_INDICATOR_SEL_RE = /(?:^|[\s>+~.#_-])(?:nav|sidebar|menu|tab|tablist)(?:$|[\s>+~.#_:\[-])|Nav(?:Item|Link)|Tab(?:Item|Trigger)?|\[aria-(?:current|selected)(?:=|\])|\[data-state=["']?active/i;
+const CARD_BOX_SEL_RE = /(?:card|callout|alert|banner|panel|box|tile|summary|toast|notice)/i;
+
+function isSideStripeExemptRule(r, styles, width) {
+  if (r.source === 'inline') {
+    if (r.el.tag === 'blockquote' || closest(r.el, (n) => n.tag === 'blockquote')) return true;
+    return false;
+  }
+  const sels = r.selector.split(',').map((s) => s.trim()).filter(Boolean);
+  if (sels.length > 0 && sels.every((s) => /\bblockquote\b/i.test(s))) return true;
+  if (sels.length > 0 && sels.every((s) => /:focus(?:-visible|-within)?\b/i.test(s))) return true;
+  if (width === 2 && NAV_TAB_INDICATOR_SEL_RE.test(r.selector) && !CARD_BOX_SEL_RE.test(r.selector)) {
+    const hasCardRadius = r.decls.some((d) => d.prop === 'border-radius' && (toPx(styles.resolveVars(d.value).split(/\s+/)[0]) ?? 0) > 0);
+    const hasBoxBg = r.decls.some((d) => (d.prop === 'background' || d.prop === 'background-color') && !/^(?:transparent|none)$/i.test(styles.resolveVars(d.value).trim()));
+    const hasDropShadow = r.decls.some((d) => d.prop === 'box-shadow' && !/^none$/i.test(styles.resolveVars(d.value).trim()) && splitTopLevel(styles.resolveVars(d.value), ',').some((l) => !/\binset\b/.test(l)));
+    const hasFullBorder = r.decls.some((d) => (d.prop === 'border' || d.prop === 'border-width') && !/^(?:none|0(?:px)?|hidden)\b/i.test(styles.resolveVars(d.value).trim()));
+    if (!(hasCardRadius && hasBoxBg) && !hasDropShadow && !hasFullBorder) return true;
+  }
+  return false;
+}
+
 function checkSideStripe(styles) {
   for (const r of styles.rules) {
     if (r.demo) continue;
@@ -548,8 +646,9 @@ function checkSideStripe(styles) {
           if (!/\binset\b/.test(layer)) continue;
           const nums = (layer.match(/-?[\d.]+px|\b0\b/g) || []).map((n) => parseFloat(n));
           if (nums.length >= 2 && Math.abs(nums[0]) >= 2 && nums[1] === 0 && (nums[2] ?? 0) === 0) {
+            if (isSideStripeExemptRule(r, styles, Math.abs(nums[0]))) continue;
             const c = colorsIn(layer)[0];
-            if (!c || chroma(c) >= 24) {
+            if (!c || (c.a > 0 && chroma(c) >= 24)) {
               report('side-stripe-border', 'FAIL', d.line, 'Inset box-shadow draws a colored side stripe.', `${r.selector} { box-shadow: ${d.value} }`);
             }
           }
@@ -559,7 +658,7 @@ function checkSideStripe(styles) {
     for (const [side, info] of Object.entries(longhand)) {
       const raw = info.parts.shorthand ?? '';
       const value = styles.resolveVars([raw, info.parts.width ?? '', info.parts.style ?? '', info.parts.color ?? ''].join(' '));
-      if (/\bnone\b|\bhidden\b/.test(value) && !info.parts.width) continue;
+      if (/\b(?:none|hidden|transparent)\b/i.test(value) && (!info.parts.color || /\btransparent\b/i.test(styles.resolveVars(info.parts.color)))) continue;
       const widths = (value.match(/(^|\s)[\d.]+(px|rem|em)\b|\b(thin|medium|thick)\b/g) || []).map((w) => {
         w = w.trim();
         if (w === 'thin') return 1;
@@ -569,12 +668,15 @@ function checkSideStripe(styles) {
       });
       const width = widths.length ? Math.max(...widths) : 0;
       if (width < 2) continue;
+      if (isSideStripeExemptRule(r, styles, width)) continue;
       const c = colorsIn(value).find((col) => col.token.toLowerCase() !== 'solid');
+      if (c && c.a === 0) continue;
       const unresolved = /var\(|currentcolor/i.test(value);
-      if (c && chroma(c) < 24 && c.a >= 0.5) {
+      const isStartSide = side === 'left' || side === 'inline-start';
+      if (!isStartSide && c && chroma(c) < 24 && c.a >= 0.5) {
         report('side-stripe-border', 'WARN', info.line, `${width}px neutral border-${side}; keep side rules at 1px.`, `${r.selector} { border-${side}: ${raw || value} }`);
       } else if ((c && c.a > 0) || unresolved || !c) {
-        report('side-stripe-border', 'FAIL', info.line, `${width}px colored border-${side} is an accent side stripe.`, `${r.selector} { border-${side}: ${raw || value} }`);
+        report('side-stripe-border', 'FAIL', info.line, `${width}px border-${side} draws a side accent stripe; remove it and show state with a badge or text color.`, `${r.selector} { border-${side}: ${raw || value} }`);
       }
     }
   }
@@ -777,14 +879,130 @@ function checkHandDrawnSvg(dom) {
   }
 }
 
-// Metric tokens: currency amounts, counts with a Japanese counter, percentages.
-const METRIC_RE = /[¥￥][0-9][0-9,]*(?:\.[0-9]+)?|[0-9][0-9,]*\s*(?:件|行|人|社|回)|[+\-−±]?[0-9][0-9.]*\s*%/g;
-const distinctMetrics = (text) => new Set((text.match(METRIC_RE) || []).map((m) => m.replace(/\s+/g, ''))).size;
-const NO_COPY_ANCESTOR = (n) => n.tag === 'table' || n.tag === 'svg' || CODE_TAGS.has(n.tag) || n.attrs.role === 'log';
+// Metric tokens: currency amounts, counts with a Japanese counter, percentages, ratios.
+const METRIC_RE = /\b[0-9]+\s*\/\s*[0-9]+\b|[¥￥][0-9][0-9,]*(?:\.[0-9]+)?|[0-9][0-9,]*\s*(?:件|行|人|社|回)|[+\-−±]?[0-9][0-9.]*\s*%/g;
+const distinctMetrics = (text) => new Set((text.replace(/\b(?:19|20)\d{2}[/-]\d{1,2}(?:[/-]\d{1,2})?\b/g, ' ').match(METRIC_RE) || []).map((m) => m.replace(/\s+/g, ''))).size;
+const NO_COPY_ANCESTOR = (n) => n.tag === 'table' || n.tag === 'dl' || n.tag === 'svg' || CODE_TAGS.has(n.tag) || n.attrs.role === 'log';
+
+const SUMMARY_FIGURE_RE = /\b\d+\s*\/\s*\d+\b|[¥￥$€]\s*\d[\d,]*(?:\.\d+)?|[+\-−±]?\d[\d,]*(?:\.\d+)?\s*(?:%|％|pt|ポイント|倍|割)|(?:\d[\d,]*(?:\.\d+)?)\s*(?:(?:万|億|千)?(?:円|件|行|人|名|社|回|本|枚|台|点|か所|ヶ所|箇所|拠点|店舗|項目|カテゴリ|時間|分|秒|日|週間|か月|ヶ月|カ月))|\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b|\b\d{2,}(?:\.\d+)?\b/gu;
+
+function stripDatesAndIdsForFigures(rawText) {
+  return rawText
+    .normalize('NFKC')
+    .replace(/\b(?:19|20)\d{2}[./-]\d{1,2}(?:[./-]\d{1,2})?\b/g, ' ')
+    .replace(/(?:19|20)\d{2}年(?:\s*\d{1,2}月(?:\s*\d{1,2}日)?)?/g, ' ')
+    .replace(/(?:19|20)\d{2}年度/g, ' ')
+    .replace(/\d{1,2}月\s*\d{1,2}日/g, ' ')
+    .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
+    .replace(/\b[A-Za-z]{1,6}-\d[\w-]*\b/g, ' ');
+}
+
+function extractSummaryFigures(rawText) {
+  const cleaned = stripDatesAndIdsForFigures(rawText);
+  const byKey = new Map();
+  let m;
+  SUMMARY_FIGURE_RE.lastIndex = 0;
+  while ((m = SUMMARY_FIGURE_RE.exec(cleaned))) {
+    const clean = m[0].replace(/\s+/g, '');
+    const key = clean.replace(/^[+]/, '');
+    if (byKey.has(key)) continue;
+    const unitMatch = /^(\d[\d,]*(?:\.\d+)?)([^\d.,/%]+)$/.exec(key);
+    byKey.set(key, {
+      raw: m[0].trim(),
+      clean,
+      key,
+      numPart: unitMatch ? unitMatch[1] : null,
+      unitPart: unitMatch ? unitMatch[2] : null,
+    });
+  }
+  return [...byKey.values()];
+}
+
+const DATA_STRIP_CLASS_RE = /(?:^|[-_])(?:metric|summary|kpi|stats?)(?:$|[-_])/i;
+function isStructuredDataDisplay(el) {
+  if (!el || el.type !== 'element' || 'hidden' in el.attrs || insideDemo(el)) return false;
+  if (el.tag === 'table' || el.tag === 'dl') return true;
+  if (classList(el).some((c) => DATA_STRIP_CLASS_RE.test(c))) return true;
+  const kids = elementChildren(el);
+  if (kids.some((k) =>
+    k.tag === 'table'
+    || k.tag === 'dl'
+    || classList(k).some((c) => /table-(?:wrap|scroll)|(?:metric|summary|kpi)-(?:strip|header|grid|row)/i.test(c))
+    || elementChildren(k).some((kk) => kk.tag === 'table' || kk.tag === 'dl'))) {
+    return true;
+  }
+  if (
+    kids.length >= 2 && kids.length <= 6
+    && classList(el).some((c) => /^(?:grid|flex)$|divide-x/.test(c))
+    && !walkSome(el, (n) => n.type === 'element' && ['input', 'select', 'textarea', 'form'].includes(n.tag))
+    && extractSummaryFigures(uiTextOf(el)).length >= 2
+    && kids.every((k) => extractSummaryFigures(uiTextOf(k)).length >= 1)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function findFollowingDataDisplay(el) {
+  if (!el.parent) return null;
+  const sibs = elementChildren(el.parent);
+  const idx = sibs.indexOf(el);
+  if (idx !== -1 && idx + 1 < sibs.length && isStructuredDataDisplay(sibs[idx + 1])) {
+    return sibs[idx + 1];
+  }
+  if (idx === sibs.length - 1 && sibs.length <= 3 && el.parent.parent) {
+    const outerSibs = elementChildren(el.parent.parent);
+    const pIdx = outerSibs.indexOf(el.parent);
+    if (pIdx !== -1 && pIdx + 1 < outerSibs.length && isStructuredDataDisplay(outerSibs[pIdx + 1])) {
+      return outerSibs[pIdx + 1];
+    }
+  }
+  return null;
+}
+
+function findRepeatedFiguresInDisplay(calloutText, targetEl) {
+  const calloutFigs = extractSummaryFigures(calloutText);
+  if (calloutFigs.length < 2) return [];
+  const targetText = uiTextOf(targetEl);
+  const targetFigs = extractSummaryFigures(targetText);
+  if (targetFigs.length < 2) return [];
+  const targetKeys = new Set(targetFigs.map((f) => f.key));
+  const targetNums = new Set(targetFigs.map((f) => f.numPart || f.key));
+  const targetCompact = stripDatesAndIdsForFigures(targetText).replace(/\s+/g, '');
+  const repeated = [];
+  for (const fig of calloutFigs) {
+    if (targetKeys.has(fig.key)) {
+      repeated.push(fig.raw);
+    } else if (fig.numPart && fig.unitPart && targetNums.has(fig.numPart) && targetCompact.includes(fig.unitPart)) {
+      repeated.push(fig.raw);
+    }
+  }
+  return repeated;
+}
 
 function checkInlineMetricDump(dom) {
+  const reportedCalloutTargets = new Set();
   for (const el of walk(dom.root)) {
     if (el.type !== 'element' || insideDemo(el)) continue;
+    if (el.tag === 'p' || el.tag === 'div' || el.tag === 'aside') {
+      if (!closest(el, NO_COPY_ANCESTOR)
+        && !closest(el, (n) => ['dialog', 'nav', 'form', 'footer'].includes(n.tag) || n.attrs.role === 'tablist' || n.attrs.role === 'toolbar' || classList(n).some((c) => /^(?:toolbar|tabs)$/i.test(c)))
+        && !isStructuredDataDisplay(el)
+        && !walkSome(el, (n) => n !== el && n.type === 'element' && (['table', 'dl', 'button', 'input', 'select', 'textarea', 'form'].includes(n.tag) || n.attrs.role === 'tab'))) {
+        const t = squash(uiTextOf(el));
+        if (t.length >= 8 && t.length <= 260) {
+          const target = findFollowingDataDisplay(el);
+          if (target && !reportedCalloutTargets.has(target)) {
+            const repeated = findRepeatedFiguresInDisplay(t, target);
+            if (repeated.length >= 2) {
+              reportedCalloutTargets.add(target);
+              report('inline-metric-dump', 'FAIL', el.line, `Summary callout repeats ${repeated.length} figures (${repeated.slice(0, 3).join(', ')}) shown immediately below in the metric strip, <dl> or <table>; delete the redundant summary block.`, t);
+              continue;
+            }
+          }
+        }
+      }
+    }
     if (el.tag === 'p') {
       if (closest(el, NO_COPY_ANCESTOR)) continue;
       const t = squash(uiTextOf(el));
@@ -835,7 +1053,9 @@ const GHOST_CLASS_RE = /(?:^|[-_])ghost(?:$|[-_])/i;
 function checkInvisibleGhostButton(dom) {
   for (const el of walk(dom.root)) {
     if (el.type !== 'element' || el.tag !== 'button' || insideDemo(el)) continue;
-    if (!classList(el).some((c) => GHOST_CLASS_RE.test(c))) continue;
+    const isGhost = classList(el).some((c) => GHOST_CLASS_RE.test(c))
+      || (el.attrs.variant || '').toLowerCase() === 'ghost';
+    if (!isGhost) continue;
     const t = squash(uiTextOf(el));
     if (t.length > 0) {
       report('invisible-ghost-button', 'FAIL', el.line, 'Borderless ghost buttons look unclickable for text actions; add a 1px border (.btn) and reserve ghost buttons for icon-only controls (.btn--icon).', t);
@@ -849,7 +1069,7 @@ function checkTwoLineTableCell(dom) {
   for (const el of walk(dom.root)) {
     if (el.type !== 'element' || insideDemo(el)) continue;
     if (!classList(el).some((c) => CELL_SUB_RE.test(c))) continue;
-    if (!closest(el.parent, (n) => n.tag === 'td') || !closest(el, (n) => n.tag === 'table')) continue;
+    if (!closest(el.parent, (n) => n.tag === 'td' || n.tag === 'tablecell') || !closest(el, (n) => n.tag === 'table')) continue;
     report('two-line-table-cell', 'FAIL', el.line, 'Stacking a second caption line inside a table cell bloats row height; keep 1 row = 1 line and move secondary notes to a column, drawer, or ? tooltip.', squash(uiTextOf(el)) || `<${el.tag} class="${el.attrs.class}">`);
   }
 }
@@ -869,13 +1089,19 @@ function checkOverloadedMetaBar(dom) {
 // Action buttons only: text, icons, and at most one plain label <span>.
 // Buttons that wrap a card or list row (several spans, strong, div, …) are skipped.
 const ICON_TAGS = new Set(['i', 'svg', 'img']);
+function isIconElement(el) {
+  if (ICON_TAGS.has(el.tag)) return true;
+  // Self-closing PascalCase component in JSX with no children (e.g. <Search className="w-4 h-4" />).
+  if (el.rawTag && /^[A-Z]/.test(el.rawTag) && el.selfClosing && el.children.length === 0) return true;
+  return false;
+}
 function isActionButton(btn) {
   const isBtnClass = classList(btn).some((c) => /^btn(\b|-|_)/.test(c) || c === 'button');
   const inner = [];
   const collect = (n) => {
     for (const c of n.children) {
       if (c.type !== 'element') continue;
-      if (ICON_TAGS.has(c.tag)) continue; // icon subtree is not counted
+      if (isIconElement(c)) continue; // icon subtree is not counted
       inner.push(c);
       collect(c);
     }
@@ -895,11 +1121,20 @@ function buttonVisualUnits(text) {
   }
   return Math.round(units * 10) / 10;
 }
+const REMAINING_COUNT_BUTTON_RE = /[（(]\s*(?:(?:残り|あと|他|ほか)\s*(?:\$\{[^}]*\}|[0-9０-９,]+|[…‥.]+)?\s*(?:件|行|人|名|社|回|項目|本|枚|点|記事)?|(?:(?:\$\{[^}]*\}|[0-9,]+|[…‥.]+)\s+)?(?:more\s+)?(?:items?\s+|rows?\s+|records?\s+|results?\s+)?(?:remaining|left)|remaining\s*[:：]?\s*(?:\$\{[^}]*\}|[0-9,]+)?)\s*[)）]/i;
+
 function checkVerboseButton(dom) {
   for (const el of walk(dom.root)) {
-    if (el.type !== 'element' || el.tag !== 'button' || insideDemo(el)) continue;
-    if (!isActionButton(el)) continue;
+    if (el.type !== 'element' || insideDemo(el)) continue;
+    const isBtnLike = el.tag === 'button'
+      || (ARROW_LINK_TAGS.has(el.tag) && classList(el).some((c) => /^btn(\b|-|_)/.test(c) || c === 'button'));
+    if (!isBtnLike) continue;
     const t = squash(uiTextOf(el));
+    if (REMAINING_COUNT_BUTTON_RE.test(t)) {
+      report('verbose-action-button', 'FAIL', el.line, 'Button label stuffs a parenthetical remaining count; keep the button to "さらに表示" (the action alone) and leave total counts in the pager or tab count.', t);
+      continue;
+    }
+    if (el.tag !== 'button' || !isActionButton(el)) continue;
     const units = buttonVisualUnits(t);
     if (units > MAX_BUTTON_UNITS) {
       report('verbose-action-button', 'FAIL', el.line, `Button label width is ${units} full-width units (limit ${MAX_BUTTON_UNITS}); name the action with a short verb phrase and move the detail next to the button.`, t);
@@ -1013,19 +1248,73 @@ const EMOJI_RE = /\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/u;
 const NOT_UI_TEXT = (n) => CODE_TAGS.has(n.tag) || n.tag === 'svg' || n.attrs.role === 'log';
 function checkEmojiInUi(dom) {
   for (const node of walk(dom.root)) {
-    if (node.type !== 'text' || insideDemo(node) || closest(node, NOT_UI_TEXT)) continue;
-    const t = squash(node.text);
-    const m = EMOJI_RE.exec(t);
-    if (m) report('emoji-in-ui', 'FAIL', node.line, `Emoji ${m[0]} in product UI text; use a Lucide icon or plain words.`, t);
+    if (insideDemo(node) || closest(node, NOT_UI_TEXT)) continue;
+    if (node.type === 'text') {
+      const t = squash(node.text);
+      const m = EMOJI_RE.exec(t);
+      if (m) report('emoji-in-ui', 'FAIL', node.line, `Emoji ${m[0]} in product UI text; use a Lucide icon or plain words.`, t);
+    } else if (node.type === 'element') {
+      for (const attr of ['title', 'placeholder', 'aria-label', 'label']) {
+        const v = node.attrs[attr];
+        const m = v && EMOJI_RE.exec(v);
+        if (m) report('emoji-in-ui', 'FAIL', node.line, `Emoji ${m[0]} in ${attr} attribute; use a Lucide icon or plain words.`, `${attr}="${v}"`);
+      }
+    }
   }
+}
+
+const ARROW_LINK_TAGS = new Set(['button', 'a', 'link', 'navlink', 'nuxtlink', 'routerlink']);
+const STANDALONE_ARROW_RE = /^(?:→|↗|->)$/;
+const TRAILING_ARROW_RE = /(?:→|↗|->)$/;
+const ARROW_ICON_COMPONENT_RE = /^(?:Lucide)?(?:Arrow|Move)(?:Up)?Right(?:Icon)?$/;
+const ARROW_ICON_NAME_RE = /^(?:arrow-right|arrow-up-right|move-right|move-up-right)$/i;
+const ARROW_ICON_CLASS_RE = /^lucide-(?:arrow-right|arrow-up-right|move-right|move-up-right)$/i;
+
+function visibleInteractiveTextOf(node) {
+  if (node.type === 'text') return node.text;
+  if (node.tag === 'script' || node.tag === 'style' || node.tag === 'svg') return '';
+  if (node.type === 'element' && classList(node).some((c) => /^(?:sr-only|visually-hidden)$/i.test(c))) return '';
+  return node.children.map(visibleInteractiveTextOf).join('');
+}
+
+function hasStandaloneArrowChild(rootEl) {
+  for (const node of walk(rootEl)) {
+    if (node === rootEl || node.type !== 'element') continue;
+    if (ARROW_LINK_TAGS.has(node.tag)) continue;
+    if (closest(node.parent, (n) => ARROW_LINK_TAGS.has(n.tag)) !== rootEl) continue;
+    if (STANDALONE_ARROW_RE.test(squash(uiTextOf(node)))) return true;
+  }
+  return false;
+}
+
+function findArrowIconChild(rootEl) {
+  for (const node of walk(rootEl)) {
+    if (node === rootEl || node.type !== 'element') continue;
+    if (ARROW_LINK_TAGS.has(node.tag)) continue;
+    if (closest(node.parent, (n) => ARROW_LINK_TAGS.has(n.tag)) !== rootEl) continue;
+    if (node.rawTag && ARROW_ICON_COMPONENT_RE.test(node.rawTag)) return `<${node.rawTag}>`;
+    const dataLucide = (node.attrs['data-lucide'] || '').trim();
+    if (dataLucide && ARROW_ICON_NAME_RE.test(dataLucide)) return `data-lucide="${dataLucide}"`;
+    const clsHit = classList(node).find((c) => ARROW_ICON_CLASS_RE.test(c));
+    if (clsHit) return `.${clsHit}`;
+  }
+  return null;
 }
 
 function checkArrowSuffix(dom) {
   for (const el of walk(dom.root)) {
-    if (el.type !== 'element' || (el.tag !== 'button' && el.tag !== 'a') || insideDemo(el)) continue;
+    if (el.type !== 'element' || !ARROW_LINK_TAGS.has(el.tag) || insideDemo(el)) continue;
     const t = squash(uiTextOf(el));
-    if (/(?:→|->|&rarr;)$/.test(t)) {
-      report('arrow-suffix', 'FAIL', el.line, 'Link or button text ends with an arrow; name the destination or action without the decorative arrow.', t);
+    const visText = squash(visibleInteractiveTextOf(el));
+    if (TRAILING_ARROW_RE.test(t) || hasStandaloneArrowChild(el)) {
+      report('arrow-suffix', 'FAIL', el.line, 'Link or button contains a decorative trailing arrow (→ / ↗); name the destination or action without the arrow.', t);
+      continue;
+    }
+    if (visText.length > 0) {
+      const iconHit = findArrowIconChild(el);
+      if (iconHit) {
+        report('arrow-suffix', 'FAIL', el.line, `Text-bearing link or button contains decorative arrow icon (${iconHit}); name the destination or action without the arrow icon.`, `${visText} ${iconHit}`);
+      }
     }
   }
 }
@@ -1041,43 +1330,668 @@ function checkPlaceholderName(dom) {
 }
 
 // ---------------------------------------------------------------------------
-// Main
+// JSX / TSX / Astro / Vue Component Parser & Tailwind Slop Scanner
 // ---------------------------------------------------------------------------
 
-function main() {
-  let opts;
-  try {
-    opts = parseArgs(process.argv.slice(2));
-  } catch (err) {
-    console.error(`${err.message}\n${USAGE}`);
-    process.exit(2);
+const CSS_EXTS = new Set(['.css']);
+const COMPONENT_EXTS = new Set(['.tsx', '.jsx', '.astro', '.vue']);
+const ALL_UI_EXTS = new Set(['.html', '.htm', '.tsx', '.jsx', '.astro', '.vue', '.css']);
+const SKIP_SCAN_DIRS = new Set(['node_modules', '.git', '.next', 'dist', 'build', '_site', 'coverage']);
+
+function blankKeepNewlines(s) {
+  return s.replace(/[^\n]/g, ' ');
+}
+
+function extractStringLiterals(expr) {
+  const chunks = [];
+  const re = /"([^"\\]*(?:\\.[^"\\]*)*)"|'([^'\\]*(?:\\.[^'\\]*)*)'|`([^`\\]*(?:\\.[^`\\]*)*)`/g;
+  let m;
+  while ((m = re.exec(expr))) {
+    let val = m[1] ?? m[2] ?? m[3] ?? '';
+    // Strip ${...} interpolations inside template strings while keeping static class tokens.
+    if (m[3] !== undefined) val = val.replace(/\$\{[^}]*\}/g, ' ');
+    if (val.trim()) chunks.push(val);
   }
-  if (opts.help) {
-    console.log(USAGE);
-    process.exit(0);
+  return chunks;
+}
+
+function jsxInlineStyleToCss(expr) {
+  // Converts simple JSX style={{ fontSize: '10px', borderLeft: '4px solid #0077c7', fontWeight: 700 }} to CSS text.
+  const decls = [];
+  const re = /([A-Za-z_$][\w$]*|'[-\w]+'|"[-\w]+")\s*:\s*(?:"([^"]*)"|'([^']*)'|`([^`$]*)`|(-?\d+(?:\.\d+)?))/g;
+  let m;
+  while ((m = re.exec(expr))) {
+    let prop = m[1].replace(/^['"]|['"]$/g, '');
+    if (!prop.startsWith('--')) prop = prop.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
+    let val = m[2] ?? m[3] ?? m[4] ?? m[5] ?? '';
+    if (m[5] !== undefined && /^(?:font-size|border.*width|padding|margin|gap|width|height|border-radius)/.test(prop) && Number(val) !== 0) {
+      val = `${val}px`;
+    }
+    decls.push(`${prop}: ${val}`);
   }
-  if (!opts.file) {
-    console.error(USAGE);
-    process.exit(2);
+  return decls.join('; ');
+}
+
+function parseJsxAttributes(raw) {
+  const attrs = {};
+  const classes = [];
+  let i = 0;
+  while (i < raw.length) {
+    while (i < raw.length && /[\s/]/.test(raw[i])) i++;
+    if (i >= raw.length) break;
+
+    // Spread {...props}
+    if (raw[i] === '{') {
+      let depth = 0;
+      let quote = null;
+      for (; i < raw.length; i++) {
+        const ch = raw[i];
+        if (quote) {
+          if (ch === quote && raw[i - 1] !== '\\') quote = null;
+        } else if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+        else if (ch === '{') depth++;
+        else if (ch === '}') {
+          depth--;
+          if (depth === 0) { i++; break; }
+        }
+      }
+      continue;
+    }
+
+    const nameMatch = /^([:@A-Za-z_][:@A-Za-z0-9._-]*)/.exec(raw.slice(i));
+    if (!nameMatch) { i++; continue; }
+    const rawName = nameMatch[1];
+    const name = rawName.toLowerCase();
+    i += rawName.length;
+    while (i < raw.length && /\s/.test(raw[i])) i++;
+
+    let value = '';
+    let isExpr = false;
+    let rawExpr = '';
+    if (raw[i] === '=') {
+      i++;
+      while (i < raw.length && /\s/.test(raw[i])) i++;
+      if (raw[i] === '"' || raw[i] === "'") {
+        const q = raw[i++];
+        const start = i;
+        while (i < raw.length && !(raw[i] === q && raw[i - 1] !== '\\')) i++;
+        value = decodeEntities(raw.slice(start, i));
+        i++;
+      } else if (raw[i] === '{') {
+        isExpr = true;
+        const start = i + 1;
+        let depth = 0;
+        let quote = null;
+        for (; i < raw.length; i++) {
+          const ch = raw[i];
+          if (quote) {
+            if (ch === quote && raw[i - 1] !== '\\') quote = null;
+          } else if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+          else if (ch === '{') depth++;
+          else if (ch === '}') {
+            depth--;
+            if (depth === 0) {
+              rawExpr = raw.slice(start, i);
+              i++;
+              break;
+            }
+          }
+        }
+        value = extractStringLiterals(rawExpr).join(' ');
+      }
+    }
+
+    if (name === 'class' || name === 'classname' || name === ':class' || name === 'v-bind:class') {
+      if (value) classes.push(value);
+    } else if (name === 'style' && isExpr && rawExpr) {
+      const css = jsxInlineStyleToCss(rawExpr);
+      if (css) attrs.style = css;
+    } else if (!(name in attrs)) {
+      attrs[name] = value;
+    }
   }
-  const file = resolve(opts.file);
-  let html;
-  try {
-    html = readFileSync(file, 'utf8');
-  } catch (err) {
-    console.error(`Cannot read ${file}: ${err.message}`);
-    process.exit(2);
+  if (classes.length) attrs.class = classes.join(' ');
+  return attrs;
+}
+
+function preprocessComponentSource(source, ext) {
+  let text = source;
+  const styles = [];
+  if (ext === '.astro') {
+    // Blank out leading --- frontmatter --- while keeping exact line numbers.
+    const fm = /^---\r?\n[\s\S]*?\r?\n---/.exec(text);
+    if (fm) text = blankKeepNewlines(fm[0]) + text.slice(fm[0].length);
+  }
+  if (ext === '.astro' || ext === '.vue') {
+    const styleRe = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
+    let m;
+    while ((m = styleRe.exec(text))) {
+      const bodyStart = m.index + m[0].indexOf('>') + 1;
+      styles.push({ text: m[1], offset: bodyStart, el: { type: 'element', tag: 'style', attrs: {}, parent: null } });
+    }
+    text = text.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, blankKeepNewlines);
+    text = text.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, blankKeepNewlines);
+  }
+  if (ext === '.vue') {
+    // Blank outside <template>...</template> if present.
+    const tplOpen = text.search(/<template\b[^>]*>/i);
+    const tplClose = text.lastIndexOf('</template>');
+    if (tplOpen !== -1 && tplClose > tplOpen) {
+      const openEnd = text.indexOf('>', tplOpen) + 1;
+      text = blankKeepNewlines(text.slice(0, openEnd))
+        + text.slice(openEnd, tplClose)
+        + blankKeepNewlines(text.slice(tplClose));
+    }
+  }
+  return { text, styles };
+}
+
+function parseComponent(source, ext, lineOf) {
+  const { text, styles } = preprocessComponentSource(source, ext);
+  const startInJs = ext === '.tsx' || ext === '.jsx';
+  const root = {
+    type: 'element',
+    tag: '#root',
+    rawTag: '#root',
+    attrs: {},
+    children: [],
+    parent: null,
+    line: 1,
+    entryBraceDepth: startInJs ? -1 : 0,
+  };
+  const stack = [root];
+  const top = () => stack[stack.length - 1];
+  let braceDepth = 0;
+  let i = 0;
+
+  const pushText = (chunk, offset) => {
+    if (!chunk || !chunk.trim()) return;
+    top().children.push({ type: 'text', text: decodeEntities(chunk), parent: top(), line: lineOf(offset) });
+  };
+
+  // Try matching a JSX/HTML open or close tag at position pos.
+  const tryReadTag = (pos) => {
+    if (text[pos] !== '<') return null;
+    if (text.startsWith('<!--', pos)) {
+      const end = text.indexOf('-->', pos + 4);
+      return { kind: 'comment', next: end === -1 ? text.length : end + 3 };
+    }
+    // Fragment <> or </>
+    if (text.startsWith('<>', pos)) return { kind: 'open', rawTag: 'fragment', tag: 'fragment', attrs: {}, selfClosing: false, next: pos + 2 };
+    if (text.startsWith('</>', pos)) return { kind: 'close', tag: 'fragment', next: pos + 3 };
+
+    // Close tag </Tag>
+    const closeMatch = /^<\/([A-Za-z][A-Za-z0-9.:_-]*)\s*>/.exec(text.slice(pos, pos + 80));
+    if (closeMatch) {
+      return { kind: 'close', tag: closeMatch[1].toLowerCase(), next: pos + closeMatch[0].length };
+    }
+
+    // In JS mode, foo<Bar> immediately after an identifier/dot/closing-paren-type is a TS generic or comparison, not JSX.
+    const inMarkup = top().entryBraceDepth === braceDepth;
+    if (!inMarkup && pos > 0 && /[A-Za-z0-9_$.]/.test(text[pos - 1])) return null;
+
+    const openMatch = /^<([A-Za-z][A-Za-z0-9.:_-]*)(?=[\s/>])/.exec(text.slice(pos, pos + 80));
+    if (!openMatch) return null;
+    const rawTag = openMatch[1];
+
+    // Scan until matching '>' at brace depth 0.
+    let j = pos + openMatch[0].length;
+    let attrBrace = 0;
+    let quote = null;
+    for (; j < text.length; j++) {
+      const ch = text[j];
+      if (quote) {
+        if (ch === quote && text[j - 1] !== '\\') quote = null;
+      } else if (ch === '"' || ch === "'" || ch === '`') {
+        quote = ch;
+      } else if (ch === '{') {
+        attrBrace++;
+      } else if (ch === '}') {
+        if (attrBrace > 0) attrBrace--;
+        else return null; // Unbalanced '}' means '<' was a comparison operator!
+      } else if (attrBrace === 0 && ch === ';') {
+        return null; // Semicolon before '>' at depth 0 means '<' was a comparison!
+      } else if (attrBrace === 0 && ch === '<') {
+        return null; // Another '<' at depth 0 means TypeScript nested generic!
+      } else if (attrBrace === 0 && ch === '>') {
+        // Beware arrow '=>' inside unbraced comparison!
+        if (text[j - 1] === '=') continue;
+        break;
+      }
+    }
+    if (j >= text.length) return null;
+
+    const rawAttrs = text.slice(pos + openMatch[0].length, j);
+    const selfClosing = /\/\s*$/.test(rawAttrs) || VOID_TAGS.has(rawTag.toLowerCase());
+    return {
+      kind: 'open',
+      rawTag,
+      tag: rawTag.toLowerCase(),
+      attrs: parseJsxAttributes(rawAttrs.replace(/\/\s*$/, '')),
+      selfClosing,
+      next: j + 1,
+    };
+  };
+
+  while (i < text.length) {
+    const inMarkup = top().entryBraceDepth === braceDepth;
+
+    if (inMarkup) {
+      if (text[i] === '{') {
+        // Vue {{ mustache }} or JSX { expr }
+        braceDepth++;
+        i++;
+        continue;
+      }
+      if (text[i] === '<') {
+        const parsed = tryReadTag(i);
+        if (parsed) {
+          if (parsed.kind === 'comment') {
+            i = parsed.next;
+            continue;
+          }
+          if (parsed.kind === 'close') {
+            for (let s = stack.length - 1; s > 0; s--) {
+              if (stack[s].tag === parsed.tag) {
+                braceDepth = stack[s].entryBraceDepth;
+                stack.length = s;
+                break;
+              }
+            }
+            i = parsed.next;
+            continue;
+          }
+          if (parsed.kind === 'open') {
+            const el = {
+              type: 'element',
+              tag: parsed.tag,
+              rawTag: parsed.rawTag,
+              attrs: parsed.attrs,
+              selfClosing: parsed.selfClosing,
+              children: [],
+              parent: top(),
+              line: lineOf(i),
+              entryBraceDepth: braceDepth,
+            };
+            top().children.push(el);
+            if (!parsed.selfClosing) stack.push(el);
+            i = parsed.next;
+            continue;
+          }
+        }
+      }
+      // Consume plain markup text up to next '<' or '{'
+      let nextStop = i + 1;
+      while (nextStop < text.length && text[nextStop] !== '<' && text[nextStop] !== '{') nextStop++;
+      pushText(text.slice(i, nextStop), i);
+      i = nextStop;
+    } else {
+      // JS / expression mode
+      const ch = text[i];
+      if (text.startsWith('//', i)) {
+        const nl = text.indexOf('\n', i + 2);
+        i = nl === -1 ? text.length : nl + 1;
+        continue;
+      }
+      if (text.startsWith('/*', i)) {
+        const end = text.indexOf('*/', i + 2);
+        i = end === -1 ? text.length : end + 2;
+        continue;
+      }
+      if (ch === '"' || ch === "'" || ch === '`') {
+        const q = ch;
+        const start = i;
+        i++;
+        while (i < text.length && !(text[i] === q && text[i - 1] !== '\\')) i++;
+        const lit = text.slice(start + 1, i);
+        i++;
+        // If inside a JSX element's expression child (stack.length > 1), capture UI string literals (Japanese, emoji, arrow, remaining-count button text).
+        if (stack.length > 1 && (/[\u3040-\u30ff\u3400-\u9fff]|(?:→|↗|->)$|\b(?:remaining|left)\s*[)）]/i.test(lit) || EMOJI_RE.test(lit))) {
+          const before = text.slice(Math.max(0, start - 24), start);
+          if (!/(?:===|!==|==|!=|\bcase\s+|get\(|querySelector\(|(?:^|[{,])\s*[A-Za-z_$][\w$]*\s*:)$/.test(before.trimEnd())) {
+            pushText(lit, start);
+          }
+        }
+        continue;
+      }
+      if (ch === '{') {
+        braceDepth++;
+        i++;
+        continue;
+      }
+      if (ch === '}') {
+        if (braceDepth > 0) braceDepth--;
+        i++;
+        continue;
+      }
+      // Track .map(...) inside JSX container expressions so KPI grid maps are detected.
+      if (stack.length > 1 && text.startsWith('.map(', i)) {
+        const before = text.slice(Math.max(0, i - 40), i + 5);
+        top().mapExpr = ((top().mapExpr || '') + ' ' + before).trim();
+      }
+      if (ch === '<') {
+        const parsed = tryReadTag(i);
+        if (parsed && parsed.kind === 'open') {
+          const el = {
+            type: 'element',
+            tag: parsed.tag,
+            rawTag: parsed.rawTag,
+            attrs: parsed.attrs,
+            selfClosing: parsed.selfClosing,
+            children: [],
+            parent: top(),
+            line: lineOf(i),
+            entryBraceDepth: braceDepth,
+          };
+          top().children.push(el);
+          if (!parsed.selfClosing) stack.push(el);
+          i = parsed.next;
+          continue;
+        }
+      }
+      i++;
+    }
   }
 
-  const lineOf = makeLineIndex(html);
-  const dom = parseHtml(html, lineOf);
+  return { root, styles };
+}
+
+const JP_CHAR_RE = /[\u3040-\u30ff\u3400-\u9fff]/;
+const TW_GRID_3_4_RE = /(?:^|:)grid-cols-(?:3|4)$/;
+const TW_SIDE_STRIPE_RE = /(?:^|:)!?border-(?:l|r|s|e)-(?:[2-9]|\d{2,}|\[(?:[2-9](?:\.\d+)?|\d{2,}(?:\.\d+)?)px\]|\[0\.(?:1[2-9]|[2-9]\d*)rem\])$|(?:^|:)!?\[border-(?:left|right|inline-start|inline-end):(?:[2-9]|\d{2,})px_[^\]]+\]$/;
+const TW_FULL_BORDER_RE = /^(?:[a-z0-9-]+:)?(?:border|border-[248]|border-\[1px\]|ring-1)$/;
+const TW_ROUNDED_MAP = {
+  'rounded-none': 0,
+  'rounded-sm': 2,
+  rounded: 4,
+  'rounded-md': 6,
+  'rounded-lg': 8,
+  'rounded-xl': 12,
+  'rounded-2xl': 16,
+  'rounded-3xl': 24,
+};
+const TW_PAD_MAP = {
+  'p-0': 0, 'p-0.5': 2, 'p-1': 4, 'p-1.5': 6, 'p-2': 8, 'p-2.5': 10,
+  'p-3': 12, 'p-3.5': 14, 'p-4': 16, 'p-5': 20, 'p-6': 24, 'p-7': 28, 'p-8': 32,
+};
+const TW_NAMED_GLOW_SHADOW_RE = /(?:^|:)shadow-(?:indigo|purple|violet|fuchsia|pink|rose|blue|sky|cyan|teal|emerald|green|lime|amber|yellow|orange|red)-\d{2,3}(?:\/\d+)?$/;
+const TW_ARBITRARY_SHADOW_RE = /(?:^|:)(?:drop-)?shadow-\[([^\]]+)\](?:\/\d+)?$/;
+const TW_GRADIENT_BG_RE = /(?:^|:)-?bg-(?:gradient-to-(?:r|l|t|b|tr|tl|br|bl)|linear-to-(?:r|l|t|b|tr|tl|br|bl)|linear-(?:\d+|\[[^\]]+\])|radial(?:-\[[^\]]+\])?|conic(?:-\[[^\]]+\])?)(?:\/[a-z0-9-]+)?$/;
+const TW_ARBITRARY_GRADIENT_RE = /(?:^|:)(?:bg-\[|\[background(?:-image)?:)(?:repeating-)?(?:linear|radial|conic)-gradient\(([^\]]+)\)\]$/i;
+const TW_GRADIENT_STOP_RE = /(?:^|:)(?:from|via|to)-/;
+const TW_VIVID_STOP_RE = /(?:^|:)(?:from|via|to)-(?:indigo|purple|violet|fuchsia|pink|rose|blue|sky|cyan|teal|emerald|green|lime|amber|yellow|orange|red)-/;
+const TW_ARBITRARY_STOP_RE = /(?:^|:)(?:from|via|to)-\[([^\]]+)\](?:\/\d+)?$/;
+const TW_HEAVY_WEIGHT_RE = /(?:^|:)font-(?:bold|extrabold|black|\[[789]00\])$/;
+const TW_TINY_TEXT_RE = /(?:^|:)text-(?:\[(?:[1-9]|1[01])(?:\.\d+)?px\]|\[0\.(?:[1-6]\d*|7[0-4]*)rem\]|2xs|xxs)$/;
+const TW_ARBITRARY_HEX_RE = /(?:^|:)(?:bg|text|border|ring|fill|stroke|from|via|to|outline|shadow)-\[(#[0-9a-fA-F]{3,8})\](?:\/\d+)?/g;
+const TW_ARBITRARY_PX_RE = /(?:^|:)(?:p|px|py|pt|pr|pb|pl|ps|pe|m|mx|my|mt|mr|mb|ml|ms|me|gap|gap-x|gap-y|space-x|space-y|w|h|min-w|min-h|max-w|max-h|top|right|bottom|left|inset)-\[(\d+)px\]/g;
+const TW_HOVER_SCALE_RE = /(?:^|:)(?:(?:group|peer)-hover(?:\/[\w-]+)?|hover):scale-(?!100(?:$|\/))[\w[\]./-]+/;
+const TW_GROUP_RE = /(?:^|:)group(?:\/[\w-]+)?$/;
+const TW_TRANSITION_RE = /(?:^|:)transition(?:-(?:all|transform))?$/;
+const TW_SKELETON_OR_LIVE_RE = /skeleton|shimmer|loading|spinner|pulse-dot|live-dot|status-dot/i;
+
+function isVividTwStop(clsToken) {
+  if (TW_VIVID_STOP_RE.test(clsToken)) return true;
+  const m = TW_ARBITRARY_STOP_RE.exec(clsToken);
+  if (!m) return false;
+  const cols = colorsIn(m[1].replace(/_/g, ' '));
+  return cols.some((c) => chroma(c) >= 18);
+}
+
+function isTwGlowShadow(clsToken) {
+  if (TW_NAMED_GLOW_SHADOW_RE.test(clsToken)) return true;
+  const m = TW_ARBITRARY_SHADOW_RE.exec(clsToken);
+  if (!m) return false;
+  const raw = m[1].replace(/_/g, ' ').trim();
+  // Pure arbitrary shadow color token: shadow-[#7D4AEA] or shadow-[#7D4AEA]/40
+  const directColor = parseColor(raw);
+  if (directColor) return chroma(directColor) >= 25;
+  for (const layer of splitTopLevel(raw, ',')) {
+    if (/\binset\b/i.test(layer)) continue;
+    const vivid = colorsIn(layer).find((c) => chroma(c) >= 25);
+    if (!vivid) continue;
+    const lengths = layer
+      .replace(/#[0-9a-fA-F]{3,8}\b|(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\([^)]*\)/g, ' ')
+      .match(/(?:^|\s)-?[\d.]+(?:px|rem|em)?(?=\s|$)/g);
+    if (!lengths || lengths.length < 3) continue;
+    const [x, y, blur] = lengths.map((n) => toPx(n.trim()) ?? NaN);
+    if (x === 0 && y === 0 && blur >= 8) return true;
+  }
+  return false;
+}
+
+function twRadiusPx(classes) {
+  for (const raw of classes) {
+    const c = raw.split(':').pop();
+    if (c in TW_ROUNDED_MAP) return TW_ROUNDED_MAP[c];
+    const m = /^rounded-\[(\d+(?:\.\d+)?)px\]$/.exec(c);
+    if (m) return parseFloat(m[1]);
+  }
+  return null;
+}
+
+function twPaddingPx(classes) {
+  for (const raw of classes) {
+    const c = raw.split(':').pop();
+    if (c in TW_PAD_MAP) return TW_PAD_MAP[c];
+    const m = /^p-\[(\d+(?:\.\d+)?)px\]$/.exec(c);
+    if (m) return parseFloat(m[1]);
+  }
+  return null;
+}
+
+const NON_CARD_TAGS = new Set([
+  '#root', 'fragment', 'html', 'body', 'main', 'header', 'footer', 'nav',
+  'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
+  'button', 'a', 'link', 'navlink', 'input', 'select', 'textarea', 'label', 'option',
+  'span', 'badge', 'code', 'pre', 'svg', 'path', 'img', 'i', 'dialog', 'ul', 'ol', 'dl', 'dt', 'dd',
+]);
+
+function isTailwindCardBox(el) {
+  if (el.type !== 'element' || NON_CARD_TAGS.has(el.tag)) return false;
+  if (el.rawTag && /^(?:Card|StatCard|KpiCard|MetricCard|SummaryCard)$/.test(el.rawTag)) return true;
+  const cls = classList(el);
+  if (cls.some((c) => /table-wrap|key-scroll|copilot-table/.test(c))) return false;
+  if (elementChildren(el).length === 1 && elementChildren(el)[0].tag === 'table') return false;
+  const hasBorder = cls.some((c) => TW_FULL_BORDER_RE.test(c));
+  const hasShape = cls.some((c) => /(?:^|:)(?:rounded|shadow|bg-)/.test(c));
+  if (hasBorder && hasShape) return true;
+  for (const c of cls) {
+    if (c.includes('__')) continue;
+    if (BOX_NAME_RE.test(c.split('--')[0])) return true;
+  }
+  return false;
+}
+
+function checkTailwindComponentSlop(dom) {
+  const nestedReported = new Set();
+
+  for (const el of walk(dom.root)) {
+    if (el.type !== 'element' || el.tag === '#root' || insideDemo(el)) continue;
+    const cls = classList(el);
+    const rawCls = el.attrs.class || '';
+    const elTagLabel = `<${el.rawTag || el.tag}${rawCls ? ` class="${rawCls.slice(0, 64)}"` : ''}>`;
+
+    // 1. KPI card grid (grid-cols-3 / grid-cols-4 with 3-4 metric cards or mapped KPI cards)
+    if (cls.some((c) => TW_GRID_3_4_RE.test(c))) {
+      const kids = elementChildren(el).filter((k) => !['script', 'style', 'template'].includes(k.tag));
+      const isFormGrid = kids.length > 0 && kids.every((k) =>
+        ['label', 'input', 'select', 'textarea'].includes(k.tag)
+        || walkSome(k, (n) => n.type === 'element' && ['input', 'select', 'textarea'].includes(n.tag)));
+      if (!isFormGrid) {
+        const cardKids = kids.filter((k) =>
+          isTailwindCardBox(k)
+          || KPI_NAME_RE.test(`${k.rawTag || ''} ${k.attrs.class || ''}`));
+        const mappedKpi = Boolean(el.mapExpr) && (
+          cardKids.length >= 1
+          || /\b(?:kpis?|stats?|metrics?|summaries|summaryCards|overview)\b/i.test(el.mapExpr)
+        );
+        if ((cardKids.length >= 3 && cardKids.length <= 5) || mappedKpi) {
+          report('kpi-card-grid', 'FAIL', el.line, '3–4 summary metric cards sit in a grid-cols-3/4 row; move counts into tab labels or a 1px B10 summary strip.', elTagLabel);
+        }
+      }
+    }
+
+    // 2. Side stripe border (border-l-2 / border-l-4 / border-l-[2..8px])
+    const stripeCls = cls.find((c) => TW_SIDE_STRIPE_RE.test(c) && !/(?:^|:)focus(?:-visible|-within)?:/.test(c));
+    if (stripeCls && el.tag !== 'blockquote' && !closest(el, (n) => n.tag === 'blockquote')) {
+      const is2pxNavIndicator = /(?:^|:)!?border-(?:l|s)-(?:2|\[2px\])$/.test(stripeCls)
+        && (el.attrs.role === 'tab' || 'aria-current' in el.attrs || 'aria-selected' in el.attrs || closest(el, (n) => n.tag === 'nav' || n.attrs.role === 'tablist'))
+        && !isTailwindCardBox(el)
+        && !(cls.some((c) => /(?:^|:)rounded(?:$|-(?!none$))/.test(c)) && cls.some((c) => /(?:^|:)bg-(?!transparent$)/.test(c)));
+      if (!is2pxNavIndicator) {
+        report('side-stripe-border', 'FAIL', el.line, `Tailwind side stripe "${stripeCls}" draws an accent bar; show status with a badge or text color.`, elTagLabel);
+      }
+    }
+
+    // 3. Nested boxed cards & nested radius mismatch (inner > max(4, outer - padding))
+    if (isTailwindCardBox(el)) {
+      const outerR = twRadiusPx(cls);
+      const outerP = twPaddingPx(cls) ?? 16;
+      const directBoxKids = [];
+      const collectChildCards = (parent, depth) => {
+        for (const c of elementChildren(parent)) {
+          if (insideDemo(c)) continue;
+          if (isTailwindCardBox(c)) {
+            directBoxKids.push({ el: c, depth });
+          } else if (depth < 2) {
+            collectChildCards(c, depth + 1);
+          }
+        }
+      };
+      collectChildCards(el, 1);
+
+      if (directBoxKids.length > 0 && !nestedReported.has(el)) {
+        const firstInner = directBoxKids[0].el;
+        const innerR = twRadiusPx(classList(firstInner));
+        const maxAllowedInner = outerR !== null ? Math.max(4, outerR - outerP) : null;
+        const radiusMismatch = outerR !== null && innerR !== null && innerR > maxAllowedInner;
+        nestedReported.add(el);
+        nestedReported.add(firstInner);
+        const detail = radiusMismatch
+          ? ` (inner radius ${innerR}px > max(4, ${outerR}px - ${outerP}px) = ${maxAllowedInner}px)`
+          : '';
+        report('nested-boxed-cards', 'FAIL', el.line, `Bordered card wraps bordered child card(s)${detail}; remove inner card borders and separate sections with 1px border-t rules.`, elTagLabel);
+      }
+    }
+
+    // 4. Gradient text, decorative gradient (including arbitrary hex stops/gradients), colored glow shadow
+    if (cls.some((c) => /(?:^|:)bg-clip-text$/.test(c)) && cls.some((c) => /(?:^|:)text-transparent$/.test(c))) {
+      report('gradient-text', 'FAIL', el.line, 'Tailwind bg-clip-text text-transparent gradient text; use solid --ui-ink or --brand-heading.', elTagLabel);
+    }
+    const arbGradCls = cls.find((c) => TW_ARBITRARY_GRADIENT_RE.test(c));
+    const vividStops = cls.filter(isVividTwStop);
+    const hasGradDir = cls.some((c) => TW_GRADIENT_BG_RE.test(c));
+    const hasMultiStopsWithVivid = vividStops.length >= 1 && cls.filter((c) => TW_GRADIENT_STOP_RE.test(c)).length >= 2;
+    if (hasGradDir || arbGradCls || hasMultiStopsWithVivid) {
+      const inChart = closest(el, (n) => n.tag === 'svg' || 'data-chart' in n.attrs || CHART_SELECTOR_RE.test(`${n.rawTag || ''} ${n.attrs.class || ''}`));
+      const arbVivid = arbGradCls
+        ? colorsIn(arbGradCls.replace(/_/g, ' ')).filter((c) => chroma(c) >= 18).length >= 2
+        : false;
+      const hasVivid = vividStops.length > 0 || arbVivid;
+      const isSkeleton = closest(el, (n) => TW_SKELETON_OR_LIVE_RE.test(`${n.rawTag || ''} ${n.attrs.class || ''}`)) && !hasVivid;
+      if (!inChart && !isSkeleton && (!arbGradCls || arbVivid || hasGradDir || hasMultiStopsWithVivid)) {
+        const stopDetail = vividStops.length > 0 ? ` (${vividStops.slice(0, 3).join(' ')})` : arbGradCls ? ` (${arbGradCls})` : '';
+        report('decorative-gradient', 'FAIL', el.line, `Tailwind gradient background${stopDetail} outside chart/skeleton; use a flat --ui-* surface.`, elTagLabel);
+      }
+    }
+    const glowCls = cls.find(isTwGlowShadow);
+    if (glowCls) {
+      report('glow-shadow', 'FAIL', el.line, `Colored glow shadow "${glowCls}"; use neutral --ui-shadow-* or a 1px border.`, elTagLabel);
+    }
+
+    // 5. Heavy Japanese heading (font-bold / font-extrabold / font-black on h1-h3 with Japanese text)
+    if ((/^h[1-3]$/.test(el.tag) || el.tag === 'cardtitle') && cls.some((c) => TW_HEAVY_WEIGHT_RE.test(c))) {
+      const t = squash(uiTextOf(el));
+      if (JP_CHAR_RE.test(t)) {
+        report('heavy-jp-heading', 'FAIL', el.line, 'Japanese heading uses font-bold (700+); cap Japanese headings at font-semibold (600) so kanji strokes do not merge.', `${elTagLabel} ${t}`);
+      }
+    }
+
+    // 6. Tiny Japanese text (text-[10px] / text-[11px] with Japanese text)
+    const tinyCls = cls.find((c) => TW_TINY_TEXT_RE.test(c));
+    if (tinyCls) {
+      const t = squash(uiTextOf(el));
+      if (JP_CHAR_RE.test(t)) {
+        report('tiny-jp-text', 'FAIL', el.line, `Tailwind "${tinyCls}" is below the 12px floor for Japanese UI text; use text-xs (12px) or var(--ui-text-xs).`, `${elTagLabel} ${t}`);
+      }
+    }
+
+    // 7. Arbitrary hardcoded hex colors & off-grid odd pixel spacing outside tokens (WARN)
+    if (!isAllowedSvg(el) && !closest(el, isAllowedSvg)) {
+      TW_ARBITRARY_HEX_RE.lastIndex = 0;
+      let hm;
+      while ((hm = TW_ARBITRARY_HEX_RE.exec(rawCls))) {
+        const hexVal = hm[1];
+        const parsed = parseColor(hexVal);
+        const isRootBg = hm[0].includes('bg-[') && ['main', 'body', 'html', 'div'].includes(el.tag)
+          && (el.parent?.tag === '#root' || cls.some((c) => /min-h-screen|app|shell|page/.test(c)));
+        if (isRootBg && isCream(parsed)) {
+          report('cream-background', 'FAIL', el.line, `Page background uses warm cream ${hexVal}; use var(--ui-bg) cool off-white or white.`, elTagLabel);
+        }
+        report('hardcoded-hex-outside-tokens', 'WARN', el.line, `Hardcoded hex utility "${hm[0]}" bypasses --ui-* / --brand-* tokens.`, elTagLabel);
+      }
+
+      TW_ARBITRARY_PX_RE.lastIndex = 0;
+      let pm;
+      while ((pm = TW_ARBITRARY_PX_RE.exec(rawCls))) {
+        const px = Number(pm[1]);
+        if (px > 1 && px % 2 !== 0) {
+          report('hardcoded-hex-outside-tokens', 'WARN', el.line, `Off-grid odd pixel utility "${pm[0]}"; align spacing and control heights to --ui-space-* / --density-row-h.`, elTagLabel);
+        }
+      }
+    }
+
+    // 8. Excessive motion (hover:scale-*, split parent group transition-all + child group-hover:scale-*, or non-skeleton animate-pulse)
+    const scaleCls = cls.find((c) => TW_HOVER_SCALE_RE.test(c));
+    if (scaleCls || cls.includes('animate-bounce')) {
+      const splitGroupParent = scaleCls && scaleCls.includes('group-hover')
+        ? closest(el.parent, (n) => {
+            const pCls = classList(n);
+            return pCls.some((c) => TW_GROUP_RE.test(c)) && pCls.some((c) => TW_TRANSITION_RE.test(c));
+          })
+        : null;
+      const splitNote = splitGroupParent ? ' (paired with parent group transition)' : '';
+      report('excessive-motion', 'FAIL', el.line, `Decorative motion "${scaleCls || 'animate-bounce'}"${splitNote} on admin UI; remove hover scale/bounce transitions.`, elTagLabel);
+    } else if (cls.some((c) => /(?:^|:)animate-pulse$/.test(c))) {
+      const allowedPulse = el.attrs['aria-busy'] === 'true'
+        || closest(el, (n) => n.attrs['aria-busy'] === 'true' || TW_SKELETON_OR_LIVE_RE.test(`${n.rawTag || ''} ${n.attrs.class || ''}`));
+      if (!allowedPulse) {
+        report('excessive-motion', 'FAIL', el.line, 'animate-pulse used outside a loading skeleton or live status dot; remove continuous pulsing.', elTagLabel);
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// File / Directory Check Runner & Main
+// ---------------------------------------------------------------------------
+
+function checkSingleSource(sourceText, ext) {
+  findings.length = 0;
+  const lineOf = makeLineIndex(sourceText);
+  if (CSS_EXTS.has(ext)) {
+    const styles = collectCssStyles(sourceText, lineOf);
+    checkTinyText(styles);
+    checkCream(styles);
+    checkSideStripe(styles);
+    checkHeavyWeight(styles);
+    checkGradientText(styles);
+    checkDecorativeGradient(styles);
+    checkGlowShadow(styles);
+    return findings.map((f) => ({ ...f }));
+  }
+  const isComponent = COMPONENT_EXTS.has(ext);
+  const dom = isComponent ? parseComponent(sourceText, ext, lineOf) : parseHtml(sourceText, lineOf);
   const styles = collectStyles(dom, lineOf);
 
   checkTinyText(styles);
   checkCream(styles);
   checkSideStripe(styles);
-  checkNestedBoxes(dom, styles);
-  checkKpiGrid(dom, styles);
+  if (!isComponent) {
+    checkNestedBoxes(dom, styles);
+    checkKpiGrid(dom, styles);
+  }
   checkRedundantCaption(dom);
   checkJargon(dom);
   checkHeavyWeight(styles);
@@ -1096,23 +2010,342 @@ function main() {
   checkArrowSuffix(dom);
   checkPlaceholderName(dom);
 
-  for (const f of findings) if (opts.allow.has(f.rule)) f.severity = 'WAIV';
+  // Run Tailwind/JSX rules on components AND on HTML files that use Tailwind utilities.
+  if (isComponent || /(?:grid-cols-[34]|border-[lrse]-(?:[2-9]|\d{2,}|\[)|\[border-(?:left|right|inline-start|inline-end):|bg-clip-text|bg-gradient-to-|bg-linear-|linear-gradient\(|shadow-\[|(?:group-|peer-)?hover:scale-|animate-(?:pulse|bounce)|font-(?:bold|extrabold|black)|text-\[1[01]px\]|\[#[0-9a-fA-F]{3,8}\])/.test(sourceText)) {
+    // Deduplicate same rule + line if CSS check already fired on the exact line.
+    const existingKeys = new Set(findings.map((f) => `${f.rule}:${f.line}`));
+    const beforeLen = findings.length;
+    checkTailwindComponentSlop(dom);
+    for (let idx = findings.length - 1; idx >= beforeLen; idx--) {
+      const key = `${findings[idx].rule}:${findings[idx].line}`;
+      if (existingKeys.has(key)) findings.splice(idx, 1);
+      else existingKeys.add(key);
+    }
+  }
+
+  return findings.map((f) => ({ ...f }));
+}
+
+const IMPORT_TRAVERSE_EXTS = ['.tsx', '.jsx', '.astro', '.vue', '.ts', '.js', '.mjs', '.css'];
+
+function hasSkippedSegment(filePath, stopDir) {
+  const rel = stopDir && filePath.startsWith(stopDir + '/')
+    ? filePath.slice(stopDir.length + 1)
+    : filePath;
+  return rel.split('/').some((seg) => SKIP_SCAN_DIRS.has(seg));
+}
+
+function stripJsCommentsForImports(src) {
+  return src
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/(?:^|[^:\\])\/\/.*$/gm, ' ');
+}
+
+function parseLocalImportSpecifiers(src) {
+  const cleaned = stripJsCommentsForImports(src);
+  const specs = new Set();
+  const patterns = [
+    /\b(?:import|export)\s+(?:type\s+)?(?:[\w*{}\s,$]+\s+from\s+)['"]([^'"]+)['"]/g,
+    /\bimport\s+['"]([^'"]+)['"]/g,
+    /\bimport\(\s*['"]([^'"]+)['"]\s*\)/g,
+    /@import\s+(?:url\(\s*)?['"]([^'"]+)['"]/g,
+  ];
+  for (const re of patterns) {
+    let m;
+    while ((m = re.exec(cleaned))) {
+      const spec = m[1].trim();
+      if (spec.startsWith('./') || spec.startsWith('../') || spec.startsWith('@/') || spec.startsWith('~/')) {
+        specs.add(spec);
+      }
+    }
+  }
+  return [...specs];
+}
+
+function findProjectAncestors(startDir) {
+  const ancestors = [];
+  let dir = resolve(startDir);
+  let projectRoot = null;
+  for (let depth = 0; depth < 12; depth++) {
+    ancestors.push(dir);
+    if (
+      existsSync(join(dir, 'tsconfig.json'))
+      || existsSync(join(dir, 'jsconfig.json'))
+      || existsSync(join(dir, 'package.json'))
+      || existsSync(join(dir, '.git'))
+    ) {
+      projectRoot = dir;
+      break;
+    }
+    const parent = dirname(dir);
+    if (parent === dir || parent === '/' || parent === '/tmp' || parent === '/private/tmp') break;
+    dir = parent;
+  }
+  return { projectRoot, ancestors: projectRoot ? [projectRoot] : ancestors };
+}
+
+function loadTsConfigPathAliases(projectRoot) {
+  if (!projectRoot) return [];
+  for (const cfgName of ['tsconfig.json', 'jsconfig.json']) {
+    const cfgPath = join(projectRoot, cfgName);
+    if (!existsSync(cfgPath)) continue;
+    try {
+      const raw = readFileSync(cfgPath, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^\s*\/\/.*$/gm, '')
+        .replace(/,\s*([}\]])/g, '$1');
+      const parsed = JSON.parse(raw);
+      const baseUrl = resolve(projectRoot, parsed?.compilerOptions?.baseUrl || '.');
+      const paths = parsed?.compilerOptions?.paths || {};
+      const out = [];
+      for (const [pattern, targets] of Object.entries(paths)) {
+        if (!pattern.endsWith('/*') || !Array.isArray(targets)) continue;
+        const prefix = pattern.slice(0, -1); // e.g. "@/" or "~/"
+        for (const t of targets) {
+          if (typeof t === 'string') out.push({ prefix, dir: resolve(baseUrl, t.replace(/\/\*$/, '')) });
+        }
+      }
+      return out;
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+function resolveImportCandidate(baseCandidate) {
+  const tryFile = (p) => {
+    try {
+      return existsSync(p) && statSync(p).isFile() ? p : null;
+    } catch {
+      return null;
+    }
+  };
+  const direct = tryFile(baseCandidate);
+  if (direct && IMPORT_TRAVERSE_EXTS.includes(extname(direct).toLowerCase())) return direct;
+  if (/\.(?:mjs|js|jsx)$/i.test(baseCandidate)) {
+    const stem = baseCandidate.replace(/\.(?:mjs|js|jsx)$/i, '');
+    for (const ext of ['.tsx', '.ts', '.jsx', '.js']) {
+      const hit = tryFile(stem + ext);
+      if (hit) return hit;
+    }
+  }
+  for (const ext of IMPORT_TRAVERSE_EXTS) {
+    const hit = tryFile(baseCandidate + ext);
+    if (hit) return hit;
+  }
+  for (const ext of IMPORT_TRAVERSE_EXTS) {
+    const hit = tryFile(join(baseCandidate, `index${ext}`));
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function resolveLocalImport(spec, fromFile, aliasCache) {
+  const fromDir = dirname(fromFile);
+  if (spec.startsWith('./') || spec.startsWith('../')) {
+    const resolved = resolveImportCandidate(resolve(fromDir, spec));
+    if (resolved && !hasSkippedSegment(resolved, null)) return resolved;
+    return null;
+  }
+  if (spec.startsWith('@/') || spec.startsWith('~/')) {
+    const rest = spec.slice(2);
+    if (!aliasCache.has(fromDir)) {
+      const info = findProjectAncestors(fromDir);
+      aliasCache.set(fromDir, { ...info, aliases: loadTsConfigPathAliases(info.projectRoot) });
+    }
+    const { projectRoot, ancestors, aliases } = aliasCache.get(fromDir);
+    for (const al of aliases) {
+      if (spec.startsWith(al.prefix)) {
+        const hit = resolveImportCandidate(resolve(al.dir, spec.slice(al.prefix.length)));
+        if (hit && !hasSkippedSegment(hit, projectRoot)) return hit;
+      }
+    }
+    for (const anc of ancestors) {
+      for (const candidateBase of [join(anc, 'src', rest), join(anc, rest)]) {
+        const hit = resolveImportCandidate(candidateBase);
+        if (hit && !hasSkippedSegment(hit, anc)) return hit;
+      }
+    }
+  }
+  return null;
+}
+
+function expandFollowedImports(seedFiles) {
+  const queue = [...seedFiles];
+  const visited = new Set(seedFiles);
+  const uiFiles = new Set(seedFiles.filter((f) => ALL_UI_EXTS.has(extname(f).toLowerCase())));
+  const aliasCache = new Map();
+
+  while (queue.length > 0) {
+    const current = queue.shift();
+    const ext = extname(current).toLowerCase();
+    if (ext === '.html' || ext === '.htm') continue;
+    let src;
+    try {
+      src = readFileSync(current, 'utf8');
+    } catch {
+      continue;
+    }
+    for (const spec of parseLocalImportSpecifiers(src)) {
+      const target = resolveLocalImport(spec, current, aliasCache);
+      if (!target || visited.has(target)) continue;
+      visited.add(target);
+      queue.push(target);
+      if (ALL_UI_EXTS.has(extname(target).toLowerCase())) {
+        uiFiles.add(target);
+      }
+    }
+  }
+
+  return [...uiFiles].sort();
+}
+
+function collectTargetFiles(targetPath, { followImports = false } = {}) {
+  const full = resolve(targetPath);
+  if (!existsSync(full)) throw new Error(`Cannot read ${full}: file or directory does not exist`);
+  const st = statSync(full);
+  if (st.isFile()) {
+    const files = followImports ? expandFollowedImports([full]) : [full];
+    return { isDir: false, root: full, files };
+  }
+  const files = [];
+  const walkDir = (dir) => {
+    for (const ent of readdirSync(dir, { withFileTypes: true })) {
+      if (SKIP_SCAN_DIRS.has(ent.name)) continue;
+      const p = join(dir, ent.name);
+      if (ent.isDirectory()) walkDir(p);
+      else if (ent.isFile() && ALL_UI_EXTS.has(extname(ent.name).toLowerCase())) files.push(p);
+    }
+  };
+  walkDir(full);
+  files.sort();
+  if (files.length === 0) throw new Error(`No .html/.tsx/.jsx/.astro/.vue/.css files found in ${full}`);
+  return { isDir: true, root: full, files: followImports ? expandFollowedImports(files) : files };
+}
+
+async function main() {
+  let opts;
+  try {
+    opts = parseArgs(process.argv.slice(2));
+  } catch (err) {
+    console.error(`${err.message}\n${USAGE}`);
+    process.exit(2);
+  }
+  if (opts.help) {
+    console.log(USAGE);
+    process.exit(0);
+  }
+  if (!opts.file) {
+    console.error(USAGE);
+    process.exit(2);
+  }
+
+  const isUrl = /^https?:\/\//i.test(opts.file) || /^[a-z][a-z0-9+.-]*:\/\//i.test(opts.file);
+  const allFindings = [];
+  let displayTarget = opts.file;
+  let isDir = false;
+  let renderInfo = null;
+
+  if (isUrl) {
+    if (!opts.render) {
+      console.error('Checking a live URL directly requires --render (or snapshot it first with snapshot-url.mjs).');
+      process.exit(2);
+    }
+  } else {
+    let collected;
+    try {
+      collected = collectTargetFiles(opts.file, { followImports: opts.followImports });
+    } catch (err) {
+      console.error(err.message);
+      process.exit(2);
+    }
+    displayTarget = collected.root;
+    isDir = collected.isDir;
+    const includeFileLoc = isDir || collected.files.length > 1;
+
+    for (const fPath of collected.files) {
+      let src;
+      try {
+        src = readFileSync(fPath, 'utf8');
+      } catch (err) {
+        console.error(`Cannot read ${fPath}: ${err.message}`);
+        process.exit(2);
+      }
+      const ext = extname(fPath).toLowerCase();
+      const fileFindings = checkSingleSource(src, ext);
+      for (const item of fileFindings) {
+        allFindings.push(includeFileLoc ? { ...item, file: fPath } : item);
+      }
+    }
+
+    if (opts.render) {
+      if (isDir || !['.html', '.htm'].includes(extname(displayTarget).toLowerCase())) {
+        console.error('--render requires a single .html file or an http(s):// URL.');
+        process.exit(2);
+      }
+    }
+  }
+
+  if (opts.render) {
+    const scriptDir = dirname(fileURLToPath(import.meta.url));
+    const renderModUrl = pathToFileURL(join(scriptDir, 'render-check.mjs')).href;
+    const { runRenderCheck } = await import(renderModUrl);
+    try {
+      renderInfo = await runRenderCheck({
+        target: isUrl ? opts.file : displayTarget,
+        states: opts.states,
+        view: null,
+        contactSheet: opts.contactSheet,
+        settleMs: opts.settleMs,
+        wait: opts.settleMs,
+        allow: opts.allow,
+        allowPrivate: false,
+      });
+      for (const rf of renderInfo.findings) {
+        allFindings.push({
+          rule: rf.rule,
+          severity: rf.severity,
+          line: rf.line || 1,
+          state: rf.state,
+          message: rf.message,
+          excerpt: rf.excerpt,
+        });
+      }
+    } catch (err) {
+      console.error(err.message);
+      process.exit(err.exitCode || 2);
+    }
+  }
+
+  for (const f of allFindings) if (opts.allow.has(f.rule)) f.severity = 'WAIV';
   const ORDER = { FAIL: 0, WARN: 1, WAIV: 2 };
-  findings.sort((a, b) => (a.severity === b.severity ? a.line - b.line : ORDER[a.severity] - ORDER[b.severity]));
-  const fail = findings.filter((f) => f.severity === 'FAIL').length;
-  const warn = findings.filter((f) => f.severity === 'WARN').length;
-  const waived = findings.filter((f) => f.severity === 'WAIV').length;
+  allFindings.sort((a, b) => (a.severity === b.severity ? (a.line - b.line) : ORDER[a.severity] - ORDER[b.severity]));
+  const fail = allFindings.filter((f) => f.severity === 'FAIL').length;
+  const warn = allFindings.filter((f) => f.severity === 'WARN').length;
+  const waived = allFindings.filter((f) => f.severity === 'WAIV').length;
 
   if (opts.json) {
-    console.log(JSON.stringify({ file, summary: { fail, warn, waived }, allow: [...opts.allow], findings }, null, 2));
+    const payload = {
+      file: displayTarget,
+      summary: { fail, warn, waived },
+      allow: [...opts.allow],
+      ...(renderInfo ? { render: { states: renderInfo.states, contactSheet: renderInfo.contactSheet } } : {}),
+      findings: allFindings,
+    };
+    console.log(JSON.stringify(payload, null, 2));
   } else {
-    for (const f of findings) {
-      console.log(`${f.severity.padEnd(4)} ${f.rule} (line ${f.line}): ${f.message}`);
+    for (const f of allFindings) {
+      const loc = f.file ? `${f.file}:${f.line}` : `line ${f.line}`;
+      console.log(`${f.severity.padEnd(4)} ${f.rule} (${loc}): ${f.message}`);
       if (f.excerpt) console.log(`     ${f.excerpt}`);
     }
-    console.log(`\n${file}\nFAIL ${fail} / WARN ${warn}${waived ? ` / WAIV ${waived}` : ''}`);
+    if (renderInfo?.contactSheet) {
+      console.log(`Contact sheet: ${renderInfo.contactSheet}`);
+    }
+    console.log(`\n${displayTarget}\nFAIL ${fail} / WARN ${warn}${waived ? ` / WAIV ${waived}` : ''}`);
   }
   process.exit(fail > 0 ? 1 : 0);
 }
 
-main();
+await main();

@@ -44,6 +44,8 @@
 
 手書きの `<svg>` は線の太さや比率がそろわず、画面全体が安っぽく見えます。アイコンは Lucide を版を固定して読み込み、線幅を 1.75 にそろえます。
 
+- 集計帯、`<dl>`、`<table>` の直上に、すぐ下で表示している数値や比率（`970 件`、`1/3`、`+12.4%` など）を 2 個以上そのまま繰り返す要約の `<p>` や `<div>` を置かない。要約枠は削り、構造化された集計帯や `<dl>` や表に一度だけ出す。
+
 ```html
 <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.min.js" integrity="sha384-fwFZu/W4jQGjDm7nioPLVWVdT/j9eDRcHN7Otg9U/hRD60LEhWduz/qvBAT1A/Q2" crossorigin="anonymous"></script>
 <i data-lucide="search"></i>
@@ -103,6 +105,8 @@
 
 「総件数 128」「処理中 12」「完了 98」「エラー 3」のような同じ形のカードを冒頭に並べる構成は、生成 AI の画面の典型で、画面の 7 割を占めるべき主役（表、詳細、ログ）を下へ押し出します。件数はタブの中に入れます。
 
+- 集計帯、`<dl>`、`<table>` の直上に、すぐ下で表示している数値や比率（`970 件`、`1/3`、`+12.4%` など）を 2 個以上そのまま繰り返す要約の `<p>` や `<div>` を置かない。要約枠は削り、構造化された集計帯や `<dl>` や表に一度だけ出す。
+
 ```html
 <div role="tablist">
   <button role="tab" aria-selected="true">すべて <span class="count">128</span></button>
@@ -128,7 +132,7 @@
 - 枠線だけのラベル、または文字だけ: プラン名、部署名、種別、モード名など、ただの属性。
 - アクセント色のべた塗り（主ボタン、選択中のタブ、バッジ）は、合わせて画面面積の 5% 以下にする。
 
-左端や右端に 2px 以上の色付き線を引いて状態を表すこともしません。状態はバッジか文字色で示します。
+カードやコールアウトや行の左右端に 2px 以上の線（`.css` / `.module.css` の `border-left`・`border-inline-start`、または Tailwind の `border-l-2`・`border-l-4`・`border-l-[2..8px]`）を引いて状態や強調を表すこともしません（例外は `blockquote`、`:focus-visible`、およびカード背景枠を持たないナビやタブの 2px 現在位置線のみ）。状態はバッジか文字色で示します。
 ダークサイドバー（`dev-dense-tool` 等）の上に件数バッジや状態文字を置くときは、明るい背景用に調整された `--ui-warn-ink` や `--ui-danger-ink` を文字色だけで直接置くとコントラスト不足（2.3:1 前後）になります。必ず対応する淡色背景（`--ui-warn-bg` 等）のピルごと置くか、`--ui-sidebar-muted` / `--ui-sidebar-active-ink` を使います。
 
 検出: `side-stripe-border`（左右の色付き線）
@@ -137,15 +141,20 @@
 
 画面切り替え、エラー状態の再現、進行のシミュレーションなど、モックを確かめるためだけのボタンは、製品の画面の中に置きません。画面右下に固定した折りたたみパネル 1 か所にまとめます。
 
+- 集計帯、`<dl>`、`<table>` の直上に、すぐ下で表示している数値や比率（`970 件`、`1/3`、`+12.4%` など）を 2 個以上そのまま繰り返す要約の `<p>` や `<div>` を置かない。要約枠は削り、構造化された集計帯や `<dl>` や表に一度だけ出す。
+
 ```html
 <details id="demo-controls" data-demo-controls>
   <summary>モック操作</summary>
-  <button type="button" data-demo="error">エラー状態にする</button>
-  <button type="button" data-demo="progress">進行を進める</button>
+  <button type="button" data-demo="default" data-demo-state="default" aria-pressed="true">通常表示</button>
+  <button type="button" data-demo="empty" data-demo-state="empty" aria-pressed="false">該当 0 件</button>
+  <button type="button" data-demo="error" data-demo-state="error" aria-pressed="false">取得失敗</button>
 </details>
 ```
 
 このパネルの中は検査の対象外です。パネルの外に「プレビュー」「シミュレート」「モック確認用」と書くと `leaked-backend-jargon` で FAIL になります。
+
+`B19` を組み込んだモックは、読み込み時の URL クエリ引数 `?view=<id>&state=<state>` とも連動します。ページ内のスクリプトがイベント登録を終えた直後に、起動スクリプトが `?view=<id>` と一致する `[data-view="<id>"]` の表示領域を切り替え、`?state=<state>`（`default`、`empty`、`filtered`、`loading`、`error`、`dialog`、`bulk` など）と一致する `[data-demo-state="<state>"]` または `#demo-controls [data-demo="<state>"]` の操作部品を実行するため、状態名を小文字の英数字とハイフンでそろえておけば、`render-check.mjs --contact-sheet` が並列タブで各状態を自動撮影できる構成です。
 
 ## 4. 日本語の組版
 
@@ -183,6 +192,8 @@
 - 画面やタブ全体の主役になる集計（`07`、`B10`）: 分析レポート、診断結果の全体内訳、顧客全体の与信や契約規模を冒頭で見せる場面では、上部に `B10` を置く。1 つの数値は 2 段で、上段に 12px のラベル、下段に 20〜24px の `tabular-nums` の値を置き、数値どうしは 1px の縦の細線で区切る。
 - 個別の表に従属する控えめな合計（`06`、`B21`）: 画面全体の主役ではなく、子テーブルや明細表単位の合計を添える場面では、合計する金額列を**表の右端**に置いたうえで、直前の `colspan` セルにラベルを右寄せで入れた `<tfoot>` の行（`tabular-nums`）を使う。表の途中列に合計を置いて右側を空欄にする配置は使わず、同じ合計値を上部の `B10` と表の `B21` の両方に重複して出さない。
 
+- 集計帯、`<dl>`、`<table>` の直上に、すぐ下で表示している数値や比率（`970 件`、`1/3`、`+12.4%` など）を 2 個以上そのまま繰り返す要約の `<p>` や `<div>` を置かない。要約枠は削り、構造化された集計帯や `<dl>` や表に一度だけ出す。
+
 ```html
 <div class="metric-header">
   <div class="metric"><span class="metric-label">売上合計</span><span class="metric-value">¥4,820,000</span></div>
@@ -214,8 +225,10 @@
 
 ボタンのラベルには操作と対象だけを 18 文字以内で書きます。条件や例外は周りの文か確認ダイアログに書きます。
 
-- 書く: 「125 件を取り込む」
-- 書かない: 「要修正の 3 件を除いて 125 件を取り込む」
+- 書く: 「125 件を取り込む」「さらに表示」
+- 書かない: 「要修正の 3 件を除いて 125 件を取り込む」「さらに表示（残り 64 件）」`Load more (64 remaining)`
+
+「さらに表示（残り 64 件）」「さらに表示（残り {remaining} 件）」「もっと見る (残り12件)」のように括弧書きで残件数をボタンへ詰め込まず、ボタン文言は「さらに表示」だけにして全件数はページ送りやタブの件数表示に任せます。
 
 行ごとに「はい・いいえ」を決めるボタン（`08` の検証結果の行）は、両方に見える枠線をつけ、否定側（「除外」「スキップ」）を肯定側より一回り小さく、控えめ（補助の文字色、塗りなし）にします。
 
@@ -273,9 +286,10 @@ AI アシスタントの骨格（`12`）と、右側に寄せるアシスタン�
 - 面、ボタン、帯に色のグラデーション（紫から桃色、虹色）を使わない。灰色の読み込み中の光沢は使ってよく、グラフの中（グラフ用のセレクタや `<svg data-chart>`）でも使ってよい。
 - 色のついた光彩（アクセント色の `box-shadow: 0 0 16px`）を使わない。浮き上がりはトークンの中立色の `--ui-shadow-*` で表し、フォーカスは `0 0 0 3px var(--brand-accent-subtle)` のような境界のはっきりした輪で示す。
 - 製品の画面の文字に絵文字（📄、🚀、✅、👋）を入れない。Lucide のアイコンか言葉で書く。`↑`、`↓`、`©`、`™`、`⌘` のような文字記号は使ってよい。
-- リンクやボタンの文字の末尾に矢印を付けない（「詳細を見る →」、`View all ->`）。行き先か操作を言葉で書き、向きを示す必要がある配置だけ Lucide の `chevron-right` を添える。
+- 文字を持つリンクやボタンの中に矢印文字や矢印アイコンを付けない（「詳細を見る →」、`View all ->`、`<ArrowRight />`、`<ArrowUpRight />`、`<MoveRight />`、`<MoveUpRight />`、`data-lucide="arrow-right|arrow-up-right|move-right"`、`.lucide-arrow-right`）。行き先か操作を言葉だけで書き、`aria-label` を持ち文字を出さない `.btn--icon` ボタンだけを対象外とし、階層や開閉の向きが必要な配置に限り Lucide の `chevron-right` を使う。
+- カードやボタンをホバーで拡大する動き（`transition-all hover:scale-*`、`animate-bounce`）や、読み込みスケルトンと稼働中ドット以外での `animate-pulse` を使わない。フレームワークのクラス指定では、`--ui-*` トークンを迂回する 16 進カラー直書き（`bg-[#...]`）や奇数ピクセル指定（`mt-[13px]`、`h-[31px]`）も避ける。
 
-検出: `gradient-text`、`decorative-gradient`、`glow-shadow`、`emoji-in-ui`、`arrow-suffix`
+検出: `gradient-text`、`decorative-gradient`、`glow-shadow`、`emoji-in-ui`、`arrow-suffix`、`excessive-motion`、`hardcoded-hex-outside-tokens`（WARN）
 
 ### 6.13 増減率、完了の通知、状態の言葉づかい
 
@@ -284,3 +298,7 @@ AI アシスタントの骨格（`12`）と、右側に寄せるアシスタン�
 - 製品の画面の見出し、ラベル、状態の文に感嘆符（`!`、`！`）を使わない。
 
 機械では検出しません。提示前にこの 3 点を読み返して確かめます。
+
+## 7. トークン確定済みアプリでの配下画面の追加と再構築（subpage モード）
+
+すでに `:root` の `--ui-*` / `--brand-*` トークンと共通管理シェル（`.adminRoot`）が確定しているアプリへ配下画面を追加または再構築するときは、`subpage` モード（`references/unslop-audit.ja.md` 第 5 節）を使います。トークンの選び直しや別パレットの追加は行わず既存のトークンと共通シェルをそのまま引き継ぎ、画面の 70% 主領域を 12 種の骨格（`01`〜`12`）と必要なブロック（`B01`〜`B21`）に対応付けてコンポーネントと `*.module.css` で組み、`dashboard-humanizer-check.mjs --follow-imports`（コンポーネントと `.module.css` / `.css` の両方を検査）で `FAIL 0` を確認してから提示します。

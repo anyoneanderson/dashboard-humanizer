@@ -7,9 +7,7 @@
 // Requires Playwright (the `playwright` or `playwright-core` package and a Chromium build).
 // Exit codes: 0 = printed tokens, 2 = usage error, 3 = Playwright unavailable, 4 = page failed to load.
 
-import { createRequire } from 'node:module';
-import { pathToFileURL } from 'node:url';
-import { join } from 'node:path';
+import { loadPlaywright } from './playwright-loader.mjs';
 
 const USAGE = 'Usage: node extract-url-tokens.mjs [--json] [--wait <ms>] <url>';
 
@@ -70,19 +68,6 @@ function parseArgs(argv) {
   if (opts.url && !/^[a-z][a-z0-9+.-]*:\/\//i.test(opts.url)) opts.url = `https://${opts.url}`;
   if (!Number.isFinite(opts.wait) || opts.wait < 0) throw new Error('--wait needs a non-negative number of milliseconds.');
   return opts;
-}
-
-async function loadPlaywright() {
-  for (const name of ['playwright', 'playwright-core']) {
-    try {
-      return await import(name);
-    } catch { /* try the next location */ }
-    try {
-      const req = createRequire(join(process.cwd(), 'noop.js'));
-      return await import(pathToFileURL(req.resolve(name)).href);
-    } catch { /* try the next location */ }
-  }
-  return null;
 }
 
 function fallbackGuide() {
