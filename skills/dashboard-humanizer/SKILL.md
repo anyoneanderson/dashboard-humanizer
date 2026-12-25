@@ -18,9 +18,9 @@ Build new admin screens (`full`), add or rebuild a child screen inside an alread
 
 ## Language Rules
 
-1. **Auto-detect input language** → output in the same language
-2. Japanese input → Japanese output, use `references/*.ja.md`
-3. English input → English output, use `references/*.md`
+1. **Auto-detect input language** and output in the same language
+2. Japanese input uses Japanese output and `references/*.ja.md`
+3. English input uses English output and `references/*.md`
 4. Explicit override takes priority (e.g., "in English", "日本語で")
 
 The language rules govern conversation and reports. Text inside the UI is Japanese unless the user asks for another language. `<skill-dir>` means the directory containing this `SKILL.md`.
@@ -35,7 +35,7 @@ The language rules govern conversation and reports. Text inside the UI is Japane
 | `references/parts-index.md` | When to use each of the 33 patterns (12 archetypes and 21 blocks) |
 | `references/archetypes/*.html` | Tier 1: 12 screen archetypes (table below) |
 | `references/blocks/*.html` | Tier 2: 21 section blocks in three catalog files (table below) |
-| `references/unslop-audit.md` | `audit` / `polish` / `subpage` / `full` routing, 3-tier triage, wiring preservation for existing apps |
+| `references/unslop-audit.md` | `audit` / `polish` / `subpage` / `full` routing, 3-tier triage, wiring preservation and independent adversarial evaluator |
 | `references/framework-porting.md` | Porting an approved HTML spec to React, Next.js, Astro, Tailwind and shadcn |
 | `references/scripts/extract-url-tokens.mjs` | Sample knob values from a reference URL (Playwright optional, exit 3 if missing) |
 | `references/scripts/snapshot-url.mjs` | SSRF-safe live URL DOM + CSS snapshotter for auditing running admin pages |
@@ -94,8 +94,8 @@ Each block is wrapped in `<!-- BLOCK:Bxx:slug:BEGIN -->` … `<!-- BLOCK:Bxx:slu
 ### Step 0: Select Mode (`full`, `subpage`, `polish` or `audit`)
 
 - **`audit` (inspect only):** When asked to diagnose an existing `.tsx`/`.jsx`/`.astro`/`.vue` route or live URL without modifying files, read `references/unslop-audit.md` (or `.ja.md`). Snapshot live URLs via `snapshot-url.mjs`, run `dashboard-humanizer-check.mjs` (plus `render-check.mjs --contact-sheet` on URLs/HTML), and report findings + 3-tier triage (`No slop` / `Light–Medium polish` / `Heavy archetype rebuild`).
-- **`polish` (in-place cleanup):** When an existing route already has a sound 70% primary region (`Light–Medium polish`), read `references/unslop-audit.md`. Extract baseline wiring (`wiring-check.mjs extract`), lock a token set (Step 1), remove slop in place across components and `.module.css`/`.css`, pass `dashboard-humanizer-check.mjs --follow-imports` (`FAIL 0`), and verify zero dropped routes/fields/testids (`wiring-check.mjs compare`) plus `render-check.mjs --contact-sheet` when runnable. If triage is `Heavy archetype rebuild`, escalate to `subpage` (when `--ui-*` tokens and shell already exist) or `full`.
-- **`subpage` (add or rebuild a screen inside an app with locked `--ui-*` tokens and shell):** When the repository already defines `:root` `--ui-*` / `--brand-*` tokens (`globals.css` / `tokens.css`) and a shared admin shell (`.adminRoot`), read `references/unslop-audit.md` Section 5. Skip Step 1 token selection and outer shell recreation — inherit the existing `--ui-*` tokens and shell verbatim, pick the screen's archetype + blocks (Step 2), implement directly in framework components + CSS Modules using `--ui-*` tokens (Step 5 rules; extract baseline wiring first if replacing an existing route), and pass `dashboard-humanizer-check.mjs --follow-imports <route-dir>` (`FAIL 0`), `wiring-check.mjs compare` (when replacing a route or editing shared nav), and `render-check.mjs --contact-sheet` when runnable.
+- **`polish` (in-place cleanup):** When an existing route already has a sound 70% primary region (`Light–Medium polish`), read `references/unslop-audit.md`. Extract baseline wiring (`wiring-check.mjs extract`), lock a token set (Step 1), remove slop in place across components and `.module.css`/`.css`, pass `dashboard-humanizer-check.mjs --follow-imports` (`FAIL 0`), and verify zero dropped routes/fields/testids (`wiring-check.mjs compare`) plus `render-check.mjs --slices-dir <scratch>/slices --contact-sheet <scratch>/states-after.png` and the read-only Independent Adversarial Evaluator (`references/unslop-audit.md` Section 6 Step 4) when runnable. If triage is `Heavy archetype rebuild`, escalate to `subpage` (when `--ui-*` tokens and shell already exist) or `full`.
+- **`subpage` (add or rebuild a screen inside an app with locked `--ui-*` tokens and shell):** When the repository already defines `:root` `--ui-*` / `--brand-*` tokens (`globals.css` / `tokens.css`) and a shared admin shell (`.adminRoot`), read `references/unslop-audit.md` Section 5. Skip Step 1 token selection and outer shell recreation — inherit the existing `--ui-*` tokens and shell verbatim, pick the screen's archetype + blocks (Step 2), and preserve separation between **UI subtraction design** and **framework wiring**: draft and subtract complex child screens in a single-file `.dh-work/<slug>-spec.html` (importing `:root` `--ui-*` tokens) at `1440×900` (`FAIL 0`) *before* wiring React/Next.js state, tables, and API hooks. Then pass `dashboard-humanizer-check.mjs --follow-imports <route-dir>` (`FAIL 0`), `wiring-check.mjs compare` (when replacing a route or editing shared nav), `render-check.mjs --slices-dir <scratch>/slices --contact-sheet <scratch>/states-after.png`, and the Independent Adversarial Evaluator (`references/unslop-audit.md` Section 6 Step 4).
 - **`full` (greenfield screen or full app shell + token setup):** Proceed through Steps 1–5 below.
 
 ### Step 1: Choose the Token Set
@@ -132,7 +132,7 @@ Each block is wrapped in `<!-- BLOCK:Bxx:slug:BEGIN -->` … `<!-- BLOCK:Bxx:slu
 1. Copy the chosen archetype to the output path, swap `/* TOKENS:BEGIN` … `/* TOKENS:END */` with the chosen token `:root` block + knob overrides, and paste chosen `BLOCK:Bxx` markup and matching CSS.
 2. Style new elements only with `--ui-*` and `--brand-*`. Keep the pinned Lucide 1.77.0 SRI `<script>` and `lucide.createIcons({ attrs: { "stroke-width": 1.75 } })`; never hand-draw `<svg>` except `<svg data-brand-logo="...">` and `<svg data-chart>`.
 3. Populate 6–10 realistic synthetic Japanese rows (`tabular-nums` right-aligned numbers, full `YYYY/MM/DD` dates, 1–2 rows needing action; never reuse real client/repo names from `CLAUDE.md`/`AGENTS.md` or cliché 山田太郎/サンプル株式会社).
-4. Apply all subtraction rules (`dashboard-rules.md` sections 3–6): no restating `<p>` captions, no 3–4 KPI card rows (use tab counts, `B10` or rightmost `B21` `<tfoot>`), no nested bordered boxes, filled badges only for actionable states, no `>=2px` side stripes, `<=3` items in horizontal meta strips, `<=18`-unit button labels, 1px borders on all text buttons (`.btn--ghost` only on icon-only `.btn--icon`), 1-line table cells with a pager, `?` tooltips for field notes, no gradients/glow/emoji/`→`/`!`/hover-scale bounce, basis-named deltas (「前年比 +12.4%」), matching button/toast verbs, and grounded unboxed AI answers with file attachment in `12`/`B20`.
+4. Apply all subtraction rules (`dashboard-rules.md` sections 3–6): no restating `<p>` captions, no 3–4 KPI card rows (use tab counts, `B10` or rightmost `B21` `<tfoot>`), no nested bordered boxes, filled badges only for actionable states, no `>=2px` side stripes, `<=3` items in horizontal meta strips, `<=18`-unit button labels, 1px borders on all text buttons (`.btn--ghost` only on icon-only `.btn--icon`), 1-line table cells with a pager, `?` tooltips for field notes, no gradients/glow/emoji/trailing-arrow-glyphs/`!`/hover-scale bounce, basis-named deltas (「前年比 +12.4%」), matching button/toast verbs, and grounded unboxed AI answers with file attachment in `12`/`B20`.
 5. Keep all mock switches inside `B19` (`<details id="demo-controls" data-demo-controls>`) with `data-demo-state` attributes and its `?view=&state=` URL boot script.
 
 ### Step 4: Check, Fix and Present
@@ -168,7 +168,7 @@ Each block is wrapped in `<!-- BLOCK:Bxx:slug:BEGIN -->` … `<!-- BLOCK:Bxx:slu
    | `decorative-gradient` | Replace vivid gradients with flat `--ui-*` surfaces (charts and neutral shimmer exempt) |
    | `glow-shadow` | Replace colored glow (`shadow-indigo-500/...`, `shadow-[0_0_20px_#...]`) with neutral `--ui-shadow-*` or 1px border |
    | `emoji-in-ui` | Replace emoji with a Lucide icon or plain words |
-   | `arrow-suffix` | Drop trailing `→`/`↗`/`->` and `<ArrowRight>`/`<ArrowUpRight>`/`<MoveRight>` (`data-lucide="arrow-right"`) from text links and buttons |
+   | `arrow-suffix` | Drop trailing right-arrow glyphs (`->` / `↗` / `U+2192`) and `<ArrowRight>`/`<ArrowUpRight>`/`<MoveRight>` (`data-lucide="arrow-right"`) from text links and buttons |
    | `excessive-motion` | Remove `hover:scale-*`, `group-hover:scale-*`, `animate-bounce` and non-skeleton `animate-pulse` |
    | `hardcoded-hex-outside-tokens` (WARN) | Replace `bg-[#...]` and odd `mt-[13px]` utilities with `--ui-*` / `--brand-*` tokens |
    | `placeholder-name` (WARN) | Replace 山田太郎, サンプル株式会社, `Acme Corp` with varied synthetic names |
@@ -180,7 +180,7 @@ Each block is wrapped in `<!-- BLOCK:Bxx:slug:BEGIN -->` … `<!-- BLOCK:Bxx:slu
 
 1. Follow `references/framework-porting.md` (or `.ja.md`) after `mocks/<screen>.html` passes Step 4.
 2. Put only `:root` `--ui-*`/`--brand-*` and `@theme inline` mappings in `globals.css`; scope element rules to `.adminRoot` / CSS Modules, set explicit `border-color: var(--ui-border)` against shadcn `* { @apply border-border; }`, and place `next/font` variable classes on `<html>` (never only `<body>`).
-3. Bind modals/popovers/tabs/tooltips directly to `@radix-ui/*` primitives styled with `--ui-*`, strip `#demo-controls`, disable unbuilt actions honestly, set `prefetch={false}` on `<Link>` targets that are not built yet, reserve `min-height: 1lh` for field errors, and pass `dashboard-humanizer-check.mjs --follow-imports <route-dir>`, `wiring-check.mjs compare --compare-html mocks/<screen>.html --after <route-dir>`, and `render-check.mjs --contact-sheet`.
+3. Bind modals/popovers/tabs/tooltips directly to `@radix-ui/*` primitives styled with `--ui-*`, strip `#demo-controls`, disable unbuilt actions honestly, set `prefetch={false}` on `<Link>` targets that are not built yet, reserve `min-height: 1lh` for field errors, and pass `dashboard-humanizer-check.mjs --follow-imports <route-dir>`, `wiring-check.mjs compare --compare-html mocks/<screen>.html --after <route-dir>`, `render-check.mjs --slices-dir <scratch>/slices --contact-sheet <scratch>/port-states.png`, and the read-only Independent Adversarial Evaluator (`references/unslop-audit.md` Section 6 Step 4).
 
 ### Do Not
 
