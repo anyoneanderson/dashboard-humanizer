@@ -685,9 +685,34 @@ export async function runRenderCheck(opts) {
         const desktopIssues = await page.evaluate(inspectLayoutAndContrast, '1440x900');
         for (const iss of desktopIssues) stateFindings.push({ ...iss, state, line: 1 });
 
+        let focusSliceBuf = null;
         if (state === states[0]) {
           const focusIssues = await checkFocusVisibleRing(page);
           for (const iss of focusIssues) stateFindings.push({ ...iss, state, line: 1 });
+          if (opts.slicesDir) {
+            const hasProductFocus = await page.evaluate(() => {
+              const dc = document.getElementById('demo-controls');
+              if (dc) dc.open = false;
+              const el = document.activeElement;
+              return Boolean(
+                el
+                && el !== document.body
+                && el !== document.documentElement
+                && !el.closest('#demo-controls, [data-demo-controls]')
+                && el.matches(':focus-visible'),
+              );
+            });
+            if (hasProductFocus) {
+              focusSliceBuf = await page.screenshot({ type: 'png', fullPage: false });
+            }
+          }
+          await page.evaluate(() => {
+            if (document.activeElement && typeof document.activeElement.blur === 'function') {
+              document.activeElement.blur();
+            }
+            window.scrollTo({ top: 0, behavior: 'instant' });
+          });
+          await page.waitForTimeout(30);
         }
 
         let pngBase64 = null;
@@ -706,6 +731,11 @@ export async function runRenderCheck(opts) {
             const firstPath = join(absSlices, `desktop-${safeState}-01-fold.png`);
             writeFileSync(firstPath, buf);
             sliceFiles.push(firstPath);
+            if (focusSliceBuf) {
+              const focusPath = join(absSlices, 'desktop-focus-ring.png');
+              writeFileSync(focusPath, focusSliceBuf);
+              sliceFiles.push(focusPath);
+            }
             const scrollH = await page.evaluate(() => document.documentElement.scrollHeight);
             const maxScroll = Math.max(0, scrollH - 900);
             if (maxScroll > 48) {

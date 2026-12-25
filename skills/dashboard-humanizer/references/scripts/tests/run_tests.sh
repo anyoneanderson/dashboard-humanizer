@@ -888,15 +888,21 @@ done
 printf '\n# 8. render-check.mjs (?state= URL harness & multi-state contact sheet)\n'
 RENDER="$REFS_DIR/scripts/render-check.mjs"
 SHEET_PNG="$TMP_DIR/forms-contact-sheet.png"
-render_out="$("$NODE_BIN" "$RENDER" "$REFS_DIR/blocks/forms-and-settings.html" --states default,dragover,step-next --contact-sheet "$SHEET_PNG" 2>&1)"
+SLICES_OUT="$TMP_DIR/forms-slices"
+render_out="$("$NODE_BIN" "$RENDER" "$REFS_DIR/blocks/forms-and-settings.html" --states default,dragover,step-next --slices-dir "$SLICES_OUT" --contact-sheet "$SHEET_PNG" 2>&1)"
 render_code=$?
 if [ "$render_code" -eq 3 ]; then
   skip "render-check.mjs browser checks (Playwright unavailable on this runner)"
 else
-  if [ "$render_code" -eq 0 ] && [ -s "$SHEET_PNG" ] && printf '%s\n' "$render_out" | grep -q '^FAIL 0 / WARN 0$'; then
-    pass "render-check.mjs verifies forms-and-settings.html (?state=default,dragover,step-next) and writes PNG contact sheet"
+  if [ "$render_code" -eq 0 ] && [ -s "$SHEET_PNG" ] \
+    && [ -s "$SLICES_OUT/desktop-default-01-fold.png" ] \
+    && [ -s "$SLICES_OUT/desktop-focus-ring.png" ] \
+    && [ -s "$SLICES_OUT/narrow-1024-01-fold.png" ] \
+    && ! cmp -s "$SLICES_OUT/desktop-default-01-fold.png" "$SLICES_OUT/desktop-focus-ring.png" \
+    && printf '%s\n' "$render_out" | grep -q '^FAIL 0 / WARN 0$'; then
+    pass "render-check.mjs verifies forms-and-settings.html, separates resting default slice from desktop-focus-ring.png, and writes PNG contact sheet"
   else
-    fail "render-check.mjs verifies forms-and-settings.html and writes PNG contact sheet" "exit=$render_code out=$render_out"
+    fail "render-check.mjs verifies forms-and-settings.html and writes separated focus/resting slices + PNG contact sheet" "exit=$render_code out=$render_out"
   fi
 
   # Verify B19 URL query-parameter boot harness actually mutates DOM state on ?state=dragover

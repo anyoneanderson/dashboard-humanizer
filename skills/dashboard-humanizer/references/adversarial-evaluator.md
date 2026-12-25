@@ -24,7 +24,7 @@ Enforce two hard prerequisites before scoring a single slice:
 
 Hand the Adversarial Evaluator **only** these four inputs:
 
-1. **Target screen's native `1:1` viewport slice PNGs** from `render-check.mjs --slices-dir` across states (`default`, `empty`, `filtered`, `loading`, `error`, `dialog` at `1440×900` plus `narrow-1024-01-fold.png` at `1024×768`), or a live local/preview URL inspected directly at `1440×900` and `1024×768`. Judging from `--contact-sheet` thumbnails alone is strictly forbidden.
+1. **Target screen's native `1:1` viewport slice PNGs** from `render-check.mjs --slices-dir` across states (`default`, `empty`, `filtered`, `loading`, `error`, `dialog` resting slices at `1440×900`, `desktop-focus-ring.png` showing `:focus-visible` keyboard focus ring placement, and `narrow-1024-01-fold.png` at `1024×768`), or a live local/preview URL inspected directly at `1440×900` and `1024×768`. Judging from `--contact-sheet` thumbnails alone is strictly forbidden.
 2. **Approved flagship primary screen's native `1:1` reference slice** (for `subpage` and `polish` inside an existing app) **or** the chosen `references/tokens/<set>.css` + archetype declaration (for greenfield `full` builds).
 3. **Role 2 Vocabulary & Subtraction Ledger (`.dh-work/VOCAB-<slug>.md`)** mapping backend identifiers to Japanese business labels, listing inline `disabled` button reasons and confirming deleted heading captions.
 4. **Section 3 Shell Dominance Contract and Section 4's 16-Point Admin Deduction Rubric (`D01`–`D16`)** below.
@@ -78,8 +78,9 @@ Inputs provided (and nothing else):
 
 Instructions:
 - Confirm this session did NOT implement or review backend, BFF, auth, database, or scanner internals.
-- Verify .dh-work/VOCAB-<slug>.md exists and maps all backend enums/configs/UUIDs to Japanese business terms and inline disabled reasons; if skipped on full, subpage, or structural polish, immediately return VERDICT: REJECT [D16-role-skip-and-shell-drift].
-- Open and inspect EVERY PNG slice in <path-to-target-slices-dir> at native 1:1 resolution (both 1440x900 and 1024x768) alongside the flagship reference. Never judge from a contact sheet alone.
+- Because `.dh-work/` is a dot-prefixed hidden directory that recursive glob/search tools skip by default, always inspect `.dh-work/VOCAB-<slug>.md`, `.dh-work/<slug>-spec.html`, and `<path-to-target-slices-dir>` by reading their explicit file paths directly rather than relying on glob searches.
+- Verify `.dh-work/VOCAB-<slug>.md` exists and maps all backend enums/configs/UUIDs to Japanese business terms and inline disabled reasons; if skipped on full, subpage, or structural polish, immediately return VERDICT: REJECT [D16-role-skip-and-shell-drift].
+- Open and inspect EVERY PNG slice in <path-to-target-slices-dir> at native 1:1 resolution (both 1440x900 resting/focus-ring slices and 1024x768) alongside the flagship reference. Never judge from a contact sheet alone.
 - Verify 100% shell/token/row-height inheritance and ~70% primary work region dominance on the first fold.
 - Score every slice against all 16 rubric items (D01 through D16), checking especially for restating subtitles/AI prose walls (D01), >5-cell or multi-row metric strips (D02), >=4 badges per row or routine green completion pills (D04), cryptic C 1/H 10 pills or mixed total+badge cells (D05), right-aligned .num action headers (D06), leaked config/enum/UUID strings (D07), and title-only disabled reasons or dead sidebar links (D08).
 - Return ONLY the structured verdict below:

@@ -24,7 +24,7 @@
 
 検収官に渡してよい入力は、次の4種だけに限定する。
 
-1. `render-check.mjs --slices-dir` で書き出した対象画面の等倍スライス PNG 一式（`default`・`empty`・`filtered`・`loading`・`error`・`dialog` の `1440×900` 画像と、`1024×768` の `narrow-1024-01-fold.png`）、または `1440×900` と `1024×768` で直接開くローカル・プレビュー URL を渡す。縮小一覧の `--contact-sheet` だけを渡して合否を判定させることは禁止する。
+1. `render-check.mjs --slices-dir` で書き出した対象画面の等倍スライス PNG 一式（`default`・`empty`・`filtered`・`loading`・`error`・`dialog` の通常静止状態の `1440×900` 画像、`:focus-visible` リングと下線・枠線の干渉を確かめる `desktop-focus-ring.png`、および `1024×768` の `narrow-1024-01-fold.png`）、または `1440×900` と `1024×768` で直接開くローカル・プレビュー URL を渡す。縮小一覧の `--contact-sheet` だけを渡して合否を判定させることは禁止する。
 2. 既存アプリ内の `subpage`・`polish` では承認済み代表主画面の等倍参照スライス PNG を渡し、新規 `full` 構築では選択した `references/tokens/<set>.css` と採用骨格の宣言を渡す。
 3. バックエンド識別子と日本語業務語の対応表、`disabled` ボタンの画面内理由表示、削除した見出し副題を記録した第2役の語彙台帳 `.dh-work/VOCAB-<slug>.md` を渡す。
 4. 本手順書3節の共通シェル・主領域支配契約と、4節の16項目減点基準（`D01`〜`D16`）を渡す。
@@ -78,8 +78,9 @@
 
 検収手順:
 - このセッションがバックエンド API、BFF、認証、データベース、スキャナ内部実装のコードレビューを担当していないことを確認する。
-- .dh-work/VOCAB-<slug>.md が存在し、裏側の列挙値・設定キー・UUID の業務語翻訳と disabled ボタンの画面内理由が揃っていることを確認する。full・subpage・構造変更 polish で省略されていれば直ちに VERDICT: REJECT [D16-role-skip-and-shell-drift] を返す。
-- 縮小された contact-sheet ではなく、<対象 slices ディレクトリ> 内のすべての PNG スライス（1440x900 と 1024x768 の両方）を等倍で開き、代表主画面と見比べる。
+- `.dh-work/` は先頭がドットの隠しディレクトリでありファイル探索（glob）系ツールでは既定で除外されるため、`.dh-work/VOCAB-<slug>.md`・`.dh-work/<slug>-spec.html`・`<対象 slices ディレクトリ>` は探索ツールに頼らず明示パスを直接読み取って存在と中身を確認する。
+- `.dh-work/VOCAB-<slug>.md` が存在し、裏側の列挙値・設定キー・UUID の業務語翻訳と disabled ボタンの画面内理由が揃っていることを確認する。full・subpage・構造変更 polish で省略されていれば直ちに VERDICT: REJECT [D16-role-skip-and-shell-drift] を返す。
+- 縮小された contact-sheet ではなく、<対象 slices ディレクトリ> 内のすべての PNG スライス（1440x900 の通常状態・desktop-focus-ring.png・1024x768 の両方）を等倍で開き、代表主画面と見比べる。
 - 共通シェル・トークン・行高の100%継承と、ファーストビューでの主作業領域70%支配を確認する。
 - 言い換え副題や AI 散文要約壁（D01）、5セル超や2段積みの集計帯（D02）、1行4個以上のバッジ過密や通常完了への緑ピル（D04）、C 1/H 10 略称や総数＋色ピル混合セル（D05）、操作列見出しへの .num 右寄せ（D06）、設定キー・列挙値・36文字 UUID の露出（D07）、title 属性だけに隠した disabled 理由や死んだサイドバーリンク（D08）を含め、D01 から D16 までの全16項目を採点する。
 - 次の構造化形式のみを出力する:
