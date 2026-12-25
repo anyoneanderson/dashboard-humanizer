@@ -81,17 +81,19 @@ $skill-installer install https://github.com/anyoneanderson/dashboard-humanizer/t
 | `data-and-actions.html` | `B08` 複数選択の一括操作バー、`B09` 複合絞り込みポップオーバー、`B10` 画面上部の 1px 縦罫線サマリー帯（主役指標用）、`B11` 縦線の監査タイムライン、`B12` コード・Markdown 表示枠、`B13` キーボード検索モーダル、`B21` 右端金額列＋直前右寄せラベルの `<tfoot>` 合計行（個別表の小計・合計用） |
 | `forms-and-settings.html` | `B14` ファイル投入枠、`B15` API キー・Webhook 管理テーブル（7 列）、`B16` 1 行ステップ進行ヘッダ、`B17` メンバー招待・ロール割当行、`B18` 上罫線分離の危険操作セクション、`B19` 右下固定の折りたたみモック操作パネル（`#demo-controls`）、`B20` ファイル添付対応の右ドック型 AI 照会パネル |
 
-## 静的チェッカーと実ブラウザ多状態検査（`FAIL 0`）
+## 4役分離と敵対的検収ゲート（`D01`–`D16`）、実ブラウザ多状態検査（`FAIL 0`）
 
-`SKILL.md` は 4 つの実行モード（HTML 仕様確定から React / Next.js / Astro / Vue 本番移植まで通す `full`、既存 `--ui-*` トークン下で新規画面を組む `subpage`、稼働中 URL や `.tsx`・`.module.css` のスロップを配線維持のまま手直しする `polish`、読み取り専用の `audit`）を備えており、提示前に違反 0 件（`FAIL 0`）を確認します。
+`SKILL.md` は 4 つの実行モード（HTML 仕様確定から React / Next.js / Astro / Vue 本番移植まで通す `full`、既存 `--ui-*` トークン下で配下画面を組む `subpage`、稼働中 URL や `.tsx`・`.module.css` のスロップを配線維持のまま手直しする `polish`、読み取り専用の `audit`）を備えています。TypeScript の配線作業やバックエンド担当レビュワーの兼任によって設定キー露出やバッジ過密が見逃されるのを防ぐため、制作工程を第1役（トークン・70% 主骨格・配線基準を固めるディレクター）、第2役（`.dh-work/VOCAB-<slug>.md` で列挙値・UUID の業務語翻訳と `disabled` ボタンの画面内理由を確定する語彙引き算担当）、第3役（`.tsx` 配線前に単一 HTML `.dh-work/<slug>-spec.html` を `1440×900`・`1024×768` で引き算するデザイナー）、第4役（バックエンド非関与のクリーンなセッションから等倍 `--slices-dir` 画像を 16 項目減点基準 `D01`–`D16` で採点する独立した敵対的検収官、`references/adversarial-evaluator.ja.md`）の 4 役に分離し、移植前の `Gate 1` と移植後多状態の `Gate 2` の両方を通過させてから提示します。
 
 ```bash
-# 単体 HTML モック、または React / Next.js / Astro / CSS Modules ルートの静的検査
+# 単体 HTML 仕様、または React / Next.js / Astro / CSS Modules ルートの静的検査
 node skills/dashboard-humanizer/references/scripts/dashboard-humanizer-check.mjs path/to/mock.html
 node skills/dashboard-humanizer/references/scripts/dashboard-humanizer-check.mjs --follow-imports app/(admin)/invoices/page.tsx
 
-# 実ブラウザ多状態検査（#demo-controls の ?view=&state= 巡回）とリンク・フォーム配線照合
-node skills/dashboard-humanizer/references/scripts/render-check.mjs http://127.0.0.1:3000/admin/invoices --contact-sheet ./sheet.png
+# 実ブラウザ多状態検査（Gate 1 / Gate 2 用の等倍 --slices-dir 画像出力と一覧シート）およびリンク・フォーム配線照合
+node skills/dashboard-humanizer/references/scripts/render-check.mjs http://127.0.0.1:3000/admin/invoices \
+  --states default,empty,filtered,loading,error,dialog \
+  --slices-dir .dh-work/after-slices --contact-sheet ./sheet.png
 node skills/dashboard-humanizer/references/scripts/wiring-check.mjs compare --before ./before.json --after app/(admin)/invoices
 
 # 依頼者自身が KPI カード等を明示指定した場合のみ、規則 ID を指定して除外（WAIV）
@@ -100,10 +102,10 @@ node skills/dashboard-humanizer/references/scripts/dashboard-humanizer-check.mjs
 
 | 分類 | 機械検出する主な違反規則 |
 | --- | --- |
-| 配色と装飾の抑制 | `cream-background`（暖色クリーム背景）、`side-stripe-border`（左右 2px 以上の色線）、`gradient-text`（グラデーション文字）、`decorative-gradient`（グラフ外の多色グラデーション）、`glow-shadow`（有彩色の発光影）、`hand-drawn-svg-icon`（`data-brand-logo` と `data-chart` 以外の手描き SVG） |
-| 構造と情報密度 | `kpi-card-grid`（冒頭の KPI カード並び）、`nested-boxed-cards`（枠線ボックスの 3 階層入れ子）、`two-line-table-cell`（表セル内の `.cell-sub` 2 行積み）、`overloaded-meta-bar`（横一列への 5 項目以上のメタ情報詰め込み）、`inline-metric-dump`（1 文への 3 指標詰め込みや見出し横・ツールバー端の件数注記） |
-| 文字・ボタン・文言 | `tiny-jp-text`（12px 未満の文字）、`heavy-jp-heading`（太さ 700 以上の多用）、`invisible-ghost-button`（文字ラベルを持つ枠なし透明ボタン）、`verbose-action-button`（全角 18 字幅を超える長文ボタン）、`arrow-suffix`（ボタンやリンクの矢印記号・矢印アイコン乱用）、`parenthetical-count-cta`（ボタン文言への括弧付き残件数混入）、`emoji-in-ui`（製品画面内の絵文字） |
-| 説明過多と内部語露出 | `redundant-heading-caption`（見出しの言い換え説明文）、`heading-caption-habit`（複数の見出し直下に説明段落をぶら下げる癖）、`duplicate-metric-summary-callout`（直後の定義リストや表の数値を繰り返す要約箱）、`ui-tutorial-copy`（操作説明や実況文）、`leaked-backend-jargon`（`#demo-controls` 外の環境変数・API パス・デモ切替露出） |
+| 配色と装飾の抑制 | `cream-background`（暖色クリーム背景）、`side-stripe-border`（カードや選択行の左右 2px 以上の色線）、`gradient-text`（グラデーション文字）、`decorative-gradient`（グラフ外の多色グラデーション）、`glow-shadow`（有彩色の発光影）、`hand-drawn-svg-icon`（`data-brand-logo` と `data-chart` 以外の手描き SVG） |
+| 構造と情報密度 | `kpi-card-grid`（冒頭の KPI カード並びや 5 セル超の多段集計帯）、`badge-flood`（1 行・1 セル・1 見出しへの 4 個以上のバッジ詰め込み、`C 1` 等の 1 文字略称、通常完了への緑塗りピル）、`nested-boxed-cards`（枠線ボックスの多重入れ子）、`two-line-table-cell`（表セル内の `.cell-sub` 2 行積みや総数＋内訳ピルの同居）、`misaligned-table-action`（`操作`・`詳細` 列見出しへの `.num` 右寄せ）、`overloaded-meta-bar`（横一列への 5 項目以上のメタ情報詰め込み）、`inline-metric-dump`（1 文への 3 指標詰め込みや見出し横・ツールバー端の件数注記） |
+| 文字・ボタン・文言 | `tiny-jp-text`（12px 未満の文字やサイドバー件数ピル）、`heavy-jp-heading`（太さ 700 以上の多用）、`invisible-ghost-button`（文字ラベルを持つ枠なし透明ボタン）、`hidden-disabled-reason`（無効理由を `title="..."` だけに隠した `disabled` ボタン）、`verbose-action-button`（全角 18 字幅超や括弧付き残件数入りのボタン）、`arrow-suffix`（文字付きボタン・リンクの矢印記号や矢印アイコン）、`emoji-in-ui`（製品画面内の絵文字） |
+| 説明過多と内部語露出 | `redundant-heading-caption`（見出しの言い換え説明文）、`heading-caption-habit`（複数の見出し直下に説明段落をぶら下げる癖）、`ui-tutorial-copy`（クリック操作説明や AI 診断の散文要約壁）、`leaked-backend-jargon`（`#demo-controls` 外の環境変数・設定キー・括弧付き列挙値・エンジン版数・36 文字 UUID・デモ切替露出） |
 
 ## リポジトリ自身のテスト
 

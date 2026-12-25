@@ -19,11 +19,15 @@ A mock is usually preceded by technical discussion or a spec. Environment variab
 | Argument name in parentheses | Label "代理実行者（`onBehalfOf`）" | 「代理で実行する人」 (person acting on behalf) |
 | Database column name | Columns "`created_at`", "`tenant_id`" | 「登録日時」「契約先」 (registered at, customer) |
 | Internal status value | Badge "`PENDING_REVIEW`" | 「確認待ち」 (awaiting review) |
+| Config key-value pair | Pill or meta "`consumer: sandbox`" | 「実行環境: 検証用」 (or plain Japanese label) |
+| Lowercase enum in parentheses | Labels "アプリ全体（`app`）", "実装モード（`implementation`）" | 「アプリ全体」「実装モード」 (drop the raw enum) |
+| Internal engine / version string | Metric or header "`typesafe.decision / jev-1.14.0`" | 「判定ルール v1.14」 (fold internal engine IDs into `<details>` diagnostics if needed) |
+| Full 36-character UUID inline | "`550e8400-e29b-41d4-a716-446655440000`" | 8-char short ID "`550e8400`" + icon-only copy button (`aria-label="ID をコピー"`) |
 | Development schedule | Note "※ Phase 2 で実装予定", "※ 現在はモックデータ" | Do not write it |
 | Development schedule | Heading "MVP スコープ" | Do not write it |
 | Mock review convenience | Buttons "エラー表示プレビュー", "進行をシミュレート" | Move them into the `#demo-controls` panel (3.5) |
 
-Detected by: `leaked-backend-jargon` (`GET /…`, `POST /…`, upper snake case, argument names in parentheses, demo-only wording)
+Detected by: `leaked-backend-jargon` (`GET /…`, `POST /…`, upper snake case, config `key: value` strings, argument/enum names in parentheses, engine semver strings, full 36-char UUIDs, demo-only wording)
 
 ### 1.2 Where Raw Values May Stay
 
@@ -35,7 +39,7 @@ Work requests from a coordinator and specs often contain implementation terms or
 Treat all of them as functional requirements the mock must reproduce, and translate what the screen shows as follows.
 
 - Do not show argument names or internal status values (`onBehalfOf`, `queued` and so on) in column names or badges; replace them with the business words from section 1.1 (「実行者」, 「待機中」 and so on).
-- Do not print schedule notes such as 「第8回で提供予定」 on a button. Make the button `disabled` and limit the note to a `title` attribute or a short business status such as 「準備中」.
+- Do not print schedule notes such as 「第8回で提供予定」 on a button. Make the button `disabled` and place a short inline business reason right beside it (such as 「準備中」 or 「承認権限が必要です」) — never hide a disabled button's reason inside `title="..."` alone (section 6.5).
 - Do not place "top screen switcher", "error preview switch" or "simulate progress" in the product's top bar or inside cards. Implement them as buttons inside the `#demo-controls` panel from section 3.5.
 
 ## 2. Three Requirements Against a Cheap Look
@@ -43,8 +47,6 @@ Treat all of them as functional requirements the mock must reproduce, and transl
 ### 2.1 Use Lucide for Icons
 
 Hand-drawn `<svg>` icons have inconsistent stroke widths and proportions and make the whole screen look cheap. Load Lucide at a pinned version and set the stroke width to 1.75.
-
-- Do not place an introductory summary callout `<p>` or `<div>` right above a metric strip, `<dl>` or `<table>` that repeats 2 or more numeric or ratio figures (`970 件`, `1/3`, `+12.4%`) already shown immediately below. Delete the summary block and let the structured strip, `<dl>` or table carry the figures once.
 
 ```html
 <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.min.js" integrity="sha384-fwFZu/W4jQGjDm7nioPLVWVdT/j9eDRcHN7Otg9U/hRD60LEhWduz/qvBAT1A/Q2" crossorigin="anonymous"></script>
@@ -114,7 +116,7 @@ A row of identical cards such as 「総件数 128」「処理中 12」「完了 
 </div>
 ```
 
-When the numbers themselves are the main content (a revenue report and similar), use the two-row metric header from section 6.1 on the same surface as the chart, not cards and not a prose line.
+When the numbers themselves are the main content (a revenue report and similar), use a single two-row metric strip (`B10`, section 6.1) on the same surface as the chart, not cards and not a prose line. Cap `B10` at **one strip of 5 or fewer numeric cells** per screen — never stack multi-row metric strips (`2 rows × 6 cells = 12 metrics`) and never stuff non-numeric model, engine or version strings into metric cells (place string attributes in `<dl>` instead).
 
 Detected by: `kpi-card-grid`
 
@@ -128,20 +130,20 @@ Detected by: `nested-boxed-cards`
 
 When every attribute becomes a colored pill badge, the rows that really need attention get buried.
 
-- Badges with a background color: only states where the user must do something, such as 「失敗」「要確認」「期限超過」「実行中」「重大」「高」.
-- Outline-only labels, or plain text: plain attributes such as plan, department, type or mode.
+- Cap badges, tags and pills at **3 or fewer (`<= 3`)** inside any single master-list row, table cell, or detail/card header. Never flood a list row or overview header with 4–8 pills.
+- Never use cryptic 1-letter badge abbreviations such as `C 1`, `H 10`, `M 1` or `L 1`. Spell out concise Japanese labels (`重大 1`, `高 10`) or split severity counts into dedicated `tabular-nums` table columns.
+- Badges with a background color: only states where the user must do something, such as 「失敗」「要確認」「期限超過」「実行中」「重大」「高」. Never attach filled green badges or green status dots to routine completed/normal headers or rows (`● 完了` in a detail header, `網羅率: 完全 (3/3)` green pill, green pills on non-zero issue counts, `実効: 有効` on every normal row); show coverage pills only when coverage is partial or degraded.
+- Outline-only labels, or plain text: plain attributes such as plan, department, type, mode or normal completion.
 - Solid accent fills (primary button, selected tab, badges) cover 5% of the screen area or less in total.
 
-Do not draw a line of 2px or more (`border-left`, `border-inline-start` in `.css` / `.module.css`, or Tailwind `border-l-2`, `border-l-4`, `border-l-[2..8px]`) on the left or right edge of cards, callouts or rows to show state either (only `blockquote`, `:focus-visible`, and flat 2px active nav/tab indicators without a card box are exempt). Show state with a badge or text color.
+Do not draw a line of 2px or more (`border-left`, `border-inline-start` in `.css` / `.module.css`, `inset 3px 0 0`, or Tailwind `border-l-2`, `border-l-4`, `border-l-[2..8px]`) on the left or right edge of cards, callouts or selected master-detail rows to show state or selection either (only `blockquote`, `:focus-visible`, and flat 2px active nav/tab indicators without a card box are exempt). Highlight selected master-detail rows with subtle `--brand-accent-subtle` fill + font weight or a `1px` border, and show state with a badge or text color.
 When placing count badges or status text on a dark sidebar (`dev-dense-tool` and similar), `--ui-warn-ink` and `--ui-danger-ink` are tuned for light backgrounds; using them as bare text color gives insufficient contrast (around 2.3:1). Always place them with the matching light pill background (`--ui-warn-bg` and similar), or use `--ui-sidebar-muted` / `--ui-sidebar-active-ink`.
 
-Detected by: `side-stripe-border` (colored left or right lines)
+Detected by: `badge-flood` (4+ badges in one row/cell/header, 1-letter `C 1`/`H 10` pills, routine green completion pills) and `side-stripe-border` (colored left or right lines)
 
 ### 3.5 Keep Mock Review Controls out of the Product Screen
 
 Buttons that exist only to review the mock, such as screen switching, error state reproduction or progress simulation, must not be placed inside the product screen. Gather them in one collapsible panel fixed at the bottom right of the screen.
-
-- Do not place an introductory summary callout `<p>` or `<div>` right above a metric strip, `<dl>` or `<table>` that repeats 2 or more numeric or ratio figures (`970 件`, `1/3`, `+12.4%`) already shown immediately below. Delete the summary block and let the structured strip, `<dl>` or table carry the figures once.
 
 ```html
 <details id="demo-controls" data-demo-controls>
@@ -207,9 +209,9 @@ Detected by: `inline-metric-dump`
 
 A horizontal metadata strip with five or six items (owner, created, updated, department, plan, ID) wraps and has no visible order.
 
-- Cap a horizontal metadata strip at 3 items.
-- Put the record name and its status badge together in the `h1` row.
-- Move secondary attributes into a `<dl>` in a side column (`06`, `02`).
+- Cap a horizontal metadata strip at `<= 3` items.
+- Do not cram free-form AI summary prose, an entity name that already appears in the breadcrumb or `h1`, executor, timestamp, raw 36-char UUID and scanner/module pills into one heterogeneous overview box, and omit developer telemetry bars (`処理時間 456 ms`).
+- Put the record name and its actionable status badge together in the `h1` row, and move secondary attributes into a `<dl>` in a side column or drawer (`06`, `02`).
 
 Detected by: `overloaded-meta-bar` (FAIL at 5 or more items in a `meta-bar`, `run-meta` or `status-strip` class; keep to 3 yourself)
 
@@ -232,7 +234,9 @@ Do not stuff parenthetical remaining counts (`（残り 64 件）`, `（残り {
 
 For a yes/no decision placed in each row (validation rows in `08`), give both buttons a visible border, and make the negative choice (「除外」「スキップ」) one size smaller and quieter (secondary text color, no fill) than the positive one.
 
-Detected by: `verbose-action-button`
+Never hide the reason a `disabled` button cannot be clicked inside `title="..."` alone (`<button disabled title="...">`), where keyboard, touch and scanning operators cannot read why the action is blocked. Render a concise inline business note beside the disabled primary control (for example 「未承認の明細があるため確定できません」), or omit row actions that do not apply to that record. Keep sidebar navigation honest and legible as well: never leave dead sidebar links that silently fall back to `/` when count is `0`, match nav labels to actual screen capabilities (do not call a job-creation screen `実装履歴`), give nav items `gap: 4–6px; min-height: 36px` with `>= 12px` count pills, and delete internal edition banners (`社内版 v1 / ...`) from the sidebar.
+
+Detected by: `verbose-action-button` and `hidden-disabled-reason`
 
 ### 6.6 Do Not Explain How to Click
 
@@ -254,11 +258,12 @@ Detected by: `invisible-ghost-button` (a ghost-class `<button>` with visible tex
 
 ### 6.9 Keep Table Rows to One Line and Field Notes Behind a Tooltip
 
-- Data tables: 1 row = 1 line at `--density-row-h`. Do not stack a gray `.cell-sub` caption under the main value in a `<td>`. Put the second value in its own column, in parentheses on the same line, or in the detail drawer.
+- Data tables: 1 row = 1 line at `--density-row-h`. Do not stack a gray `.cell-sub` caption under the main value in a `<td>`, do not mix an unstyled total count with a colored sub-pill inside one cell (`56 件 [未確認 46]` or `%` bar + `要修正 2` — split total and unreviewed counts into separate `tabular-nums` columns), and enforce `white-space: nowrap` on count cells so 3-digit counts (`100 件`) never wrap across 2 lines. Put secondary text attributes in their own column, in parentheses on the same line, or in the detail drawer.
+- Column header alignment: never apply `.num` or right-alignment to `操作` or `詳細` action/link column headers (`<th class="num">操作</th>`) while neighboring text columns are left-aligned. Align `操作` / `詳細` headers consistently with their button cells, and reserve `.num` (`text-align: right; font-variant-numeric: tabular-nums`) strictly for numeric quantities, amounts and dates.
 - Omitted rows: when a table shows only part of the records, add a pager under the table (`1–20 件 / 全 128 件` on the left, 「前へ」 and 「次へ」 bordered buttons on the right) that actually changes the rows. Do not write prose that explains which rows are hidden, such as 「正常な行は先頭の 5 件だけを並べています」.
 - Form fields (`04`, `B14`–`B20`): put the format example in the `placeholder` and the explanation behind a `?` button next to the `<label>` that opens a tooltip on hover and focus (`aria-describedby` pointing at a `role="tooltip"` element). Do not place a gray caption paragraph between inputs.
 
-Detected by: `two-line-table-cell` (a `cell-sub`, `sub-line` or `row-sub` element inside a `<td>`) and `ui-tutorial-copy` (omitted-row excuses)
+Detected by: `two-line-table-cell` (`.cell-sub` / `.sub-line` / `.row-sub` or mixed total + sub-badge cells), `misaligned-table-action` (`.num` or right-align on `操作` / `詳細` headers) and `ui-tutorial-copy` (omitted-row excuses)
 
 ### 6.10 Do Not Hang Captions beside Headings or at a Toolbar End
 
@@ -301,4 +306,4 @@ Not machine-checked; reread the mock for these three before presenting it.
 
 ## 7. Adding or Rebuilding a Subpage Inside a Tokenized App (`subpage` Mode)
 
-When an application already defines its `:root` `--ui-*` / `--brand-*` tokens and shared admin shell (`.adminRoot`), use `subpage` mode (`references/unslop-audit.md` section 5): inherit the existing tokens and shell verbatim without re-running token selection, map the new or rebuilt child route's 70% main region to one archetype (`01`–`12`) and needed blocks (`B01`–`B21`) in framework components + `*.module.css`, and pass `dashboard-humanizer-check.mjs --follow-imports` (`FAIL 0`, scanning both components and `.module.css`/`.css`) before presenting.
+When an application already defines its `:root` `--ui-*` / `--brand-*` tokens and shared admin shell (`.adminRoot`), run `subpage` mode through the 4-Role Pipeline (`references/unslop-audit.md` section 5 and `references/adversarial-evaluator.md`): inherit existing tokens and shell verbatim, lock Role 2 `.dh-work/VOCAB-<slug>.md` first, draft and subtract the screen in `.dh-work/<slug>-spec.html` at `1440×900` & `1024×768` to pass Role 4 Gate 1 *before* wiring `.tsx` state and API hooks, map the 70% main region to one archetype (`01`–`12`) and needed blocks (`B01`–`B21`) in components + `*.module.css`, and pass `dashboard-humanizer-check.mjs --follow-imports` (`FAIL 0`) plus Role 4 Gate 2 before presenting.

@@ -81,17 +81,19 @@ Rather than dumping 30+ full screens into a flat folder, patterns are split into
 | `data-and-actions.html` | `B08` bulk-action-bar, `B09` filter-popover, `B10` top `1px` inline-summary-strip (screen-level primary metrics), `B11` vertical audit-timeline, `B12` code-markdown-preview, `B13` command-palette-dialog, `B21` right-edge `<tfoot>` table-total-footer (table-scoped secondary sums) |
 | `forms-and-settings.html` | `B14` file-dropzone, `B15` 7-column api-key-row-list table, `B16` slim-step-header, `B17` member-role-list, `B18` top-ruled danger-zone-section, `B19` bottom-right `#demo-controls` panel, `B20` file-attach right-docked `ai-chat-panel` |
 
-## Static & Multi-State Browser Verification (`FAIL 0`)
+## 4-Role Pipeline, Adversarial Evaluator (`D01`–`D16`), and Multi-State Verification (`FAIL 0`)
 
-`SKILL.md` supports four entry modes (`full` HTML spec + Stage-2 framework porting to React / Next.js / Astro / Vue, `subpage` screen composition under existing `--ui-*` tokens, `polish` in-place de-slopping of live URLs or `.tsx`/`.module.css` routes, and read-only `audit`) and requires fixing every `FAIL` before delivery:
+`SKILL.md` supports four entry modes (`full` HTML spec + Stage-2 framework porting to React / Next.js / Astro / Vue, `subpage` child-screen builds under locked `--ui-*` tokens, `polish` in-place de-slopping of live URLs or `.tsx`/`.module.css` routes, and read-only `audit`). To prevent TypeScript/API plumbing or backend code reviewers from normalizing leaked enums and dense badge clutter, builds separate four roles (`references/adversarial-evaluator.md`): **Role 1 (Admin UI & Domain Director)** locks tokens, 70% archetype and `wiring-check.mjs` baseline; **Role 2 (Business Vocabulary & Copy Subtraction Auditor)** writes `.dh-work/VOCAB-<slug>.md` translating configs/enums/UUIDs and surfacing inline `disabled` button reasons; **Role 3 (Admin Subtraction Designer)** subtracts a single-file HTML spec (`mocks/<screen>.html` or `.dh-work/<slug>-spec.html`) at `1440×900` & `1024×768` before `.tsx` wiring; and **Role 4 (Independent Adversarial Evaluator)** — running in a clean non-backend session on native `1:1` `--slices-dir` PNGs (never `--contact-sheet` alone) — gates both **Gate 1** (pre-port HTML) and **Gate 2** (ported multi-state route) against the 16-Point Admin Deduction Rubric (`D01`–`D16`):
 
 ```bash
-# Static check on HTML mocks or React / Next.js / Astro / CSS-Module routes
+# Static check on HTML specs or React / Next.js / Astro / CSS-Module routes
 node skills/dashboard-humanizer/references/scripts/dashboard-humanizer-check.mjs path/to/mock.html
 node skills/dashboard-humanizer/references/scripts/dashboard-humanizer-check.mjs --follow-imports app/(admin)/invoices/page.tsx
 
-# Multi-state headless Chromium check (?view=&state= via #demo-controls) and wiring preservation
-node skills/dashboard-humanizer/references/scripts/render-check.mjs http://127.0.0.1:3000/admin/invoices --contact-sheet ./sheet.png
+# Multi-state headless Chromium check (native 1:1 slices for Gate 1/Gate 2 + contact sheet) and wiring preservation
+node skills/dashboard-humanizer/references/scripts/render-check.mjs http://127.0.0.1:3000/admin/invoices \
+  --states default,empty,filtered,loading,error,dialog \
+  --slices-dir .dh-work/after-slices --contact-sheet ./sheet.png
 node skills/dashboard-humanizer/references/scripts/wiring-check.mjs compare --before ./before.json --after app/(admin)/invoices
 
 # Explicitly waive a rule only when the user specifically requested that pattern
@@ -100,10 +102,10 @@ node skills/dashboard-humanizer/references/scripts/dashboard-humanizer-check.mjs
 
 | Category | Enforced Rules |
 | --- | --- |
-| Color & Decorative Restraint | `cream-background` (warm paper hex on web canvases), `side-stripe-border` (`>=2px` left/right accent stripes), `gradient-text`, `decorative-gradient` (multi-hue gradients outside charts), `glow-shadow` (colored neon shadows), `hand-drawn-svg-icon` (inline `<svg>` without `data-brand-logo` or `data-chart`) |
-| Layout & Operational Density | `kpi-card-grid` (3–5 boxed top KPI cards), `nested-boxed-cards` (3+ levels of bordered containers), `two-line-table-cell` (stacked `.cell-sub` lines inside `<td>`), `overloaded-meta-bar` (5+ horizontal metadata items), `inline-metric-dump` (3+ figures dumped in one sentence or heading/toolbar count captions) |
-| Typography, Controls & Symbols | `tiny-jp-text` (`<12px` text), `heavy-jp-heading` (overuse of `font-weight >= 700`), `invisible-ghost-button` (borderless ghost buttons carrying text labels), `verbose-action-button` (`>18` full-width units), `arrow-suffix` (trailing `→` or decorative arrow icons on buttons/links), `parenthetical-count-cta` (button labels stuffed with `(残りN件)`), `emoji-in-ui` |
-| Anti-Narration & Vocabulary | `redundant-heading-caption` (restated heading descriptions), `heading-caption-habit` (repeated `<p>` subtitles under headings), `duplicate-metric-summary-callout` (prose restating adjacent `<dl>`/`<table>` figures), `ui-tutorial-copy`, `leaked-backend-jargon` (env vars, HTTP routes, and demo toggles outside `#demo-controls`) |
+| Color & Decorative Restraint | `cream-background` (warm paper hex on web canvases), `side-stripe-border` (`>=2px` left/right accent stripes on cards or selected rows), `gradient-text`, `decorative-gradient` (multi-hue gradients outside charts), `glow-shadow` (colored neon shadows), `hand-drawn-svg-icon` (inline `<svg>` without `data-brand-logo` or `data-chart`) |
+| Layout & Operational Density | `kpi-card-grid` (3–5 boxed top KPI cards or stacked >5-cell metric strips), `badge-flood` (`>=4` pills per row/cell/header, cryptic `C 1`/`H 10` abbreviations, or routine green completion pills), `nested-boxed-cards` (3+ levels of bordered containers), `two-line-table-cell` (stacked `.cell-sub` or mixed total + sub-badge cells), `misaligned-table-action` (`.num` right-aligned `操作`/`詳細` headers), `overloaded-meta-bar` (5+ horizontal metadata items), `inline-metric-dump` (3+ figures dumped in one sentence or heading/toolbar count captions) |
+| Typography, Controls & Symbols | `tiny-jp-text` (`<12px` text or sidebar count pills), `heavy-jp-heading` (overuse of `font-weight >= 700`), `invisible-ghost-button` (borderless ghost buttons carrying text labels), `hidden-disabled-reason` (`disabled` buttons hiding their reason in `title="..."` only), `verbose-action-button` (`>18` full-width units or `(残りN件)` button labels), `arrow-suffix` (trailing `→` or decorative arrow icons on buttons/links), `emoji-in-ui` |
+| Anti-Narration & Vocabulary | `redundant-heading-caption` (restated heading descriptions), `heading-caption-habit` (repeated `<p>` subtitles under headings), `ui-tutorial-copy` (click tutorials and AI report prose walls), `leaked-backend-jargon` (env vars, config `key: value`, parenthesized enums, engine semver, full 36-char UUIDs, and demo toggles outside `#demo-controls`) |
 
 ## Testing the Skill
 

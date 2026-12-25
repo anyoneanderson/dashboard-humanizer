@@ -7,7 +7,7 @@
 #      under each token set (12 x 11 = 132 runs).
 #   3. Every block catalog passes the same way (3 x 11 = 33 runs), and the
 #      BLOCK:B01..B21 markers appear exactly once (BEGIN and END) in the expected file.
-#   4. Synthetic negative fixtures trigger each of the 21 FAIL rules, --allow waives
+#   4. Synthetic negative fixtures trigger each of the static FAIL rules, --allow waives
 #      a rule (WAIV, exit 0), placeholder names WARN, neutral shimmer and focus rings pass, content inside
 #      #demo-controls is exempt, icon-only ghost buttons pass, and
 #      <svg data-brand-logo="..."> passes through.
@@ -258,6 +258,20 @@ expect_fail inline-metric-dump "$(fixture calloutdl '' '<h1>導入効果</h1><di
 expect_fail verbose-action-button "$(fixture btnrem1 '' '<h1>監査ログ</h1><button type="button" class="btn">さらに表示（残り 64 件）</button>')" 'verbose-action-button (さらに表示（残り 64 件）)'
 expect_fail verbose-action-button "$(fixture btnrem2 '' '<h1>監査ログ</h1><button type="button" class="btn">もっと見る (残り12件)</button>')" 'verbose-action-button (もっと見る (残り12件))'
 expect_fail verbose-action-button "$(fixture btnrem3 '' '<h1>Audit Logs</h1><button type="button" class="btn">Load more (64 remaining)</button>')" 'verbose-action-button (Load more (64 remaining))'
+expect_fail badge-flood "$(fixture badge4 '' '<h1>監査指摘</h1><table><tbody><tr><td><span class="badge badge--danger">重大</span><span class="tag">認証</span><span class="badge badge--info">自動検出</span><span class="badge badge--warn">未確認</span></td></tr></tbody></table>')" 'badge-flood (4+ badges in one cell)'
+expect_fail badge-flood "$(fixture badgecryptic '' '<h1>監査指摘</h1><table><tbody><tr><td><span class="badge badge--danger">C 1</span><span class="badge badge--warn">H 10</span></td></tr></tbody></table>')" 'badge-flood (cryptic 1-letter badge C 1)'
+expect_fail badge-flood "$(fixture badgegreen '' '<header class="page-header"><h1>監査レポート</h1><span class="badge badge--success">網羅率: 完全</span></header>')" 'badge-flood (routine green completion header badge)'
+expect_fail hidden-disabled-reason "$(fixture disabledtitle '' '<h1>監査設定</h1><button type="button" class="btn" disabled title="読み取り権限が有効な対象がないため実行できません">診断を開始</button>')" 'hidden-disabled-reason (disabled button with reason in title)'
+expect_fail misaligned-table-action "$(fixture thnumaction '' '<h1>取引先</h1><table><thead><tr><th>取引先名</th><th class="num">操作</th></tr></thead><tbody><tr><td>株式会社青葉ロジスティクス</td><td><button type="button" class="btn">編集</button></td></tr></tbody></table>')" 'misaligned-table-action (<th class="num">操作</th>)'
+expect_fail kpi-card-grid "$(fixture strip6 '' '<h1>監査集計</h1><section class="summary-strip"><div class="summary-strip__cell"><span>重大</span><span>1</span></div><div class="summary-strip__cell"><span>高</span><span>4</span></div><div class="summary-strip__cell"><span>中</span><span>8</span></div><div class="summary-strip__cell"><span>低</span><span>12</span></div><div class="summary-strip__cell"><span>要確認</span><span>2</span></div><div class="summary-strip__cell"><span>保留</span><span>3</span></div></section>')" 'kpi-card-grid (6-cell summary-strip > limit 5)'
+expect_fail overloaded-meta-bar "$(fixture overviewmeta '' '<h1>監査レポート</h1><section class="report-overview"><div class="report-overview__summary"><p>今期の監査結果の概要です。</p></div><div class="report-overview__meta"><span>対象: billing-api</span><span>実行者: 高橋 修平</span><span>作成日時: 2026/12/08 09:00</span><span>監査 ID: AUD-2041</span></div><div class="scanner-strip"><span class="badge badge--warn">要確認 2 件</span></div></section>')" 'overloaded-meta-bar (4-item report-overview__meta + 3-block report-overview)'
+expect_fail leaked-backend-jargon "$(fixture jargoncfg '' '<h1>実行環境</h1><p>隔離環境（consumer: sandbox）で検証ジョブを実行します。</p>')" 'leaked-backend-jargon (consumer: sandbox)'
+expect_fail leaked-backend-jargon "$(fixture jargonenum '' '<h1>適用範囲</h1><ul><li>アプリ全体（app）</li><li>テナント（tenant）</li><li>個人（user）</li></ul>')" 'leaked-backend-jargon (アプリ全体（app） enum key)'
+expect_fail leaked-backend-jargon "$(fixture jargonengine '' '<h1>判定情報</h1><dl><dt>判定エンジン</dt><dd><span class="mono">typesafe.decision / jev-1.14.0</span></dd></dl>')" 'leaked-backend-jargon (typesafe.decision / jev-1.14.0)'
+expect_fail leaked-backend-jargon "$(fixture jargonuuid '' '<h1>実行詳細</h1><p>ジョブ識別子: <span class="mono">0d42c284-492f-4ccf-822b-cd7718ff14ad</span></p>')" 'leaked-backend-jargon (raw 36-char UUID)'
+expect_fail leaked-backend-jargon "$(fixture jargonhd '' '<h1>シングルサインオン設定</h1><label><span>Google Workspace ドメイン hd</span><input type="text" /></label>')" 'leaked-backend-jargon (ドメイン hd OAuth param)'
+expect_fail inline-metric-dump "$(fixture headwrapcount '' '<div class="section__head"><div><h2>登録対象一覧</h2><span class="section__meta">3 件登録済み</span></div></div>')" 'inline-metric-dump (wrapped heading row "3 件登録済み")'
+expect_fail two-line-table-cell "$(fixture triagecell '' '<h1>監査履歴</h1><table><tbody><tr><td class="num"><div class="triage-cell"><span>12 件</span><span class="badge badge--info">未確認 3</span></div></td></tr></tbody></table>')" 'two-line-table-cell (plain count + sibling badge in <td>)'
 row warns "placeholder-name warns on a cliché dummy name (exit 0)" "$(fixture dummyname '' '<h1>取引先</h1><table><tbody><tr><td>山田太郎</td><td>サンプル株式会社</td></tr></tbody></table>')" placeholder-name
 row waived "--allow kpi-card-grid waives the KPI grid (WAIV, exit 0)" "$(fixture kpiallow '' '<h1>概況</h1><div class="stats"><div class="kpi-card">総件数 128</div><div class="kpi-card">処理中 12</div><div class="kpi-card">完了 98</div><div class="kpi-card">エラー 3</div></div>')" kpi-card-grid
 
@@ -284,6 +298,10 @@ row clean0 'neutral skeleton shimmer, a 0 0 0 3px focus ring, one heading captio
 <table><tbody><tr><td>株式会社青葉ロジスティクス</td><td>前年比 +12.4% ↑</td><td>© ™ ⌘K #1024 *</td></tr></tbody></table><div class="skeleton"></div>')"
 row clean0 'multi-sentence prose mentioning one count per sentence passes inline-metric-dump (exit 0)' "$(fixture multiprose '' '<h1>診断レポート</h1>
 <p>権限確認を欠く経路が 1 件見つかりました。実行ファイルは 1,200 行を超えています。確信度が低い 2 件は担当者確認に残しました。</p>')"
+row clean0 'disabled pager button without title excuse and 1x4 B10 summary-strip with business acronyms pass (exit 0)' "$(fixture cleanb10 '' '<h1>請求書出力</h1>
+<section class="summary-strip"><div class="summary-strip__cell"><span>対象</span><span>128 件</span></div><div class="summary-strip__cell"><span>請求額合計</span><span>¥4,820,000</span></div><div class="summary-strip__cell"><span>未入金</span><span>¥320,000</span></div><div class="summary-strip__cell"><span>要確認</span><span>2 件</span></div></section>
+<p>詳細報告書（PDF）と一覧（CSV）を出力します。技術ログ: <code>0d42c284-492f-4ccf-822b-cd7718ff14ad / consumer: sandbox</code></p>
+<button type="button" class="btn" disabled aria-label="前のページ">前へ</button>')"
 
 # --- 4c. Direct .tsx Tailwind / JSX admin slop scanning ---------------------
 tsx_fixture() {
@@ -331,6 +349,30 @@ expect_fail emoji-in-ui "$(tsx_fixture tsx-emoji '    <main className="p-6"><h1>
 expect_fail excessive-motion "$(tsx_fixture tsx-motion '    <main className="p-6"><h1>請求管理</h1><div className="transition-all hover:scale-105 p-4">取引先</div></main>')" 'TSX excessive-motion (transition-all hover:scale-105)'
 expect_fail excessive-motion "$(tsx_fixture tsx-splitmotion '    <main className="p-6"><h1>請求管理</h1><div className="group transition-all border p-4"><span className="inline-block group-hover:scale-105">取引先</span></div></main>')" 'TSX excessive-motion (split parent group transition-all + child group-hover:scale-105)'
 expect_fail invisible-ghost-button "$(tsx_fixture tsx-ghost '    <main className="p-6"><h1>請求設定</h1><Button variant="ghost">変更を取り消す</Button></main>')" 'TSX invisible-ghost-button (variant="ghost" with text)'
+expect_fail arrow-suffix "$(tsx_fixture tsx-link-arrow '    <main className="p-6"><h1>監査一覧</h1><Link href="/admin/audits" className="btn"><span>レポートを見る</span><ArrowUpRight className="w-4 h-4" /></Link></main>')" 'TSX arrow-suffix (<ArrowUpRight /> inside Next.js <Link>)'
+expect_fail verbose-action-button "$(tsx_fixture tsx-ternary-verbose '    <main className="p-6"><h1>一括登録</h1><button type="button" className="btn">{selected.length > 0 ? "要修正の 3 件を除いて 125 件を今すぐ取り込む" : "取り込む"}</button></main>')" 'TSX verbose-action-button (one ternary branch exceeds 18 units)'
+expect_fail kpi-card-grid "$(tsx_fixture tsx-strip6 '    <main className="p-6"><h1>監査レポート</h1><section className="summary-strip"><div className="summary-strip__cell"><span>重大</span><span>{remaining}</span></div><div className="summary-strip__cell"><span>高</span><span>4</span></div><div className="summary-strip__cell"><span>中</span><span>8</span></div><div className="summary-strip__cell"><span>低</span><span>12</span></div><div className="summary-strip__cell"><span>要確認</span><span>2</span></div><div className="summary-strip__cell"><span>保留</span><span>1</span></div></section></main>')" 'TSX kpi-card-grid (6-cell semantic .summary-strip)'
+expect_fail kpi-card-grid "$(tsx_fixture tsx-strip-stacked '    <main className="p-6"><h1>監査レポート</h1><section className="summary-strip"><div className="summary-strip__cell"><span>重大</span><span>1</span></div><div className="summary-strip__cell"><span>高</span><span>4</span></div><div className="summary-strip__cell"><span>中</span><span>8</span></div></section><section className="summary-strip"><div className="summary-strip__cell"><span>未確認</span><span>5</span></div><div className="summary-strip__cell"><span>確定</span><span>6</span></div><div className="summary-strip__cell"><span>誤検知</span><span>2</span></div></section></main>')" 'TSX kpi-card-grid (2 stacked semantic .summary-strip blocks)'
+expect_fail badge-flood "$(tsx_fixture tsx-badge-row '    <main className="p-6"><h1>監査指摘</h1><div role="listbox"><button type="button" role="option" className="finding-row"><span className="badge">重大</span><span className="tag">認証</span><span className="badge">自動検出</span><span className="badge">未確認</span></button></div></main>')" 'TSX badge-flood (4 badges in role="option" row)'
+expect_fail badge-flood "$(tsx_fixture tsx-badge-cryptic '    <main className="p-6"><h1>監査指摘</h1><table><tbody><tr><td><span className="badge">C {remaining}</span></td></tr></tbody></table></main>')" 'TSX badge-flood (cryptic 1-letter JSX expression badge C {remaining})'
+expect_fail hidden-disabled-reason "$(tsx_fixture tsx-disabled-title '    <main className="p-6"><h1>監査一覧</h1><button type="button" className="btn" disabled={rows.length === 0} title={rows.length > 0 ? "監査を実行" : "対象データがありません"}>監査を開始</button></main>')" 'TSX hidden-disabled-reason (disabled={...} with reason in title={...})'
+expect_fail misaligned-table-action "$(tsx_fixture tsx-th-num-action '    <main className="p-6"><h1>請求一覧</h1><table><thead><tr><th>取引先</th><th className="num">操作</th></tr></thead><tbody><tr><td>株式会社青葉ロジスティクス</td><td><button type="button" className="btn">詳細</button></td></tr></tbody></table></main>')" 'TSX misaligned-table-action (<th className="num">操作</th>)'
+row clean0 "TSX ternary button labels (both branches <= 18 units) and 1x4 B10 summary-strip pass with FAIL 0" "$(tsx_fixture tsx-ternary-ok '    <main className="min-h-screen bg-[var(--ui-bg)] text-[var(--ui-ink)]">
+      <h1 className="font-semibold">請求出力</h1>
+      <section className="summary-strip">
+        <div className="summary-strip__cell"><span>総件数</span><span>{rows.length}</span></div>
+        <div className="summary-strip__cell"><span>未入金</span><span>4</span></div>
+        <div className="summary-strip__cell"><span>入金済</span><span>24</span></div>
+        <div className="summary-strip__cell"><span>要確認</span><span>1</span></div>
+      </section>
+      <button type="button" className="btn border border-[var(--ui-border-strong)] px-3" disabled={rows.length === 0}>
+        {selected.length > 0 ? "ログイン処理中..." : "モックアカウントでログイン"}
+      </button>
+      <button type="button" className="btn border border-[var(--ui-border-strong)] px-3">
+        <Download className="w-4 h-4" />
+        <span>{selected.length > 0 ? "報告書を生成しています..." : "報告書を生成"}</span>
+      </button>
+    </main>')"
 row warns "TSX hardcoded-hex-outside-tokens warns on arbitrary hex and odd px (exit 0)" "$(tsx_fixture tsx-hex '    <main className="p-6"><h1>請求一覧</h1><div className="bg-[#123456] mt-[13px] h-[31px] text-white">集計</div></main>')" hardcoded-hex-outside-tokens
 row clean0 "TSX clean token-mapped admin screen passes with FAIL 0 / WARN 0" "$(tsx_fixture tsx-clean '    <main className="min-h-screen bg-[var(--ui-bg)] text-[var(--ui-ink)]">
       <header className="flex items-center justify-between border-b border-[var(--ui-border)] px-8 py-4">
@@ -500,7 +542,7 @@ fi
 # --- 5. Bilingual references, pattern index and SKILL.md --------------------
 printf '\n# 5. Bilingual references, the 33-pattern index and SKILL.md\n'
 heading_count() { grep -cE '^#{1,6} ' "$1"; }
-for base in tokens/catalog dashboard-rules parts-index framework-porting unslop-audit; do
+for base in tokens/catalog dashboard-rules parts-index framework-porting unslop-audit adversarial-evaluator; do
   en="$REFS_DIR/$base.md"
   ja="$REFS_DIR/$base.ja.md"
   if [ ! -s "$en" ] || [ ! -s "$ja" ]; then
@@ -531,6 +573,7 @@ for rule in tiny-jp-text cream-background side-stripe-border nested-boxed-cards 
   overloaded-meta-bar verbose-action-button ui-tutorial-copy hand-drawn-svg-icon \
   invisible-ghost-button two-line-table-cell heading-caption-habit gradient-text \
   decorative-gradient glow-shadow emoji-in-ui arrow-suffix excessive-motion \
+  badge-flood hidden-disabled-reason misaligned-table-action \
   hardcoded-hex-outside-tokens placeholder-name; do
   grep -q "\`$rule\`" "$SKILL_DIR/SKILL.md" || fail "SKILL.md fix table names $rule"
 done
@@ -926,6 +969,25 @@ EOF
     pass "dashboard-humanizer-check.mjs --render --settle-ms forwards settle delay and reports exact failing 404 URL"
   else
     fail "dashboard-humanizer-check.mjs --render --settle-ms forwards settle delay and reports exact failing 404 URL" "$err404_out"
+  fi
+  # Verify render-check.mjs catches wrapped numeric count ("100 件") inside a narrow <td>
+  cat > "$TMP_DIR/wrapped-td-count.html" <<'EOF'
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>wrapcheck</title>
+<style>
+  body { margin: 0; background: #F7F8FA; color: #1E2329; font: 400 14px/1.5 sans-serif; }
+  table { border-collapse: collapse; table-layout: fixed; width: 320px; }
+  td { border: 1px solid #D5DAE1; padding: 6px 4px; }
+  td.narrow-count { width: 34px; text-align: right; }
+</style>
+</head><body><main><h1>請求一覧</h1>
+<table><tbody><tr><td>株式会社青葉ロジスティクス</td><td class="narrow-count"><span>100 件</span></td></tr></tbody></table>
+</main></body></html>
+EOF
+  wrap_td_out="$("$NODE_BIN" "$RENDER" "$TMP_DIR/wrapped-td-count.html" 2>&1)"
+  if [ $? -eq 1 ] && printf '%s\n' "$wrap_td_out" | grep -q 'two-line-table-cell'; then
+    pass "render-check.mjs catches wrapped numeric count (\"100 件\") inside narrow <td> with exit 1"
+  else
+    fail "render-check.mjs catches wrapped numeric count (\"100 件\") inside narrow <td> with exit 1" "$wrap_td_out"
   fi
 fi
 

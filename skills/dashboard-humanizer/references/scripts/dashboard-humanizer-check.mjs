@@ -272,6 +272,15 @@ function* walk(node) {
 }
 
 const elementChildren = (el) => el.children.filter((c) => c.type === 'element');
+function flatElementChildren(el) {
+  const out = [];
+  for (const c of el.children) {
+    if (c.type !== 'element') continue;
+    if (c.tag === 'fragment') out.push(...flatElementChildren(c));
+    else out.push(c);
+  }
+  return out;
+}
 const classList = (el) => (el.attrs.class || '').split(/\s+/).filter(Boolean);
 
 function textOf(node) {
@@ -312,6 +321,71 @@ function uiTextOf(node) {
   if (node.type === 'text') return node.text;
   if (node.tag === 'script' || node.tag === 'style' || node.tag === 'svg') return '';
   return node.children.map(uiTextOf).join('');
+}
+
+// Candidate rendered visible strings of an element, splitting JSX conditional
+// branches (? : / || / ??) instead of concatenating mutually exclusive labels.
+function uiTextVariantsOf(node, maxVariants = 8) {
+  if (node.type === 'text') return [node.text];
+  if (node.tag === 'script' || node.tag === 'style' || node.tag === 'svg') return [''];
+  const segments = [];
+  for (const child of node.children) {
+    if (child.type === 'text') {
+      if (child.exprId !== undefined) {
+        const prev = segments[segments.length - 1];
+        if (prev && prev.kind === 'expr' && prev.exprId === child.exprId) {
+          if (child.isAltBranch) {
+            if (prev.variants.length < maxVariants) prev.variants.push(child.text);
+          } else {
+            prev.variants[prev.variants.length - 1] += child.text;
+          }
+        } else {
+          segments.push({ kind: 'expr', exprId: child.exprId, variants: [child.text] });
+        }
+      } else {
+        segments.push({ kind: 'plain', variants: [child.text] });
+      }
+    } else if (child.type === 'element') {
+      const childVars = uiTextVariantsOf(child, maxVariants);
+      if (child.exprId !== undefined) {
+        const prev = segments[segments.length - 1];
+        if (prev && prev.kind === 'expr' && prev.exprId === child.exprId) {
+          if (child.isAltBranch) {
+            for (const v of childVars) {
+              if (prev.variants.length < maxVariants) prev.variants.push(v);
+            }
+          } else {
+            const merged = [];
+            for (const a of prev.variants) {
+              for (const b of childVars) {
+                merged.push(a + b);
+                if (merged.length >= maxVariants) break;
+              }
+              if (merged.length >= maxVariants) break;
+            }
+            if (merged.length > 0) prev.variants = merged;
+          }
+        } else {
+          segments.push({ kind: 'expr', exprId: child.exprId, variants: [...childVars] });
+        }
+      } else {
+        segments.push({ kind: 'el', variants: childVars });
+      }
+    }
+  }
+  let acc = [''];
+  for (const seg of segments) {
+    const next = [];
+    for (const prefix of acc) {
+      for (const v of seg.variants) {
+        next.push(prefix + v);
+        if (next.length >= maxVariants) break;
+      }
+      if (next.length >= maxVariants) break;
+    }
+    if (next.length > 0) acc = next;
+  }
+  return acc;
 }
 
 // ---------------------------------------------------------------------------
@@ -735,8 +809,11 @@ function boxedClassSet(styles) {
 const FIELDSET_RESET = '\u0000fieldset-reset';
 const BOX_NAME_RE = /^(.*[-_])?(card|cards|panel|box|tile|well)$/i;
 const BOX_TAGS = new Set(['div', 'section', 'article', 'aside', 'li', 'fieldset', 'details', 'figure', 'form']);
+const BOX_COMPONENT_TAG_RE = /^(?:Card|StatCard|KpiCard|MetricCard|SummaryCard|Panel)$/;
 function isBoxed(el, boxedClasses) {
-  if (el.type !== 'element' || !BOX_TAGS.has(el.tag)) return false;
+  if (el.type !== 'element') return false;
+  if (el.rawTag && BOX_COMPONENT_TAG_RE.test(el.rawTag)) return true;
+  if (!BOX_TAGS.has(el.tag)) return false;
   if (el.tag === 'fieldset' && !boxedClasses.has(FIELDSET_RESET)) return true;
   for (const cls of classList(el)) {
     if (boxedClasses.has(cls)) return true;
@@ -756,7 +833,7 @@ function checkNestedBoxes(dom, styles) {
     const next = isBoxed(el, boxedClasses) ? [...chain, el] : chain;
     if (next.length >= 3 && !reported.has(next[0])) {
       reported.add(next[0]);
-      const path = next.map((n) => `${n.tag}${classList(n).length ? '.' + classList(n)[0] : ''}`).join(' > ');
+      const path = next.map((n) => `${n.rawTag || n.tag}${classList(n).length ? '.' + classList(n)[0] : ''}`).join(' > ');
       report('nested-boxed-cards', 'FAIL', next[0].line, `${next.length} bordered boxes are nested; separate inner parts with 1px rules and spacing.`, path);
     }
     for (const c of el.children) visit(c, next);
@@ -765,24 +842,56 @@ function checkNestedBoxes(dom, styles) {
 }
 
 const KPI_NAME_RE = /kpi|stat|metric|summary|score|figure|card|tile/i;
+const SUMMARY_STRIP_CLASS_RE = /^(?:summary|metrics?|kpi)[-_]strip$/i;
+const EXPLICIT_KPI_CARD_RE = /^(?:kpi|stat|metric|summary|score|figure)[-_]?(?:card|tile|box|item)$/i;
+const EXPLICIT_KPI_TAG_RE = /^(?:Metric|Kpi|Stat|Summary|Score)(?:Card|Tile|Box)$/;
 function checkKpiGrid(dom, styles) {
   const boxedClasses = boxedClassSet(styles);
+  const stripCountByScope = new Map();
+
   for (const el of walk(dom.root)) {
     if (el.type !== 'element' || insideDemo(el)) continue;
+
+    // Distinguish valid single <= 5-cell B10 hairline summary strips from oversized (>= 6 cells) or stacked (>= 2 strips) metric strips.
+    const isSummaryStrip = classList(el).some((c) => SUMMARY_STRIP_CLASS_RE.test(c));
+    if (isSummaryStrip) {
+      if (el.attrs.role === 'tablist') continue;
+      const rawCells = flatElementChildren(el).filter((k) => !['script', 'style', 'template'].includes(k.tag));
+      const cellCount = rawCells.length > 0 && rawCells.every((k) => k.tag === 'dt' || k.tag === 'dd')
+        ? rawCells.filter((k) => k.tag === 'dt').length
+        : rawCells.length;
+      const viewPanel = closest(el, (n) => 'data-view' in n.attrs && !['button', 'a', 'input', 'option'].includes(n.tag));
+      const scopeKey = viewPanel ? `view:${viewPanel.attrs['data-view']}` : 'root';
+      const stripCount = (stripCountByScope.get(scopeKey) || 0) + 1;
+      stripCountByScope.set(scopeKey, stripCount);
+
+      if (stripCount >= 2) {
+        report('kpi-card-grid', 'FAIL', el.line, 'Multiple summary strips are stacked on one screen; keep at most one <= 5-cell B10 strip and fold secondary counts into tabs.', rawCells.slice(0, 5).map((k) => squash(textOf(k)).slice(0, 24)).join(' | '));
+      } else if (cellCount >= 6) {
+        report('kpi-card-grid', 'FAIL', el.line, `${cellCount} cells sit in one summary strip (limit 5); fold counts into tab labels or cap B10 at <= 5 numeric figures.`, rawCells.slice(0, 6).map((k) => squash(textOf(k)).slice(0, 20)).join(' | '));
+      }
+      continue;
+    }
+
     if (['ul', 'ol', 'nav', 'table', 'tbody', 'thead', 'tr', 'select', 'menu', 'dl'].includes(el.tag)) continue;
-    const kids = elementChildren(el).filter((k) => !['script', 'style', 'template'].includes(k.tag));
-    if (kids.length < 3 || kids.length > 5) continue;
-    const sig = (k) => `${k.tag}.${classList(k)[0] ?? ''}`;
+    const kids = flatElementChildren(el).filter((k) => !['script', 'style', 'template'].includes(k.tag));
+    if (kids.length < 3 || kids.length > 16) continue;
+    const sig = (k) => `${k.rawTag || k.tag}.${classList(k)[0] ?? ''}`;
     if (!kids.every((k) => sig(k) === sig(kids[0]))) continue;
     if (['li', 'tr', 'a', 'button', 'option', 'td', 'th', 'input', 'label', 'span', 'dt', 'dd'].includes(kids[0].tag)) continue;
     const looksKpi = kids.every((k) => {
       const t = squash(textOf(k));
       const hasNumber = /[0-9０-９]/.test(t);
+      const explicitKpi = Boolean(k.rawTag && EXPLICIT_KPI_TAG_RE.test(k.rawTag))
+        || classList(k).some((c) => EXPLICIT_KPI_CARD_RE.test(c));
+      if (explicitKpi && t.length <= 90 && (hasNumber || k.hasJsxExpr || walkSome(k, (n) => n.type === 'element' && Boolean(n.hasJsxExpr)) || Boolean(k.rawTag))) {
+        return true;
+      }
       const named = classList(k).some((c) => KPI_NAME_RE.test(c));
       return hasNumber && t.length <= 90 && (named || isBoxed(k, boxedClasses));
     });
     if (!looksKpi) continue;
-    report('kpi-card-grid', 'FAIL', el.line, `${kids.length} equal number cards sit in one grid; fold counts into tab labels or a one-line summary.`, kids.map((k) => squash(textOf(k)).slice(0, 24)).join(' | '));
+    report('kpi-card-grid', 'FAIL', el.line, `${kids.length} equal number cards sit in one grid; fold counts into tab labels or a one-line summary.`, kids.map((k) => squash(textOf(k)).slice(0, 24) || `<${k.rawTag || k.tag}>`).slice(0, 6).join(' | '));
   }
 }
 
@@ -821,11 +930,16 @@ const JARGON_PATTERNS = [
   { re: /\b(GET|POST|PUT|PATCH|DELETE)\s+\/[^\s<]*/, label: 'HTTP method and path' },
   { re: /\b[A-Z]{3,}_[A-Z0-9_]+\b/, label: 'environment variable name' },
   { re: /[（(]\s*[a-z]+[A-Z][A-Za-z0-9]*\s*[)）]/, label: 'internal argument name in parentheses' },
+  { re: /\b(?:consumer|provider|scope|driver|adapter|runner|worker|binding)\s*:\s*[a-z][a-z0-9_.-]*\b/i, label: 'internal config key:value' },
+  { re: /[\u3040-\u30ff\u3400-\u9fff]\s*[（(]\s*(?:app|tenant|user|sandbox|implementation|diagnosis|queued|running|succeeded|failed|unreviewed|confirmed|false_positive|accepted_risk|[a-z]{2,}_[a-z0-9_]+)\s*[)）]/, label: 'internal enum or scope key in parentheses' },
+  { re: /\b[a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*\s*\/\s*[a-z][a-z0-9_]*-\d+\.\d+(?:\.\d+)?\b/i, label: 'internal engine/model identifier' },
+  { re: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i, label: 'raw 36-char UUID' },
+  { re: /ドメイン\s+hd\b/, label: 'internal OAuth parameter name' },
   { re: /モック(確認|用|切り?替え?|操作)|エラー表示プレビュー|(進行|進捗)をシミュレート|シミュレーション(用|ボタン)?|デモ(用|操作)|ダミー(データ)?|再現用|(エラー|状態)を再現/, label: 'demo-only wording' },
 ];
 const JARGON_ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'value'];
-function checkJargon(dom) {
-  const isExempt = (n) => n.tag === 'pre' || n.attrs.role === 'log' || n.tag === 'script' || n.tag === 'style' || n.tag === 'textarea' || 'data-allow-jargon' in n.attrs || isDemoControls(n) || n.tag === 'title' || n.tag === 'head' || isAllowedSvg(n);
+function checkJargon(dom, { scanJsStrings = true } = {}) {
+  const isExempt = (n) => n.tag === 'pre' || n.tag === 'code' || n.tag === 'svg' || n.attrs.role === 'log' || n.tag === 'script' || n.tag === 'style' || n.tag === 'textarea' || 'data-allow-jargon' in n.attrs || isDemoControls(n) || n.tag === 'title' || n.tag === 'head' || isAllowedSvg(n);
   const seen = new Set();
   const flag = (line, text, label) => {
     const key = `${line}:${label}`;
@@ -849,6 +963,15 @@ function checkJargon(dom) {
         const v = node.attrs[a];
         if (!v) continue;
         for (const p of JARGON_PATTERNS) if (p.re.test(v)) flag(node.line, `${a}="${v}"`, p.label);
+      }
+    }
+  }
+  if (scanJsStrings && Array.isArray(dom.jsUiStrings)) {
+    for (const item of dom.jsUiStrings) {
+      const t = squash(item.text);
+      if (!t) continue;
+      for (const p of JARGON_PATTERNS) {
+        if (p.re.test(t)) flag(item.line, t, p.label);
       }
     }
   }
@@ -1028,16 +1151,23 @@ function checkInlineMetricDump(dom) {
       continue;
     }
     // Heading row: <div class="...head..."><h2/h3>…</h2><span>8件・月額合計 ¥2,068,000</span></div>
+    // or grouped wrapper: <div class="section__head"><div><h2>…</h2><span class="section__meta">3 件登録済み</span></div>…</div>
     if ((el.tag === 'div' || el.tag === 'header') && classList(el).some((c) => /head|title-row/i.test(c))) {
-      const kids = elementChildren(el);
-      if (!kids.some((k) => /^h[1-3]$/.test(k.tag))) continue;
-      for (const span of kids.filter((k) => k.tag === 'span')) {
+      const kids = flatElementChildren(el);
+      const hasDirectHeading = kids.some((k) => /^h[1-3]$/.test(k.tag));
+      const headingWrappers = kids.filter((k) => k.tag === 'div' && flatElementChildren(k).some((gk) => /^h[1-3]$/.test(gk.tag)));
+      if (!hasDirectHeading && headingWrappers.length === 0) continue;
+      const candidateSpans = [...kids.filter((k) => k.tag === 'span')];
+      for (const wrap of headingWrappers) {
+        candidateSpans.push(...flatElementChildren(wrap).filter((k) => k.tag === 'span'));
+      }
+      for (const span of candidateSpans) {
         const t = squash(uiTextOf(span));
         const hasCount = /[0-9][0-9,]*\s*(?:件|行|人|社|回)/.test(t);
         const hasCurrency = /[¥￥][0-9]|[0-9][0-9,]*\s*円/.test(t);
         if (/[・･·]/.test(t) && hasCount && hasCurrency) {
           report('inline-metric-dump', 'FAIL', span.line, 'Heading row chains a count and a currency total with a middle dot; show the total in its own labeled cell or a table footer.', t);
-        } else if ((/[・･·]/.test(t) && HEADING_COMMENTARY_RE.test(t)) || RECENT_COUNT_RE.test(t)) {
+        } else if ((/[・･·]/.test(t) && HEADING_COMMENTARY_RE.test(t)) || RECENT_COUNT_RE.test(t) || HEADING_SIDE_COUNT_RE.test(t)) {
           report('inline-metric-dump', 'FAIL', span.line, 'Heading row carries a count or status caption next to the heading; delete it and let the table, tabs, or pagination show the numbers.', t);
         }
       }
@@ -1055,6 +1185,7 @@ function checkInlineMetricDump(dom) {
 }
 const HEADING_COMMENTARY_RE = /\d+\s*(?:件|カテゴリ|行|名|社|契約)|完了|実行済み/;
 const RECENT_COUNT_RE = /^直近\s*\d+\s*件$/;
+const HEADING_SIDE_COUNT_RE = /(?:^|\s)(?:全\s*(?:\d+|\$?\{[^}]*\})?\s*件中\s*(?:\d+|\$?\{[^}]*\})?\s*件を表示|(?:\d+|\$?\{[^}]*\})?\s*件登録済み|登録版数\s*[:：])/u;
 const TOOLBAR_COUNT_CHAIN_RE = /\d+\s*(?:件|行|名).*[・･·].*\d+\s*(?:件|行|名)/;
 const INTERACTIVE_TAGS = new Set(['button', 'a', 'label', 'select', 'option', 'summary']);
 
@@ -1073,25 +1204,168 @@ function checkInvisibleGhostButton(dom) {
   }
 }
 
-// A second caption line stacked inside a table cell doubles the row height.
+const BADGE_BASE_CLASS_RE = /(?:^|[-_])(?:badge|tag|pill|chip)$/i;
+const BADGE_EXCLUDE_BASE_RE = /^(?:toggle-chip|filter-chip)$/i;
+const BADGE_COMPONENT_RE = /^[A-Z][A-Za-z0-9]*(?:Badge|Tag|Pill)$/;
+function isBadgeLike(el) {
+  if (!el || el.type !== 'element') return false;
+  if (el.rawTag && BADGE_COMPONENT_RE.test(el.rawTag)) return true;
+  if (['button', 'label', 'input', 'select', 'a'].includes(el.tag)) return false;
+  if (closest(el, (n) => classList(n).some((c) => /^(?:toggle-chip|filter-chip)\b/i.test(c)))) return false;
+  for (const cls of classList(el)) {
+    if (cls.includes('__')) continue; // skip .tab__count, .nav__count, .detail__badges
+    const base = cls.split('--')[0];
+    if (BADGE_EXCLUDE_BASE_RE.test(base)) continue;
+    if (BADGE_BASE_CLASS_RE.test(base)) return true;
+  }
+  return false;
+}
+
+// A second caption line or count + badge pair stacked inside a table cell bloats row height.
 const CELL_SUB_RE = /^(?:cell[-_]?sub|sub[-_]?line|row[-_]?sub)$/i;
+const PLAIN_CELL_COUNT_RE = /^(?:\d[\d,]*|\$?\{[^}]*\})\s*(?:件|行|人|名|社|回|点)$/;
+const JSX_COUNTER_SUFFIX_RE = /^(?:件|行|人|名|社|回|点)$/;
 function checkTwoLineTableCell(dom) {
+  const reportedCells = new Set();
   for (const el of walk(dom.root)) {
     if (el.type !== 'element' || insideDemo(el)) continue;
-    if (!classList(el).some((c) => CELL_SUB_RE.test(c))) continue;
-    if (!closest(el.parent, (n) => n.tag === 'td' || n.tag === 'tablecell') || !closest(el, (n) => n.tag === 'table')) continue;
-    report('two-line-table-cell', 'FAIL', el.line, 'Stacking a second caption line inside a table cell bloats row height; keep 1 row = 1 line and move secondary notes to a column, drawer, or ? tooltip.', squash(uiTextOf(el)) || `<${el.tag} class="${el.attrs.class}">`);
+    if (classList(el).some((c) => CELL_SUB_RE.test(c))) {
+      const td = closest(el.parent, (n) => n.tag === 'td' || n.tag === 'tablecell');
+      if (td && closest(el, (n) => n.tag === 'table')) {
+        reportedCells.add(td);
+        report('two-line-table-cell', 'FAIL', el.line, 'Stacking a second caption line inside a table cell bloats row height; keep 1 row = 1 line and move secondary notes to a column, drawer, or ? tooltip.', squash(uiTextOf(el)) || `<${el.tag} class="${el.attrs.class}">`);
+      }
+      continue;
+    }
+    const isCellOrWrapper = el.tag === 'td' || el.tag === 'tablecell'
+      || (el.tag === 'div' && closest(el.parent, (n) => n.tag === 'td' || n.tag === 'tablecell'));
+    if (!isCellOrWrapper || !closest(el, (n) => n.tag === 'table')) continue;
+    const hostTd = el.tag === 'td' || el.tag === 'tablecell'
+      ? el
+      : closest(el.parent, (n) => n.tag === 'td' || n.tag === 'tablecell');
+    if (!hostTd || reportedCells.has(hostTd)) continue;
+    const kids = flatElementChildren(el);
+    if (kids.length < 2) continue;
+    const countKid = kids.find((k) => {
+      if (isBadgeLike(k)) return false;
+      const kt = squash(uiTextOf(k));
+      return PLAIN_CELL_COUNT_RE.test(kt) || (Boolean(k.hasJsxExpr) && JSX_COUNTER_SUFFIX_RE.test(kt));
+    });
+    const badgeKid = kids.find((k) => k !== countKid && isBadgeLike(k));
+    if (countKid && badgeKid) {
+      reportedCells.add(hostTd);
+      report('two-line-table-cell', 'FAIL', el.line, 'Table cell pairs a plain count with a sibling status/count badge; split total count and actionable count into separate tabular-nums columns or keep one single-line representation with white-space: nowrap.', `${squash(uiTextOf(countKid))} + ${squash(uiTextOf(badgeKid)) || `<${badgeKid.rawTag || badgeKid.tag}>`}`);
+    }
   }
 }
 
-const META_BAR_RE = /meta-bar|run-meta|status-strip/i;
+const META_BAR_RE = /(?:^|[-_])(?:meta[-_]?bar|run[-_]?meta|status[-_]?strip|meta[-_]?strip|meta[-_]?row|header[-_]?meta)(?:$|[-_])|__(?:meta|meta-row|meta-bar)$/i;
+const ITEM_META_EXCLUDE_RE = /^(?:list-item|ticket|role|palette|finding-row)__/i;
+const OVERVIEW_BOX_RE = /(?:^|[-_])(?:report-overview|summary-overview|overview-box|overview-card)(?:$|[-_])/i;
 function checkOverloadedMetaBar(dom) {
   for (const el of walk(dom.root)) {
     if (el.type !== 'element' || insideDemo(el)) continue;
-    if (!classList(el).some((c) => META_BAR_RE.test(c))) continue;
-    const items = elementChildren(el).filter((k) => k.tag === 'span' || k.tag === 'div');
-    if (items.length >= 5) {
-      report('overloaded-meta-bar', 'FAIL', el.line, `${items.length} metadata items are packed into one horizontal bar (limit 4); move the rest into a details list.`, items.map((k) => squash(uiTextOf(k)).slice(0, 20)).join(' | '));
+    const cls = classList(el);
+    if (cls.some((c) => OVERVIEW_BOX_RE.test(c))) {
+      const subBlocks = flatElementChildren(el);
+      const hasProse = subBlocks.some((k) => k.tag === 'p' || walkSome(k, (n) => n.type === 'element' && n.tag === 'p'));
+      const hasMetaSub = subBlocks.some((k) => classList(k).some((c) => META_BAR_RE.test(c)));
+      const hasPillStripSub = subBlocks.some((k) => classList(k).some((c) => /(?:strip|pills?|badges?|tags?)/i.test(c)) || walkSome(k, (n) => n !== k && isBadgeLike(n)));
+      if (subBlocks.length >= 3 && hasProse && hasMetaSub && hasPillStripSub) {
+        report('overloaded-meta-bar', 'FAIL', el.line, `Overview container packs prose, metadata items, and a pill/status strip (${subBlocks.length} sub-blocks) into one box; separate summary prose from structured metadata.`, `<${el.rawTag || el.tag} class="${el.attrs.class}">`);
+      }
+    }
+    if (!cls.some((c) => META_BAR_RE.test(c) && !ITEM_META_EXCLUDE_RE.test(c))) continue;
+    const items = flatElementChildren(el).filter((k) => k.tag === 'span' || k.tag === 'div');
+    if (items.length >= 4) {
+      report('overloaded-meta-bar', 'FAIL', el.line, `${items.length} metadata items are packed into one horizontal bar (limit 3); move secondary identifiers into a details list.`, items.map((k) => squash(uiTextOf(k)).slice(0, 24)).join(' | '));
+    }
+  }
+}
+
+const BADGE_ROW_CONTAINER_RE = /(?:^|[-_])(?:finding-row|list-item|master-row)$/i;
+const BADGE_HEAD_GROUP_RE = /^(?:skill-card__title|card__title-row|detail__badges)$/i;
+const CRYPTIC_BADGE_LITERAL_RE = /^[A-Z]\s+(?:\d[\d,]*|\$?\{[^}]*\})$/;
+const ROUTINE_GREEN_HEADER_RE = /網羅率\s*[:：]?\s*完全|100%\s*完了|正常稼働|^完了$/;
+function checkBadgeFlood(dom) {
+  const isPageHeader = (n) => classList(n).some((c) => /^page-header$/i.test(c))
+    || (n.tag === 'header' && walkSome(n, (k) => k.type === 'element' && k.tag === 'h1'));
+  const isOverloadContainer = (n) => n.attrs.role === 'option'
+    || n.tag === 'td'
+    || classList(n).some((c) => BADGE_ROW_CONTAINER_RE.test(c.split('--')[0]) || BADGE_HEAD_GROUP_RE.test(c));
+
+  for (const el of walk(dom.root)) {
+    if (el.type !== 'element' || insideDemo(el)) continue;
+
+    // Check A: >= 4 badges/tags crammed into one row, table cell, or header badge group.
+    if (isOverloadContainer(el) && !closest(el.parent, isOverloadContainer)) {
+      const badges = [];
+      for (const n of walk(el)) {
+        if (n === el || n.type !== 'element' || insideDemo(n)) continue;
+        if (!isBadgeLike(n)) continue;
+        if (closest(n.parent, (anc) => anc !== el && isBadgeLike(anc))) continue;
+        badges.push(n);
+      }
+      if (badges.length >= 4) {
+        report('badge-flood', 'FAIL', el.line, `${badges.length} badges/tags are crammed into one row or cell (limit 3); keep filled badges for actionable states only and move attributes to columns or the detail pane.`, badges.slice(0, 5).map((b) => squash(uiTextOf(b)) || `<${b.rawTag || b.tag}>`).join(' | '));
+      }
+    }
+
+    // Check B: Cryptic 1-letter badge abbreviation (e.g. "C 1", "H 10", "C {counts.critical}").
+    if (isBadgeLike(el)) {
+      const variants = uiTextVariantsOf(el).map(squash).filter(Boolean);
+      const hit = variants.find((v) => CRYPTIC_BADGE_LITERAL_RE.test(v) || (Boolean(el.hasJsxExpr) && /^[A-Z]$/.test(v)));
+      if (hit) {
+        const display = Boolean(el.hasJsxExpr) && /^[A-Z]$/.test(hit) ? `${hit} {…}` : hit;
+        report('badge-flood', 'FAIL', el.line, `Cryptic 1-letter badge abbreviation "${display}"; use concise Japanese labels (重大 1 / 高 10) or dedicated table columns.`, display);
+      }
+    }
+
+    // Check C: Routine green completion badge or StatusDot inside .page-header.
+    const pageHeader = closest(el, isPageHeader);
+    if (pageHeader) {
+      const cls = classList(el);
+      const t = squash(uiTextOf(el));
+      const h1El = [...walk(pageHeader)].find((n) => n.type === 'element' && n.tag === 'h1');
+      const h1Variants = h1El ? uiTextVariantsOf(h1El).map(squash).filter(Boolean) : [];
+      const isLiveOrFailedOnlyHeader = h1Variants.length > 0
+        && h1Variants.every((hv) => /(?:を実行中|処理中|に失敗しました)$/.test(hv));
+      const isRoutineGreenBadge = cls.includes('badge--success')
+        && (ROUTINE_GREEN_HEADER_RE.test(t) || (Boolean(el.hasJsxExpr) && /^網羅率\s*[:：]?$/.test(t)));
+      const isHeaderStatusDot = (!isLiveOrFailedOnlyHeader && el.rawTag === 'StatusDot')
+        || cls.some((c) => /^status-dot--(?:succeeded|complete|ok|success)$/i.test(c))
+        || (cls.includes('status-dot') && /^完了$/.test(t));
+      if (isRoutineGreenBadge || isHeaderStatusDot) {
+        report('badge-flood', 'FAIL', el.line, 'Page header displays a routine green completion badge/dot; reserve header badges for degraded/actionable states (e.g. partial coverage or failure).', t || `<${el.rawTag || el.tag} class="${el.attrs.class || ''}">`);
+      }
+    }
+  }
+}
+
+const DISABLED_REASON_TITLE_RE = /(?:のみ|ありません|できません|対応|有効な|権限|モード|不可|必要|disabled|cannot|unavailable|only\s+when|requires)/i;
+function checkHiddenDisabledReason(dom) {
+  for (const el of walk(dom.root)) {
+    if (el.type !== 'element' || el.tag !== 'button' || insideDemo(el)) continue;
+    if (!('disabled' in el.attrs)) continue;
+    const title = squash(el.attrs.title || '');
+    if (!title) continue;
+    if (DISABLED_REASON_TITLE_RE.test(title)) {
+      report('hidden-disabled-reason', 'FAIL', el.line, 'Disabled button hides its reason inside a title tooltip (unreachable by keyboard Tab and touch); display a concise inline reason beside the control.', `title="${title}"`);
+    }
+  }
+}
+
+const ACTION_COL_HEADER_RE = /^(?:操作|詳細|アクション|編集|actions?|details?)$/i;
+function checkMisalignedTableAction(dom) {
+  for (const el of walk(dom.root)) {
+    if (el.type !== 'element' || el.tag !== 'th' || insideDemo(el)) continue;
+    const cls = classList(el);
+    const isRightAligned = cls.some((c) => /^(?:num|(?:[a-z0-9-]+:)?text-(?:right|end))$/i.test(c))
+      || /(?:^|;)\s*text-align\s*:\s*(?:right|end)\b/i.test(el.attrs.style || '');
+    if (!isRightAligned) continue;
+    const t = squash(uiTextOf(el));
+    if (ACTION_COL_HEADER_RE.test(t)) {
+      report('misaligned-table-action', 'FAIL', el.line, `Action column header "${t}" uses right-aligned .num styling; reserve .num (tabular-nums right alignment) for numeric quantities and align action headers with their controls.`, `<th class="${el.attrs.class || ''}">${t}</th>`);
     }
   }
 }
@@ -1131,7 +1405,7 @@ function buttonVisualUnits(text) {
   }
   return Math.round(units * 10) / 10;
 }
-const REMAINING_COUNT_BUTTON_RE = /[（(]\s*(?:(?:残り|あと|他|ほか)\s*(?:\$\{[^}]*\}|[0-9０-９,]+|[…‥.]+)?\s*(?:件|行|人|名|社|回|項目|本|枚|点|記事)?|(?:(?:\$\{[^}]*\}|[0-9,]+|[…‥.]+)\s+)?(?:more\s+)?(?:items?\s+|rows?\s+|records?\s+|results?\s+)?(?:remaining|left)|remaining\s*[:：]?\s*(?:\$\{[^}]*\}|[0-9,]+)?)\s*[)）]/i;
+const REMAINING_COUNT_BUTTON_RE = /[（(]\s*(?:(?:残り|あと|他|ほか)\s*(?:\$?\{[^}]*\}|[0-9０-９,]+|[…‥.]+)?\s*(?:件|行|人|名|社|回|項目|本|枚|点|記事)?|(?:(?:\$?\{[^}]*\}|[0-9,]+|[…‥.]+)\s+)?(?:more\s+)?(?:items?\s+|rows?\s+|records?\s+|results?\s+)?(?:remaining|left)|remaining\s*[:：]?\s*(?:\$?\{[^}]*\}|[0-9,]+)?)\s*[)）]/i;
 
 function checkVerboseButton(dom) {
   for (const el of walk(dom.root)) {
@@ -1139,15 +1413,19 @@ function checkVerboseButton(dom) {
     const isBtnLike = el.tag === 'button'
       || (ARROW_LINK_TAGS.has(el.tag) && classList(el).some((c) => /^btn(\b|-|_)/.test(c) || c === 'button'));
     if (!isBtnLike) continue;
-    const t = squash(uiTextOf(el));
-    if (REMAINING_COUNT_BUTTON_RE.test(t)) {
-      report('verbose-action-button', 'FAIL', el.line, 'Button label stuffs a parenthetical remaining count; keep the button to "さらに表示" (the action alone) and leave total counts in the pager or tab count.', t);
+    const variants = uiTextVariantsOf(el).map(squash).filter(Boolean);
+    const remHit = variants.find((v) => REMAINING_COUNT_BUTTON_RE.test(v));
+    if (remHit) {
+      report('verbose-action-button', 'FAIL', el.line, 'Button label stuffs a parenthetical remaining count; keep the button to "さらに表示" (the action alone) and leave total counts in the pager or tab count.', remHit);
       continue;
     }
     if (el.tag !== 'button' || !isActionButton(el)) continue;
-    const units = buttonVisualUnits(t);
-    if (units > MAX_BUTTON_UNITS) {
-      report('verbose-action-button', 'FAIL', el.line, `Button label width is ${units} full-width units (limit ${MAX_BUTTON_UNITS}); name the action with a short verb phrase and move the detail next to the button.`, t);
+    for (const v of variants) {
+      const units = buttonVisualUnits(v);
+      if (units > MAX_BUTTON_UNITS) {
+        report('verbose-action-button', 'FAIL', el.line, `Button label width is ${units} full-width units (limit ${MAX_BUTTON_UNITS}); name the action with a short verb phrase and move the detail next to the button.`, v);
+        break;
+      }
     }
   }
 }
@@ -1352,7 +1630,7 @@ function blankKeepNewlines(s) {
   return s.replace(/[^\n]/g, ' ');
 }
 
-function extractStringLiterals(expr) {
+function extractStringLiterals(expr, constStrings = null) {
   const chunks = [];
   const re = /"([^"\\]*(?:\\.[^"\\]*)*)"|'([^'\\]*(?:\\.[^'\\]*)*)'|`([^`\\]*(?:\\.[^`\\]*)*)`/g;
   let m;
@@ -1362,7 +1640,24 @@ function extractStringLiterals(expr) {
     if (m[3] !== undefined) val = val.replace(/\$\{[^}]*\}/g, ' ');
     if (val.trim()) chunks.push(val);
   }
+  if (constStrings && constStrings.size > 0) {
+    const withoutStrings = expr.replace(re, ' ');
+    for (const ident of withoutStrings.match(/\b[A-Za-z_$][\w$]*\b/g) || []) {
+      if (constStrings.has(ident)) chunks.push(constStrings.get(ident));
+    }
+  }
   return chunks;
+}
+
+function collectTopLevelStringConsts(text) {
+  const map = new Map();
+  const re = /\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*(?:"([^"\\]*(?:\\.[^"\\]*)*)"|'([^'\\]*(?:\\.[^'\\]*)*)'|`([^`\\$]*(?:\\.[^`\\$]*)*)`)/g;
+  let m;
+  while ((m = re.exec(text))) {
+    const val = m[2] ?? m[3] ?? m[4] ?? '';
+    if (val) map.set(m[1], decodeEntities(val));
+  }
+  return map;
 }
 
 function jsxInlineStyleToCss(expr) {
@@ -1382,7 +1677,7 @@ function jsxInlineStyleToCss(expr) {
   return decls.join('; ');
 }
 
-function parseJsxAttributes(raw) {
+function parseJsxAttributes(raw, constStrings = null) {
   const attrs = {};
   const classes = [];
   let i = 0;
@@ -1447,7 +1742,8 @@ function parseJsxAttributes(raw) {
             }
           }
         }
-        value = extractStringLiterals(rawExpr).join(' ');
+        const resolveConsts = name === 'title' || name === 'aria-label' || name === 'placeholder' ? constStrings : null;
+        value = extractStringLiterals(rawExpr, resolveConsts).join(' ');
       }
     }
 
@@ -1498,6 +1794,8 @@ function preprocessComponentSource(source, ext) {
 
 function parseComponent(source, ext, lineOf) {
   const { text, styles } = preprocessComponentSource(source, ext);
+  const constStrings = collectTopLevelStringConsts(text);
+  const jsUiStrings = [];
   const startInJs = ext === '.tsx' || ext === '.jsx';
   const root = {
     type: 'element',
@@ -1512,11 +1810,19 @@ function parseComponent(source, ext, lineOf) {
   const stack = [root];
   const top = () => stack[stack.length - 1];
   let braceDepth = 0;
+  let exprSeq = 0;
+  const exprStack = []; // [{ id, owner, baseDepth, hasBranchItem, lastItemEnd }]
+  const curExpr = () => (exprStack.length > 0 ? exprStack[exprStack.length - 1] : null);
   let i = 0;
 
-  const pushText = (chunk, offset) => {
+  const pushText = (chunk, offset, exprMeta = null) => {
     if (!chunk || !chunk.trim()) return;
-    top().children.push({ type: 'text', text: decodeEntities(chunk), parent: top(), line: lineOf(offset) });
+    const node = { type: 'text', text: decodeEntities(chunk), parent: top(), line: lineOf(offset) };
+    if (exprMeta) {
+      node.exprId = exprMeta.exprId;
+      node.isAltBranch = exprMeta.isAltBranch;
+    }
+    top().children.push(node);
   };
 
   // Try matching a JSX/HTML open or close tag at position pos.
@@ -1572,12 +1878,12 @@ function parseComponent(source, ext, lineOf) {
     if (j >= text.length) return null;
 
     const rawAttrs = text.slice(pos + openMatch[0].length, j);
-    const selfClosing = /\/\s*$/.test(rawAttrs) || VOID_TAGS.has(rawTag.toLowerCase());
+    const selfClosing = /\/\s*$/.test(rawAttrs) || (!/^[A-Z]/.test(rawTag) && VOID_TAGS.has(rawTag.toLowerCase()));
     return {
       kind: 'open',
       rawTag,
       tag: rawTag.toLowerCase(),
-      attrs: parseJsxAttributes(rawAttrs.replace(/\/\s*$/, '')),
+      attrs: parseJsxAttributes(rawAttrs.replace(/\/\s*$/, ''), constStrings),
       selfClosing,
       next: j + 1,
     };
@@ -1589,7 +1895,15 @@ function parseComponent(source, ext, lineOf) {
     if (inMarkup) {
       if (text[i] === '{') {
         // Vue {{ mustache }} or JSX { expr }
+        top().hasJsxExpr = true;
         braceDepth++;
+        exprStack.push({
+          id: ++exprSeq,
+          owner: top(),
+          baseDepth: braceDepth,
+          hasBranchItem: false,
+          lastItemEnd: i + 1,
+        });
         i++;
         continue;
       }
@@ -1603,8 +1917,16 @@ function parseComponent(source, ext, lineOf) {
           if (parsed.kind === 'close') {
             for (let s = stack.length - 1; s > 0; s--) {
               if (stack[s].tag === parsed.tag) {
-                braceDepth = stack[s].entryBraceDepth;
+                const closedEl = stack[s];
+                braceDepth = closedEl.entryBraceDepth;
                 stack.length = s;
+                while (exprStack.length > 0 && exprStack[exprStack.length - 1].baseDepth > braceDepth) {
+                  exprStack.pop();
+                }
+                const activeExpr = curExpr();
+                if (activeExpr && activeExpr.owner === top() && closedEl.exprId === activeExpr.id) {
+                  activeExpr.lastItemEnd = parsed.next;
+                }
                 break;
               }
             }
@@ -1653,13 +1975,30 @@ function parseComponent(source, ext, lineOf) {
         const start = i;
         i++;
         while (i < text.length && !(text[i] === q && text[i - 1] !== '\\')) i++;
-        const lit = text.slice(start + 1, i);
+        const rawLit = text.slice(start + 1, i);
+        const lit = q === '`' ? rawLit.replace(/\$\{[^}]*\}/g, '{expr}') : rawLit;
         i++;
+        // Top-level / JS-scope Japanese UI string literals (e.g. const SCOPES = [{ label: "アプリ全体（app）" }]).
+        if (stack.length === 1 && JP_CHAR_RE.test(lit)) {
+          jsUiStrings.push({ text: decodeEntities(lit), line: lineOf(start) });
+        }
         // If inside a JSX element's expression child (stack.length > 1), capture UI string literals (Japanese, emoji, arrow, remaining-count button text).
         if (stack.length > 1 && (/[\u3040-\u30ff\u3400-\u9fff]|(?:→|↗|->)$|\b(?:remaining|left)\s*[)）]/i.test(lit) || EMOJI_RE.test(lit))) {
           const before = text.slice(Math.max(0, start - 24), start);
           if (!/(?:===|!==|==|!=|\bcase\s+|get\(|querySelector\(|(?:^|[{,])\s*[A-Za-z_$][\w$]*\s*:)$/.test(before.trimEnd())) {
-            pushText(lit, start);
+            const activeExpr = curExpr();
+            let exprMeta = null;
+            if (activeExpr && activeExpr.owner === top()) {
+              let isAltBranch = false;
+              if (activeExpr.hasBranchItem) {
+                const between = text.slice(activeExpr.lastItemEnd, start);
+                isAltBranch = /(?:\?|:|\|\||\?\?)/.test(between);
+              }
+              exprMeta = { exprId: activeExpr.id, isAltBranch };
+              activeExpr.hasBranchItem = true;
+              activeExpr.lastItemEnd = i;
+            }
+            pushText(lit, start, exprMeta);
           }
         }
         continue;
@@ -1670,6 +2009,9 @@ function parseComponent(source, ext, lineOf) {
         continue;
       }
       if (ch === '}') {
+        if (exprStack.length > 0 && exprStack[exprStack.length - 1].baseDepth === braceDepth) {
+          exprStack.pop();
+        }
         if (braceDepth > 0) braceDepth--;
         i++;
         continue;
@@ -1682,6 +2024,18 @@ function parseComponent(source, ext, lineOf) {
       if (ch === '<') {
         const parsed = tryReadTag(i);
         if (parsed && parsed.kind === 'open') {
+          const activeExpr = curExpr();
+          let exprId;
+          let isAltBranch = false;
+          if (activeExpr && activeExpr.owner === top()) {
+            exprId = activeExpr.id;
+            if (activeExpr.hasBranchItem) {
+              const between = text.slice(activeExpr.lastItemEnd, i);
+              isAltBranch = /(?:\?|:|\|\||\?\?)/.test(between);
+            }
+            activeExpr.hasBranchItem = true;
+            if (parsed.selfClosing) activeExpr.lastItemEnd = parsed.next;
+          }
           const el = {
             type: 'element',
             tag: parsed.tag,
@@ -1692,6 +2046,7 @@ function parseComponent(source, ext, lineOf) {
             parent: top(),
             line: lineOf(i),
             entryBraceDepth: braceDepth,
+            ...(exprId !== undefined ? { exprId, isAltBranch } : {}),
           };
           top().children.push(el);
           if (!parsed.selfClosing) stack.push(el);
@@ -1703,11 +2058,11 @@ function parseComponent(source, ext, lineOf) {
     }
   }
 
-  return { root, styles };
+  return { root, styles, jsUiStrings };
 }
 
 const JP_CHAR_RE = /[\u3040-\u30ff\u3400-\u9fff]/;
-const TW_GRID_3_4_RE = /(?:^|:)grid-cols-(?:3|4)$/;
+const TW_GRID_3_4_RE = /(?:^|:)grid-cols-(?:[3-9]|1[0-2])$/;
 const TW_SIDE_STRIPE_RE = /(?:^|:)!?border-(?:l|r|s|e)-(?:[2-9]|\d{2,}|\[(?:[2-9](?:\.\d+)?|\d{2,}(?:\.\d+)?)px\]|\[0\.(?:1[2-9]|[2-9]\d*)rem\])$|(?:^|:)!?\[border-(?:left|right|inline-start|inline-end):(?:[2-9]|\d{2,})px_[^\]]+\]$/;
 const TW_FULL_BORDER_RE = /^(?:[a-z0-9-]+:)?(?:border|border-[248]|border-\[1px\]|ring-1)$/;
 const TW_ROUNDED_MAP = {
@@ -1836,8 +2191,8 @@ function checkTailwindComponentSlop(dom) {
           cardKids.length >= 1
           || /\b(?:kpis?|stats?|metrics?|summaries|summaryCards|overview)\b/i.test(el.mapExpr)
         );
-        if ((cardKids.length >= 3 && cardKids.length <= 5) || mappedKpi) {
-          report('kpi-card-grid', 'FAIL', el.line, '3–4 summary metric cards sit in a grid-cols-3/4 row; move counts into tab labels or a 1px B10 summary strip.', elTagLabel);
+        if ((cardKids.length >= 3 && cardKids.length <= 16) || mappedKpi) {
+          report('kpi-card-grid', 'FAIL', el.line, '3+ summary metric cards sit in a multi-column grid; move counts into tab labels or a <= 5-cell 1px B10 summary strip.', elTagLabel);
         }
       }
     }
@@ -1977,7 +2332,7 @@ function checkTailwindComponentSlop(dom) {
 // File / Directory Check Runner & Main
 // ---------------------------------------------------------------------------
 
-function checkSingleSource(sourceText, ext) {
+function checkSingleSource(sourceText, ext, filePath = '') {
   findings.length = 0;
   const lineOf = makeLineIndex(sourceText);
   if (CSS_EXTS.has(ext)) {
@@ -1992,22 +2347,24 @@ function checkSingleSource(sourceText, ext) {
     return findings.map((f) => ({ ...f }));
   }
   const isComponent = COMPONENT_EXTS.has(ext);
+  const isTestFile = /\.(?:test|spec)\.[A-Za-z]+$/i.test(filePath);
   const dom = isComponent ? parseComponent(sourceText, ext, lineOf) : parseHtml(sourceText, lineOf);
   const styles = collectStyles(dom, lineOf);
 
   checkTinyText(styles);
   checkCream(styles);
   checkSideStripe(styles);
-  if (!isComponent) {
-    checkNestedBoxes(dom, styles);
-    checkKpiGrid(dom, styles);
-  }
+  checkNestedBoxes(dom, styles);
+  checkKpiGrid(dom, styles);
   checkRedundantCaption(dom);
-  checkJargon(dom);
+  checkJargon(dom, { scanJsStrings: !isTestFile });
   checkHeavyWeight(styles);
   checkHandDrawnSvg(dom);
   checkInlineMetricDump(dom);
   checkOverloadedMetaBar(dom);
+  checkBadgeFlood(dom);
+  checkHiddenDisabledReason(dom);
+  checkMisalignedTableAction(dom);
   checkVerboseButton(dom);
   checkTutorialCopy(dom);
   checkInvisibleGhostButton(dom);
@@ -2290,7 +2647,7 @@ async function main() {
         process.exit(2);
       }
       const ext = extname(fPath).toLowerCase();
-      const fileFindings = checkSingleSource(src, ext);
+      const fileFindings = checkSingleSource(src, ext, fPath);
       for (const item of fileFindings) {
         allFindings.push(includeFileLoc ? { ...item, file: fPath } : item);
       }

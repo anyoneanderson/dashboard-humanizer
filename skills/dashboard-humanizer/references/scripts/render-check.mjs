@@ -272,7 +272,52 @@ function inspectLayoutAndContrast(viewportLabel) {
     }
   }
 
-  // 3. Text & badge contrast (< 3.5:1) on primary viewport.
+  // 3. Wrapped numeric count cells/spans inside <td> (missing white-space: nowrap).
+  const TABLE_COUNT_RE = /^\d[\d,]*\s*(?:件|行|人|名|社|回|点|%|pt)$/;
+  const reportedWrapTds = new Set();
+  for (const el of document.querySelectorAll('td span, td div, td')) {
+    if (!isVisible(el)) continue;
+    const hostTd = el.tagName === 'TD' ? el : el.closest('td');
+    if (!hostTd || reportedWrapTds.has(hostTd)) continue;
+    const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!TABLE_COUNT_RE.test(text)) continue;
+    // Prefer the innermost matching element inside <td>.
+    if (Array.from(el.children).some((c) => TABLE_COUNT_RE.test((c.textContent || '').replace(/\s+/g, ' ').trim()))) {
+      continue;
+    }
+    const cs = getComputedStyle(el);
+    const fs = parseFloat(cs.fontSize) || 14;
+    const lhNum = parseFloat(cs.lineHeight);
+    let wraps = false;
+    if (el.tagName !== 'TD' && el.getClientRects().length >= 2) {
+      wraps = true;
+    } else if (el.tagName !== 'TD' && Number.isFinite(lhNum) && el.getBoundingClientRect().height > lhNum * 1.75) {
+      wraps = true;
+    } else {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const rects = Array.from(range.getClientRects()).filter((r) => r.width > 0.5 && r.height > 0.5);
+      if (rects.length >= 2) {
+        const minTop = Math.min(...rects.map((r) => r.top));
+        const maxTop = Math.max(...rects.map((r) => r.top));
+        if (maxTop - minTop >= fs * 0.6) wraps = true;
+      }
+      if (!wraps && Number.isFinite(lhNum) && range.getBoundingClientRect().height > lhNum * 1.75) {
+        wraps = true;
+      }
+    }
+    if (wraps) {
+      reportedWrapTds.add(hostTd);
+      issues.push({
+        rule: 'two-line-table-cell',
+        severity: 'FAIL',
+        message: `[${viewportLabel}] Table count "${text}" wraps onto multiple lines inside <td>; add white-space: nowrap.`,
+        excerpt: `<${el.tagName.toLowerCase()}>${text}</${el.tagName.toLowerCase()}>`,
+      });
+    }
+  }
+
+  // 4. Text & badge contrast (< 3.5:1) on primary viewport.
   if (viewportLabel === '1440x900') {
     let colorProbeCtx = null;
     const parseRgba = (str) => {
